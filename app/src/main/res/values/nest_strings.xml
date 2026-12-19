@@ -21,4 +21,10 @@
     <string name="nest_show_qr_first">Open this card with QR</string>
     <string name="nest_scan_expected_qr">Scan a QR code to fill this field</string>
     <string name="nest_edit_card">Edit card</string>
+    <string name="nest_barcode_tab_description">Scan a barcode or configure its value and format.</string>
+    <string name="nest_qr_tab_description">Scan or enter a QR code separately from the barcode.</string>
+    <string name="nest_scan_barcode">Scan barcode</string>
+    <string name="nest_show_encoding">Show encoding</string>
+    <string name="nest_hide_encoding">Hide encoding</string>
+    <string name="nest_qr_preview">QR preview</string>
 </resources>

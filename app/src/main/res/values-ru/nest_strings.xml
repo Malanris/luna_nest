@@ -19,4 +19,10 @@
     <string name="nest_show_qr_first">Открывать эту карту с QR</string>
     <string name="nest_scan_expected_qr">Для этого поля нужен QR-код</string>
     <string name="nest_edit_card">Редактировать карту</string>
+    <string name="nest_barcode_tab_description">Отсканируй штрихкод или настрой его значение и формат.</string>
+    <string name="nest_qr_tab_description">Отсканируй или введи QR отдельно от штрихкода.</string>
+    <string name="nest_scan_barcode">Сканировать штрихкод</string>
+    <string name="nest_show_encoding">Показать кодировку</string>
+    <string name="nest_hide_encoding">Скрыть кодировку</string>
+    <string name="nest_qr_preview">Предпросмотр QR</string>
 </resources>

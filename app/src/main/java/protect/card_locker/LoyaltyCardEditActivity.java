@@ -58,7 +58,6 @@ import com.google.android.material.datepicker.DateValidatorPointBackward;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
 import com.jaredrummler.android.colorpicker.ColorPickerDialog;
 import com.jaredrummler.android.colorpicker.ColorPickerDialogListener;
@@ -95,6 +94,13 @@ import protect.card_locker.shared.ForegroundColorHelper;
 import protect.card_locker.viewmodels.LoyaltyCardEditActivityViewModel;
 
 public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements BarcodeImageWriterResultCallback, ColorPickerDialogListener {
+    private static final int TAB_CARD = 0;
+    private static final int TAB_BARCODE = 1;
+    private static final int TAB_QR = 2;
+    private static final int TAB_OPTIONS = 3;
+    private static final int TAB_PHOTOS = 4;
+    private final Runnable qrPreview = this::renderNestQrPreview;
+
     private static final String TAG = "Catima";
     protected LoyaltyCardEditActivityViewModel viewModel;
     private LoyaltyCardEditActivityBinding binding;
@@ -313,7 +319,12 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         super.onCreate(savedInstanceState);
         binding = LoyaltyCardEditActivityBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
-        Utils.applyWindowInsetsAndFabOffset(binding.getRoot(), binding.fabSave);
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, keyboard.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
 
         viewModel = new ViewModelProvider(this).get(LoyaltyCardEditActivityViewModel.class);
 
@@ -340,6 +351,12 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             currencies.put(currency.getSymbol(), currency);
             currencySymbols.put(currency.getCurrencyCode(), currency.getSymbol());
         }
+
+        binding.nestBarcodeMore.setOnClickListener(button -> {
+            boolean show = binding.nestBarcodeAdvanced.getVisibility() != View.VISIBLE;
+            binding.nestBarcodeAdvanced.setVisibility(show ? View.VISIBLE : View.GONE);
+            binding.nestBarcodeMore.setText(show ? R.string.nest_hide_encoding : R.string.nest_show_encoding);
+        });
 
         thumbnail = binding.thumbnail;
         thumbnailEditIcon = binding.thumbnailEditIcon;
@@ -610,6 +627,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
                     binding.nestQrFirst.setChecked(false);
                 }
                 binding.nestQrFirst.setEnabled(card.nestQr != null);
+                scheduleNestQrPreview();
                 if (!onResuming && !onRestoring) viewModel.setHasChanged(true);
             }
         });
@@ -641,7 +659,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             @Override
             public void onTabSelected(TabLayout.Tab tab) {
                 viewModel.setTabIndex(tab.getPosition());
-                showPart(tab.getText().toString());
+                showPart(tab.getPosition());
             }
 
             @Override
@@ -652,7 +670,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             @Override
             public void onTabReselected(TabLayout.Tab tab) {
                 viewModel.setTabIndex(tab.getPosition());
-                showPart(tab.getText().toString());
+                showPart(tab.getPosition());
             }
         });
 
@@ -761,6 +779,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
     @Override
     protected void onDestroy() {
+        if (binding != null) binding.nestQrPreview.removeCallbacks(qrPreview);
         if (mDatabase != null && mDatabase.isOpen()) {
             mDatabase.close();
         }
@@ -815,6 +834,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         if (raw == null || raw.isEmpty()) raw = data.getString(LoyaltyCard.BUNDLE_LOYALTY_CARD_CARD_ID);
         if (raw == null || raw.isEmpty()) return false;
         binding.nestQrValue.setText(raw);
+        selectTab(TAB_QR);
         return true;
     }
 
@@ -940,9 +960,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         cardImageFrontHolder.setOnClickListener(new ChooseCardImage());
         cardImageBackHolder.setOnClickListener(new ChooseCardImage());
 
-        FloatingActionButton saveButton = binding.fabSave;
-        saveButton.setOnClickListener(v -> doSave());
-        saveButton.bringToFront();
+        binding.fabSave.setOnClickListener(v -> doSave());
 
         generateIcon(storeFieldEdit.getText().toString().trim());
 
@@ -1530,7 +1548,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             storeFieldEdit.setError(getString(R.string.field_must_not_be_empty));
 
             // Focus element
-            selectTab(0);
+            selectTab(TAB_CARD);
             storeFieldEdit.requestFocus();
 
             hasError = true;
@@ -1545,7 +1563,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
             // Focus element if first error element
             if (!hasError) {
-                selectTab(0);
+                selectTab(TAB_CARD);
                 cardIdFieldView.requestFocus();
                 hasError = true;
             }
@@ -1556,7 +1574,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
             // Focus element if first error element
             if (!hasError) {
-                selectTab(1);
+                selectTab(TAB_OPTIONS);
                 balanceField.requestFocus();
                 hasError = true;
             }
@@ -1571,7 +1589,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             } catch (com.google.zxing.WriterException | IllegalArgumentException error) {
                 binding.nestQrValue.setError(getString(R.string.wrongValueForBarcodeType));
                 if (!hasError) {
-                    selectTab(0);
+                    selectTab(TAB_QR);
                     binding.nestQrValue.requestFocus();
                 }
                 hasError = true;
@@ -1721,6 +1739,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     }
 
     private void generateBarcode() {
+        if (binding.nestBarcodePart.getVisibility() != View.VISIBLE) return;
         viewModel.getTaskHandler().flushTaskList(TaskHandler.TYPE.BARCODE, true, false, false);
 
         String cardIdString = viewModel.getLoyaltyCard().barcodeId != null ? viewModel.getLoyaltyCard().barcodeId : viewModel.getLoyaltyCard().cardId;
@@ -1778,33 +1797,49 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         thumbnail.setMinimumWidth(thumbnail.getHeight());
     }
 
-    private void showPart(String part) {
+    private void showPart(int part) {
         if (tempStoredOldBarcodeValue != null) {
             askBarcodeChange(() -> showPart(part));
             return;
         }
+        binding.cardPart.setVisibility(part == TAB_CARD ? View.VISIBLE : View.GONE);
+        binding.nestBarcodePart.setVisibility(part == TAB_BARCODE ? View.VISIBLE : View.GONE);
+        binding.nestQrPart.setVisibility(part == TAB_QR ? View.VISIBLE : View.GONE);
+        binding.optionsPart.setVisibility(part == TAB_OPTIONS ? View.VISIBLE : View.GONE);
+        binding.picturesPart.setVisibility(part == TAB_PHOTOS ? View.VISIBLE : View.GONE);
+        binding.nestEditorScroll.scrollTo(0, 0);
+        if (part == TAB_BARCODE) generateBarcode();
+        if (part == TAB_QR) scheduleNestQrPreview();
+    }
 
-        View cardPart = binding.cardPart;
-        View optionsPart = binding.optionsPart;
-        View picturesPart = binding.picturesPart;
+    private void scheduleNestQrPreview() {
+        binding.nestQrPreview.removeCallbacks(qrPreview);
+        if (binding.nestQrPart.getVisibility() == View.VISIBLE) {
+            binding.nestQrPreview.postDelayed(qrPreview, 140);
+        }
+    }
 
-        if (getString(R.string.card).equals(part)) {
-            cardPart.setVisibility(View.VISIBLE);
-            optionsPart.setVisibility(View.GONE);
-            picturesPart.setVisibility(View.GONE);
-
-            // Redraw barcode due to size change (Visibility.GONE sets it to 0)
-            generateBarcode();
-        } else if (getString(R.string.options).equals(part)) {
-            cardPart.setVisibility(View.GONE);
-            optionsPart.setVisibility(View.VISIBLE);
-            picturesPart.setVisibility(View.GONE);
-        } else if (getString(R.string.photos).equals(part)) {
-            cardPart.setVisibility(View.GONE);
-            optionsPart.setVisibility(View.GONE);
-            picturesPart.setVisibility(View.VISIBLE);
-        } else {
-            throw new UnsupportedOperationException();
+    private void renderNestQrPreview() {
+        String value = viewModel.getLoyaltyCard().nestQr;
+        if (value == null || value.isEmpty() || binding.nestQrPart.getVisibility() != View.VISIBLE) {
+            binding.nestQrPreviewCard.setVisibility(View.GONE);
+            binding.nestQrPreview.setImageDrawable(null);
+            return;
+        }
+        try {
+            com.google.zxing.common.BitMatrix matrix = new com.google.zxing.qrcode.QRCodeWriter().encode(
+                    value, com.google.zxing.BarcodeFormat.QR_CODE, 336, 336,
+                    java.util.Collections.singletonMap(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8"));
+            int w = matrix.getWidth(), h = matrix.getHeight();
+            int[] pixels = new int[w * h];
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) pixels[y * w + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
+            }
+            binding.nestQrPreview.setImageBitmap(Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888));
+            binding.nestQrPreviewCard.setVisibility(View.VISIBLE);
+        } catch (com.google.zxing.WriterException | IllegalArgumentException e) {
+            binding.nestQrPreviewCard.setVisibility(View.GONE);
+            binding.nestQrPreview.setImageDrawable(null);
         }
     }
 
