@@ -1,0 +1,14 @@
+<resources>
+    <string name="nest_brand" translatable="false">Luna Nest</string>
+    <string name="nest_home">Home</string>
+    <string name="nest_cards">Cards</string>
+    <string name="nest_shopping">Shopping</string>
+    <string name="nest_plans">Plans</string>
+    <string name="nest_tasks">Tasks</string>
+    <string name="nest_overview">Your space</string>
+    <string name="nest_offline">On this device · no account needed</string>
+    <string name="nest_local_cards">On this device</string>
+    <string name="nest_coming">In development</string>
+    <string name="nest_not_ready">This section is not available in 0.1.0. Your loyalty cards already work offline.</string>
+    <string name="nest_upstream_credit">Luna Nest is an independent modification of Catima by Sylvia van Os and contributors, based on Loyalty Card Keychain by Branden Archer. GPL-3.0-or-later.</string>
+</resources>

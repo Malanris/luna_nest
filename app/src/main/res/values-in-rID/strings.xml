@@ -174,7 +174,7 @@
         <item quantity="other"><xliff:g>%1$d</xliff:g> kartu (<xliff:g id="archivedCount">%2$d</xliff:g> diarsipkan)</item>
     </plurals>
     <string name="translate_platform">di Weblate</string>
-    <string name="welcome">Selamat datang di Catima</string>
+    <string name="welcome">Selamat datang di Luna Nest</string>
     <string name="failedToOpenUrl">Install browser web terlebih dahulu</string>
     <string name="failedLaunchingPhotoPicker">Tidak dapat menemukan pemilih gambar yang didukung</string>
     <string name="previousCard">Sebelumnya</string>
@@ -200,7 +200,7 @@
     <string name="updateBalanceHint">Masukkan jumlah</string>
     <string name="currentBalanceSentence">Saldo saat ini: <xliff:g>%s</xliff:g></string>
     <string name="updateBalanceTitle">Berapa banyak yang kamu belanjakan atau terima?</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Untuk memindai barcode, Catima membutuhkan akses ke kamera mu. Tap disini untuk mengganti pengaturan perizinan mu.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Untuk memindai barcode, Luna Nest membutuhkan akses ke kamera mu. Tap disini untuk mengganti pengaturan perizinan mu.</string>
     <string name="cameraPermissionRequired">Berikan izin untuk mengakses kamera anda…</string>
     <string name="storageReadPermissionRequired">Berikan izin untuk membaca penyimpanan anda…</string>
     <string name="validFromDate">Valid dari</string>
@@ -218,7 +218,7 @@
     <string name="icon_header_click_text">Tekan lama untuk mengedit thumbnail</string>
     <string name="show_name_below_image_thumbnail">Tampilkan nama di bawah thumbnail gambar</string>
     <string name="show_note">Tampilkan catatan</string>
-    <string name="permissionReadCardsLabel">Bacalah kartu Catima</string>
+    <string name="permissionReadCardsLabel">Bacalah kartu Luna Nest</string>
     <string name="permissionReadCardsDescription">baca kartu Anda dan semua detailnya, termasuk catatan dan gambar</string>
     <string name="settings_allow_content_provider_read_title">Sinkronkan dengan Gadgetbridge</string>
     <string name="settings_allow_content_provider_read_summary">Memungkinkan aplikasi Gadgetbridge menyinkronkan kartu Anda ke jam tangan yang didukung</string>
@@ -241,7 +241,7 @@
     <string name="enter_card_id">Masukkan nomor identitas atau teks pada kartu Anda</string>
     <string name="addWithoutBarcode">Tambah kartu tanpa barcode</string>
     <string name="field_must_not_be_empty">Isian tidak boleh kosong</string>
-    <string name="app_name">Catima</string>
+
     <string name="add_manually_warning_title">Pemindaian sangat dianjurkan</string>
     <string name="continue_">Lanjut</string>
     <string name="failedLaunchingFileManager">Tidak dapat menemukan pengelola berkas yang didukung</string>
@@ -278,7 +278,7 @@
     <string name="width">Lebar</string>
     <string name="card_list_widget_name">Daftar kartu</string>
     <string name="setBarcodeWidth">Atur lebar barcode</string>
-    <string name="card_list_widget_empty">Setelah Anda menambahkan beberapa kartu loyalitas di Catima, kartu tersebut akan muncul di sini. Jika Anda memiliki kartu sebelumnya, pastikan tidak semuanya diarsipkan.</string>
+    <string name="card_list_widget_empty">Setelah Anda menambahkan beberapa kartu loyalitas di Luna Nest, kartu tersebut akan muncul di sini. Jika Anda memiliki kartu sebelumnya, pastikan tidak semuanya diarsipkan.</string>
     <string name="cardWithNumber">Kartu <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kartu <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Jangan memutar perangkat, karena hal ini akan membatalkan tindakan</string>
@@ -303,7 +303,7 @@
     <string name="zoomBackImage">Perbesar gambar belakang</string>
     <string name="settings_wear_sync">Sinkronkan dengan Wear OS</string>
     <string name="settings_wear_sync_summary">Memungkinkan aplikasi pendamping Wear OS membaca kartu Anda melalui Bluetooth</string>
-    <string name="wear_sync_permission_required">Catima memerlukan izin yang Anda tolak untuk menyinkronkan dengan smartwatch Wear OS Anda</string>
+    <string name="wear_sync_permission_required">Luna Nest memerlukan izin yang Anda tolak untuk menyinkronkan dengan smartwatch Wear OS Anda</string>
     <string name="settings_wear_sync_devices">Perangkat Wear OS yang diizinkan</string>
     <string name="settings_wear_sync_devices_summary">Kelola perangkat yang diizinkan untuk sinkronisasi melalui Bluetooth</string>
     <string name="settings_wear_sync_no_devices">Tidak ada perangkat yang diizinkan</string>
@@ -317,7 +317,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> perangkat diblokir</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">Hapus perangkat?</string>
-    <string name="settings_wear_sync_unpair_message">Hapus <xliff:g>%1$s</xliff:g> dari Catima? Perangkat ini tidak akan dapat menyinkronkan kartu Anda lagi.</string>
+    <string name="settings_wear_sync_unpair_message">Hapus <xliff:g>%1$s</xliff:g> dari Luna Nest? Perangkat ini tidak akan dapat menyinkronkan kartu Anda lagi.</string>
     <string name="settings_wear_sync_unblock_message">Hapus <xliff:g>%1$s</xliff:g> dari daftar yang diblokir? Perangkat ini akan dapat meminta akses lagi.</string>
     <string name="settings_wear_sync_unpair">Hapus</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
@@ -330,11 +330,11 @@
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> kini diizinkan untuk menyinkronkan.</string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> telah diblokir.</string>
     <string name="wear_bt_pairing_mismatch_title">Permintaan otorisasi baru dari <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Perangkat ini sebelumnya diotorisasi tetapi kini menampilkan token identitas yang berbeda. Hal ini terjadi ketika aplikasi Wear OS diinstal ulang atau datanya dihapus. Hal ini juga dapat mengindikasikan upaya spoofing MAC Bluetooth.\n\nTerima hanya jika Anda baru-baru ini menginstal ulang aplikasi Catima Wear OS di jam tangan ini.</string>
+    <string name="wear_bt_pairing_mismatch_message">Perangkat ini sebelumnya diotorisasi tetapi kini menampilkan token identitas yang berbeda. Hal ini terjadi ketika aplikasi Wear OS diinstal ulang atau datanya dihapus. Hal ini juga dapat mengindikasikan upaya spoofing MAC Bluetooth.\n\nTerima hanya jika Anda baru-baru ini menginstal ulang aplikasi Luna Nest Wear OS di jam tangan ini.</string>
     <string name="open_settings">Buka pengaturan</string>
     <string name="open_in_gallery">Buka di galeri gambar</string>
     <string name="wear_bt_channel_name">Pendamping Wear OS</string>
-    <string name="wear_bt_notification_title">Sinkronisasi Catima Wear OS aktif</string>
+    <string name="wear_bt_notification_title">Sinkronisasi Luna Nest Wear OS aktif</string>
     <string name="settings_category_title_smartwatch">Dukungan smartwatch</string>
     <string name="wear_bt_failed_foreground_notification_title">Gagal memulai layanan sinkronisasi Wear OS</string>
     <string name="wear_bt_critical_error_channel_name">Kesalahan kritis sinkronisasi Wear OS</string>

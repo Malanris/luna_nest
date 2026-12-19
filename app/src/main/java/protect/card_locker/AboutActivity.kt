@@ -41,8 +41,6 @@ class AboutActivity : CatimaComponentActivity() {
             CatimaTheme {
                 AboutScreenContent(
                     content = content,
-                    showDonate = BuildConfig.showDonate,
-                    showRateOnGooglePlay = BuildConfig.showRateOnGooglePlay,
                     onBackPressedDispatcher = onBackPressedDispatcher
                 )
             }
@@ -53,8 +51,6 @@ class AboutActivity : CatimaComponentActivity() {
 @Composable
 fun AboutScreenContent(
     content: AboutContent,
-    showDonate: Boolean = true,
-    showRateOnGooglePlay: Boolean = false,
     onBackPressedDispatcher: OnBackPressedDispatcher? = null,
 ) {
     Scaffold(
@@ -69,7 +65,7 @@ fun AboutScreenContent(
                 stringResource(R.string.version_history),
                 content.versionHistory,
                 modifier = Modifier.testTag("card_version_history"),
-                onClickUrl = "https://catima.app/changelog/"
+                onClickUrl = "https://github.com/Malanris/luna_nest/blob/main/LUNA-NEST-CHANGELOG.md"
             )
             CatimaAboutSection(
                 stringResource(R.string.credits),
@@ -86,16 +82,10 @@ fun AboutScreenContent(
                 )
             )
             CatimaAboutSection(
-                stringResource(R.string.help_translate_this_app),
-                stringResource(R.string.translate_platform),
-                modifier = Modifier.testTag("card_translate"),
-                onClickUrl = "https://hosted.weblate.org/engage/catima/"
-            )
-            CatimaAboutSection(
                 stringResource(R.string.license),
-                stringResource(R.string.app_license),
+                stringResource(R.string.nest_upstream_credit),
                 modifier = Modifier.testTag("card_license"),
-                onClickUrl = "https://github.com/CatimaLoyalty/Android/blob/main/LICENSE",
+                onClickUrl = "https://github.com/Malanris/luna_nest/blob/main/LICENSE",
                 onClickDialogText = AnnotatedString.fromHtml(
                     htmlString = content.licenseHtml,
                     linkStyles = TextLinkStyles(
@@ -110,13 +100,13 @@ fun AboutScreenContent(
                 stringResource(R.string.source_repository),
                 stringResource(R.string.on_github),
                 modifier = Modifier.testTag("card_source_github"),
-                onClickUrl = "https://github.com/CatimaLoyalty/Android/"
+                onClickUrl = "https://github.com/Malanris/luna_nest"
             )
             CatimaAboutSection(
                 stringResource(R.string.privacy_policy),
                 stringResource(R.string.and_data_usage),
                 modifier = Modifier.testTag("card_privacy_policy"),
-                onClickUrl = "https://catima.app/privacy-policy/",
+                onClickUrl = "https://github.com/Malanris/luna_nest/blob/main/PRIVACY.md",
                 onClickDialogText = AnnotatedString.fromHtml(
                     htmlString = content.privacyHtml,
                     linkStyles = TextLinkStyles(
@@ -127,27 +117,11 @@ fun AboutScreenContent(
                     )
                 )
             )
-            if (showDonate) {
-                CatimaAboutSection(
-                    stringResource(R.string.donate),
-                    "",
-                    modifier = Modifier.testTag("card_donate"),
-                    onClickUrl = "https://catima.app/donate"
-                )
-            }
-            if (showRateOnGooglePlay) {
-                CatimaAboutSection(
-                    stringResource(R.string.rate_this_app),
-                    stringResource(R.string.on_google_play),
-                    modifier = Modifier.testTag("card_rate_google"),
-                    onClickUrl = "https://play.google.com/store/apps/details?id=me.hackerchick.catima"
-                )
-            }
             CatimaAboutSection(
                 stringResource(R.string.report_error),
                 stringResource(R.string.on_github),
                 modifier = Modifier.testTag("card_report_error"),
-                onClickUrl = "https://github.com/CatimaLoyalty/Android/issues"
+                onClickUrl = "https://github.com/Malanris/luna_nest/issues"
             )
         }
     }

@@ -19,7 +19,7 @@ dependencyResolutionManagement {
         }
     }
 }
-rootProject.name = "Catima"
+rootProject.name = "Luna Nest"
 include(":app")
 include(":wear")
 include(":shared")

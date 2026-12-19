@@ -221,8 +221,8 @@
     <string name="icon_header_click_text">Hosszan nyomja meg a miniatűr szerkesztéséhez</string>
     <string name="show_note">Megjegyzés megjelenítése</string>
     <string name="show_balance">Egyenleg megjelenítése</string>
-    <string name="permissionReadCardsLabel">Catima kártyák beolvasása</string>
-    <string name="permissionReadCardsDescription">olvassa el a Catima-kártyáit, és annak minden részletét, beleértve a jegyzeteket és a képeket is</string>
+    <string name="permissionReadCardsLabel">Luna Nest kártyák beolvasása</string>
+    <string name="permissionReadCardsDescription">olvassa el a Luna Nest-kártyáit, és annak minden részletét, beleértve a jegyzeteket és a képeket is</string>
     <string name="show_validity">Érvényesség megjelenítése</string>
     <string name="show_name_below_image_thumbnail">Név megjelenítése a kép miniatűrje alatt</string>
     <string name="settings_display_barcode_max_brightness_summary">Szükséges egyes szkennerek működéséhez</string>
@@ -247,7 +247,7 @@
     <string name="field_must_not_be_empty">A mező nem lehet üres</string>
     <string name="app_copyright_fmt" tools:ignore="PluralsCandidate">Copyright © 2019–<xliff:g>%d</xliff:g> Sylvia van Os és közreműködők</string>
     <string name="show_archived_cards">Archivált kártyák megjelenítése</string>
-    <string name="app_name">Catima</string>
+
     <string name="amountParsingFailed">Hibás érték</string>
     <string name="add_manually_warning_title">Szkennelés ajánlott</string>
     <string name="add_manually_warning_message">Az egyes kártyákon levő számsor különbözik a vonalkód számától. Emiatt a kézi számbeírás nem minden esetben fog működni. Ajánlott tehát a vonalkód kamerával történő beolvasása. Biztos, hogy folytatja?</string>
@@ -307,7 +307,7 @@
     <string name="show_card_id">Kártya ID mutatása</string>
     <string name="settings_wear_sync">Wear OS szinkronizálás</string>
     <string name="settings_wear_sync_summary">Engedély a Wear OS alkalmazásnak, hogy Bluetooth-on keresztül hozzáférjen a kártyáidhoz</string>
-    <string name="wear_sync_permission_required">Catima-nak szüksége van engedélyekre amit letiltottál, hogy szinkronizálhasson a Wear OS okosórával</string>
+    <string name="wear_sync_permission_required">Luna Nest-nak szüksége van engedélyekre amit letiltottál, hogy szinkronizálhasson a Wear OS okosórával</string>
     <string name="settings_wear_sync_devices">Engedélyezett Wear OS eszközök</string>
     <string name="settings_wear_sync_devices_summary">Bluetooth-on szinkronizált eszközök kezelése</string>
     <string name="settings_wear_sync_no_devices">Nincs engedélyezett eszköz</string>
@@ -323,7 +323,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> eszköz tiltva</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">Eszköz eltávolítása?</string>
-    <string name="settings_wear_sync_unpair_message">Eltávolítja a(z) <xliff:g>%1$s</xliff:g>-t a Catima-ból? Így nem szinkronizálja többet a kártyáidat.</string>
+    <string name="settings_wear_sync_unpair_message">Eltávolítja a(z) <xliff:g>%1$s</xliff:g>-t a Luna Nest-ból? Így nem szinkronizálja többet a kártyáidat.</string>
     <string name="settings_wear_sync_unblock_message">Eltávolítja a(z) <xliff:g>%1$s</xliff:g>-t a tiltott listáról? Ezzel újra engedélyt kérhet.</string>
     <string name="settings_wear_sync_unpair">Eltávolítás</string>
     <string name="wear_bt_pairing_channel_name">Wear OS eszköz párosítása</string>
@@ -334,10 +334,10 @@
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> engedélyezve a szinkronizáláshoz.</string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> tiltva lett.</string>
     <string name="wear_bt_pairing_mismatch_title">Új engedélyezés kérelem ettől: <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Ez az eszköz előzőleg engedélyezve volt, de most egy másik azonosító tokenje van. Ez akkor történhet, ha a Wear OS alk. újra lett telelpítve vagy az adatok ki lettek törölve. De lehetséges egy Bluetooth MAC hamisítási eset.\n\nCsakis akkor fogadd el, ha nemrég újra lett telepítve a Catima Wear OS alk. ezen az órán.</string>
+    <string name="wear_bt_pairing_mismatch_message">Ez az eszköz előzőleg engedélyezve volt, de most egy másik azonosító tokenje van. Ez akkor történhet, ha a Wear OS alk. újra lett telelpítve vagy az adatok ki lettek törölve. De lehetséges egy Bluetooth MAC hamisítási eset.\n\nCsakis akkor fogadd el, ha nemrég újra lett telepítve a Luna Nest Wear OS alk. ezen az órán.</string>
     <string name="open_settings">Beállítások megnyitása</string>
     <string name="open_in_gallery">Megnyitás gallériában</string>
-    <string name="wear_bt_notification_title">Catima Wear OS szinkronizálás aktív</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS szinkronizálás aktív</string>
     <string name="settings_category_title_smartwatch">Okosóra támogatás</string>
     <string name="wear_bt_failed_foreground_notification_title">Nem sikerült elindítani a Wear OS szink. szolgáltatás</string>
     <string name="wear_bt_critical_error_channel_name">Wear OS szinkronizálás közbeni kritikus hiba</string>

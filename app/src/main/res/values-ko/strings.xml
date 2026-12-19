@@ -108,7 +108,7 @@
     <string name="archived">보관된 카드</string>
     <string name="unarchived">보관되지 않은 카드</string>
     <string name="failedLaunchingPhotoPicker">지원되는 갤러리 앱을 찾을 수 없습니다</string>
-    <string name="welcome">Catima 오신 것을 환영합니다</string>
+    <string name="welcome">Luna Nest 오신 것을 환영합니다</string>
     <string name="validFromDate">유효</string>
     <string name="anyDate">모든 날짜</string>
     <string name="chooseValidFromDate">유효한 날짜를 선택하십시오</string>
@@ -219,12 +219,12 @@
     <string name="nextCard">다음</string>
     <string name="failedToOpenUrl">먼저 웹 브라우저를 설치하십시오</string>
     <string name="settings_disable_lockscreen_while_viewing_card_summary">카드가 보일 때 화면 잠금 우회</string>
-    <string name="permissionReadCardsDescription">당신의 Catima 카드와 그에 대한 모든 세부 정보, 메모 및 이미지를 읽으세요</string>
+    <string name="permissionReadCardsDescription">당신의 Luna Nest 카드와 그에 대한 모든 세부 정보, 메모 및 이미지를 읽으세요</string>
     <string name="settings_oled_dark_summary">OLED 화면에서의 배터리 사용량 줄임</string>
     <string name="app_copyright_short">저작권 © Sylvia van Os 및 기여자</string>
     <string name="settings_allow_content_provider_read_summary">Gadgetbridge 앱이 카드를 지원하는 시계와 동기화하도록 허용</string>
     <string name="settings_allow_content_provider_read_title">Gadgetbridge와 동기화</string>
-    <string name="permissionReadCardsLabel">Catima 카드 읽기</string>
+    <string name="permissionReadCardsLabel">Luna Nest 카드 읽기</string>
     <string name="settings_keep_screen_on_summary">카드가 보일 때 화면 꺼짐 시간 연장</string>
     <string name="view_online">온라인에서 보기</string>
     <string name="settings_category_title_general">일반</string>
@@ -241,7 +241,7 @@
     <string name="manually_enter_barcode_instructions">카드에 있는 ID 번호나 텍스트를 입력 후 카드에 있는 것과 비슷한 바코드를 누르세요.</string>
     <string name="enter_card_id">카드에 있는 ID 숫자 또는 텍스트 입력</string>
     <string name="addWithoutBarcode">바코드가 없는 카드 추가</string>
-    <string name="app_name">Catima</string>
+
     <string name="add_manually_warning_title">스캔을 권장합니다</string>
     <string name="continue_">계속</string>
     <string name="addFromPdfFile">PDF 파일 선택</string>
@@ -323,14 +323,14 @@
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g>의 동기화를 허용했습니다.</string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> 기기를 차단했습니다.</string>
     <string name="wear_bt_pairing_mismatch_title"><xliff:g>%1$s</xliff:g>의 새 인증 요청</string>
-    <string name="wear_bt_pairing_mismatch_message">이 기기는 이전에 인증되었지만 지금은 다른 식별 토큰을 제시하고 있습니다. Wear OS 앱을 재설치하거나 데이터를 지웠을 때 이런 현상이 발생할 수 있습니다. 또한 블루투스 MAC 스푸핑 시도일 수도 있습니다.\n\n최근 이 시계에 Catima Wear OS 앱을 재설치한 경우에만 수락하십시오.</string>
+    <string name="wear_bt_pairing_mismatch_message">이 기기는 이전에 인증되었지만 지금은 다른 식별 토큰을 제시하고 있습니다. Wear OS 앱을 재설치하거나 데이터를 지웠을 때 이런 현상이 발생할 수 있습니다. 또한 블루투스 MAC 스푸핑 시도일 수도 있습니다.\n\n최근 이 시계에 Luna Nest Wear OS 앱을 재설치한 경우에만 수락하십시오.</string>
     <string name="open_settings">설정 열기</string>
     <string name="open_in_gallery">사진 갤러리에서 열기</string>
     <string name="settings_category_title_smartwatch">스마트워치 지원</string>
     <string name="wear_bt_failed_foreground_notification_title">Wear OS 동기화 서비스 시작 실패</string>
     <string name="wear_bt_critical_error_channel_name">Wear OS 동기화 치명적 오류</string>
     <string name="wear_bt_channel_name">Wear OS 컴패니언</string>
-    <string name="wear_bt_notification_title">Catima Wear OS 동기화 활성화됨</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS 동기화 활성화됨</string>
     <string name="sort_by_most_recently_added">가장 최근에 추가함</string>
     <string name="show_card_id">카드 ID 표시</string>
     <string name="settings_wear_sync">Wear OS와 동기화</string>

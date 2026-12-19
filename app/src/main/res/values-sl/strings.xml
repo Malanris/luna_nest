@@ -197,7 +197,7 @@
         <item quantity="other">Izbriši teh <xliff:g>%d</xliff:g> kartic dokončno?</item>
     </plurals>
     <string name="cameraPermissionDeniedTitle">Ni bilo mogoče dostopati do kamere</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Catima potrebuje dostop do vaše kamere za skeniranje črtnih kod. Pritisni tukaj in spremeni nastavitve dovoljenj.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Luna Nest potrebuje dostop do vaše kamere za skeniranje črtnih kod. Pritisni tukaj in spremeni nastavitve dovoljenj.</string>
     <plurals name="groupCardCount">
         <item quantity="one"><xliff:g>%d</xliff:g> kartica</item>
         <item quantity="two"><xliff:g>%d</xliff:g> kartici</item>
@@ -223,12 +223,12 @@
     <string name="validFromDate">Velja od</string>
     <string name="anyDate">Katerikoli datum</string>
     <string name="chooseValidFromDate">Izberi datum začetka veljavnosti</string>
-    <string name="permissionReadCardsDescription">preberi svoje kartice Catima in vse podrobnosti, vključno z opombami in slikami</string>
+    <string name="permissionReadCardsDescription">preberi svoje kartice Luna Nest in vse podrobnosti, vključno z opombami in slikami</string>
     <string name="settings_display_barcode_max_brightness_summary">Potrebno za delovanje nekaterih skenerjev</string>
     <string name="app_copyright_short">Avtorske pravice © Sylvia van Os in drugi sodelujoči</string>
     <string name="app_copyright_fmt" tools:ignore="PluralsCandidate">Avtorske pravice © 2019–<xliff:g>%d</xliff:g> Sylvia van Os in drugi sodelujoči</string>
-    <string name="permissionReadCardsLabel">Preberi kartice Catima</string>
-    <string name="app_name">Catima</string>
+    <string name="permissionReadCardsLabel">Preberi kartice Luna Nest</string>
+
     <string name="settings_keep_screen_on_summary">Podaljšanje časovne omejitve zaslona med pregledovanjem kartice</string>
     <string name="settings_disable_lockscreen_while_viewing_card_summary">Ob pregledovanju kartice preskoči zaklepanje zaslona</string>
     <string name="settings_allow_content_provider_read_title">Sinhronizacija z Gadgetbridgeom</string>
@@ -321,7 +321,7 @@
     <string name="open_in_gallery">Odpri v galeriji slik</string>
     <string name="settings_wear_sync">Sinhronizacija z Wear OS</string>
     <string name="settings_wear_sync_summary">Omogoča spremljevalni aplikaciji Wear OS branje tvojih kartic prek Bluetootha</string>
-    <string name="wear_sync_permission_required">Catima potrebuje dovoljenja, ki si jih zavrnil/a, za sinhronizacijo z vašo pametno uro Wear OS</string>
+    <string name="wear_sync_permission_required">Luna Nest potrebuje dovoljenja, ki si jih zavrnil/a, za sinhronizacijo z vašo pametno uro Wear OS</string>
     <string name="settings_wear_sync_devices">Dovoljene naprave Wear OS</string>
     <string name="settings_wear_sync_devices_summary">Upravljanje naprav, ki imajo dovoljenje za sinhronizacijo prek Bluetootha</string>
     <string name="settings_wear_sync_no_devices">Ni dovoljenih naprav</string>
@@ -354,10 +354,10 @@
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> ima zdaj dovoljenje za sinhronizacijo.</string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> je bila blokirana.</string>
     <string name="wear_bt_pairing_mismatch_title">Nova zahteva za dostop od <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Ta naprava je bila že avtorizirana, zdaj pa prikazuje drugačen identifikacijski žeton. To se zgodi, ko se aplikacija Wear OS ponovno namesti ali se njeni podatki izbrišejo. Lahko pa gre tudi za poskus ponarejanja MAC-naslova prek Bluetootha.\n\nSprejmi le, če si pred kratkim na tej uri ponovno namestil/a aplikacijo Catima Wear OS.</string>
+    <string name="wear_bt_pairing_mismatch_message">Ta naprava je bila že avtorizirana, zdaj pa prikazuje drugačen identifikacijski žeton. To se zgodi, ko se aplikacija Wear OS ponovno namesti ali se njeni podatki izbrišejo. Lahko pa gre tudi za poskus ponarejanja MAC-naslova prek Bluetootha.\n\nSprejmi le, če si pred kratkim na tej uri ponovno namestil/a aplikacijo Luna Nest Wear OS.</string>
     <string name="open_settings">Odpri nastavitve</string>
     <string name="wear_bt_channel_name">Spremljevalna aplikacija Wear OS</string>
-    <string name="wear_bt_notification_title">Sinhronizacija Catima Wear OS je aktivna</string>
+    <string name="wear_bt_notification_title">Sinhronizacija Luna Nest Wear OS je aktivna</string>
     <string name="settings_category_title_smartwatch">Podpora za pametne ure</string>
     <string name="wear_bt_failed_foreground_notification_title">Zagon storitve sinhronizacije Wear OS ni uspel</string>
     <string name="wear_bt_critical_error_channel_name">Kritična napaka pri sinhronizaciji Wear OS</string>

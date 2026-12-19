@@ -75,7 +75,7 @@
     <string name="importOptionFilesystemTitle">从文件系统导入</string>
     <string name="exportOptionExplanation">导出的数据将储存至你选择的位置</string>
     <string name="cameraPermissionDeniedTitle">无法访问相机</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Catima 需要访问您的相机来扫描条形码，轻触这里以更改您的权限设置。</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Luna Nest 需要访问您的相机来扫描条形码，轻触这里以更改您的权限设置。</string>
     <string name="exporting">导出中……</string>
     <string name="importing">导入中……</string>
     <string name="exportFailed">无法导出卡片</string>
@@ -217,10 +217,10 @@
     <string name="show_balance">显示余额</string>
     <string name="show_name_below_image_thumbnail">在图像缩略图下方显示名称</string>
     <string name="show_validity">显示有效性</string>
-    <string name="permissionReadCardsLabel">读取 Catima 卡</string>
+    <string name="permissionReadCardsLabel">读取 Luna Nest 卡</string>
     <string name="settings_allow_content_provider_read_summary">允许 Gadgetbridge 应用同步卡片到支持的手表</string>
     <string name="settings_allow_content_provider_read_title">与 Gadgetbridge 同步</string>
-    <string name="permissionReadCardsDescription">读取你的 Catima 卡片及其所有细节，包括笔记和图像</string>
+    <string name="permissionReadCardsDescription">读取你的 Luna Nest 卡片及其所有细节，包括笔记和图像</string>
     <string name="settings_keep_screen_on_summary">在查看卡片时延长屏幕超时</string>
     <string name="settings_oled_dark_summary">减少 OLED 显示屏上的电池使用量</string>
     <string name="settings_category_title_privacy">隐私</string>
@@ -241,7 +241,7 @@
     <string name="enter_card_id">输入卡片上的 ID 号或文本</string>
     <string name="addWithoutBarcode">不使用条形码添加卡片</string>
     <string name="field_must_not_be_empty">字段不能为空</string>
-    <string name="app_name">Catima</string>
+
     <string name="add_manually_warning_title">建议扫描</string>
     <string name="continue_">继续</string>
     <string name="add_manually_warning_message">某些卡片的二维码值和刻在卡上的数字并不一样。由于这个原因，手动输入二维码可能并不总是有用。这种情况下，建议你用相机扫描二维码。你仍要继续吗？</string>
@@ -278,7 +278,7 @@
     <string name="width">宽度</string>
     <string name="setBarcodeWidth">设置条码宽度</string>
     <string name="card_list_widget_name">卡片列表</string>
-    <string name="card_list_widget_empty">在 Catima 中添加了一些会员卡后，它们会出现在这里。如果你有卡片，确保不是所有都已归档。</string>
+    <string name="card_list_widget_empty">在 Luna Nest 中添加了一些会员卡后，它们会出现在这里。如果你有卡片，确保不是所有都已归档。</string>
     <string name="cardWithNumber"><xliff:g>%d</xliff:g> 卡</string>
     <string name="cardWithNumberAndLocale">卡 <xliff:g>%d</xliff:g> （<xliff:g>%s</xliff:g>）</string>
     <string name="pleaseDoNotRotateTheDevice">请不要旋转设备，这样做会取消操作</string>
@@ -304,7 +304,7 @@
     <string name="open_in_gallery">在图库中打开</string>
     <string name="settings_wear_sync">与 WearOS 同步</string>
     <string name="settings_wear_sync_summary">允许 WearOS 伴侣应用通过蓝牙读取你的卡片</string>
-    <string name="wear_sync_permission_required">Catima 需要你拒绝的权限来和你的 Wear OS 智能手表同步</string>
+    <string name="wear_sync_permission_required">Luna Nest 需要你拒绝的权限来和你的 Wear OS 智能手表同步</string>
     <string name="settings_wear_sync_devices">允许的 Wear OS 设备</string>
     <string name="settings_wear_sync_devices_summary">管理允许经蓝牙同步的设备</string>
     <string name="settings_wear_sync_no_devices">没有允许的设备</string>
@@ -318,10 +318,10 @@
         <item quantity="other">阻止了 <xliff:g>%d</xliff:g> 台设备</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">删除设备？</string>
-    <string name="settings_wear_sync_unpair_message">从 Catima 删除 <xliff:g>%1$s</xliff:g> ？它将无法再和你的卡片同步。</string>
+    <string name="settings_wear_sync_unpair_message">从 Luna Nest 删除 <xliff:g>%1$s</xliff:g> ？它将无法再和你的卡片同步。</string>
     <string name="settings_wear_sync_unblock_message">从拦截列表删除 <xliff:g>%1$s</xliff:g> ？它将能再次请求访问。</string>
     <string name="settings_wear_sync_unpair">删除</string>
-    <string name="wear_bt_pairing_mismatch_message">该设备先前已授权但现在提供了不同的身份令牌。重新安装 Wear OS 应用或应用数据被清除时可能发生这种情况。这种情况还可能表明存在蓝牙 MAC 伪造企图。\n\n除非你最近在这块手表上重新安装过 Catima Wear OS 应用，否则请不要接受。</string>
+    <string name="wear_bt_pairing_mismatch_message">该设备先前已授权但现在提供了不同的身份令牌。重新安装 Wear OS 应用或应用数据被清除时可能发生这种情况。这种情况还可能表明存在蓝牙 MAC 伪造企图。\n\n除非你最近在这块手表上重新安装过 Luna Nest Wear OS 应用，否则请不要接受。</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
     <string name="settings_wear_sync_tap_to_remove">轻触设备删除。</string>
     <string name="wear_bt_pairing_channel_name">Wear OS 设备配对</string>
@@ -334,7 +334,7 @@
     <string name="wear_bt_pairing_mismatch_title">来自 <xliff:g>%1$s</xliff:g> 的新授权请求</string>
     <string name="open_settings">打开设置</string>
     <string name="wear_bt_channel_name">Wear OS 伴侣</string>
-    <string name="wear_bt_notification_title">Catima Wear OS 同步活跃</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS 同步活跃</string>
     <string name="settings_category_title_smartwatch">智能手表支持</string>
     <string name="wear_bt_failed_foreground_notification_title">未能启动 Wear OS 同步服务</string>
     <string name="wear_bt_critical_error_channel_name">Wear OS 同步严重错误</string>

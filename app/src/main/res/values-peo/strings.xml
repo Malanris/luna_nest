@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">کاتیما</string>
+
     <string name="action_search">گشتن</string>
     <string name="action_add">اضافه کردن</string>
     <plurals name="selectedCardCount">

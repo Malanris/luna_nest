@@ -1,3 +1,0 @@
-- Compatibilità con Android 17
-- Invio di nota della carta, inizio validità e scadenza tramite il server Bluetooth
-- Notifica al content provider quando una carta cambia (permette a Gadgetbridge di rilevare subito le modifiche)

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Catima</string>
+
     <string name="no_cards">카드를 찾을 수 없습니다.\n폰에서 Catima를 열어 카드를 추가하세요.</string>
-    <string name="phone_not_connected">폰의 Catima에 연결할 수 없습니다.\n폰에서 Catima를 실행 중인지, 워치가 연결되었는지, Catima 스마트워치 설정에서 Wear OS 지원이 켜졌는지 확인하세요.</string>
+    <string name="phone_not_connected">폰의 Catima에 연결할 수 없습니다.\n폰에서 Catima를 실행 중인지, 워치가 연결되었는지, Luna Nest 스마트워치 설정에서 Wear OS 지원이 켜졌는지 확인하세요.</string>
     <string name="loading_cards">카드 불러오는 중…</string>
     <string name="no_barcode">이 카드에 사용 가능한 바코드가 없습니다.</string>
     <string name="card_id_label">카드 ID</string>

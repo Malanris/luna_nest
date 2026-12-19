@@ -1,1 +1,0 @@
-- Crash in lijst-widget voor sommige Android 17 gebruikers opgelost

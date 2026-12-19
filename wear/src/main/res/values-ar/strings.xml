@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">كاتيما</string>
+
     <string name="no_cards">لم يعثر على أي بطاقات.\nافتح تطبيق كاتيما على هاتفك لإضافة بطاقات.</string>
     <string name="phone_not_connected">تعذر الوصول إلى تطبيق كاتيما على هاتفك.\nتأكد من تشغيل تطبيق كاتيما على هاتفك، وأن ساعتك متصلة، وأن دعم نظام التشغيل Wear OS مفعل في إعدادات كاتيما على الساعة الذكية.</string>
     <string name="loading_cards">يجري تحميل البطاقات…</string>

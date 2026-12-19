@@ -42,7 +42,7 @@
     </plurals>
     <string name="action_add">ചേർക്കുക</string>
     <string name="deleteTitle">കാർഡ് ഇല്ലാതാക്കുക</string>
-    <string name="app_name">കേറ്റിമ</string>
+
     <string name="note">നോട്ട്</string>
     <string name="cardShortcut">കാർഡ് ഷോർട്ക്കറ്</string>
     <string name="barcodeImageDescriptionWithType"><xliff:g>%s</xliff:g> ബാർകോഡ്</string>

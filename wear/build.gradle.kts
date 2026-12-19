@@ -13,11 +13,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "me.hackerchick.catima"
+        applicationId = "dev.luna.nest"
         minSdk = 26
         targetSdk = 37
-        versionCode = 202
-        versionName = "1.1.0 Wear OS"
+        versionCode = 1
+        versionName = "0.1.0"
     }
 
     buildTypes {

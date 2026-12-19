@@ -1,2 +1,0 @@
-- Objetivo Android 17
-- Añadir la capacidad de deslizar hacia arriba en la pantalla de la tarjeta para mostrar los detalles de la tarjeta

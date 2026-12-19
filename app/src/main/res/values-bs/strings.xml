@@ -93,7 +93,7 @@
     <string name="about">O</string>
     <string name="noBarcode">Nema barkoda</string>
     <string name="deleteTitle">Obriši karticu</string>
-    <string name="app_name">Catima</string>
+
     <plurals name="selectedCardCount">
         <item quantity="one"><xliff:g>%d</xliff:g> odabran</item>
         <item quantity="few"><xliff:g>%d</xliff:g> odabranih</item>
@@ -127,10 +127,10 @@
     </plurals>
     <string name="barcodeImageDescriptionWithType">Slika <xliff:g>%s</xliff:g> barkoda</string>
     <string name="storageReadPermissionRequired">Za ovu radnju potrebna je dozvola za čitanje pohrane…</string>
-    <string name="permissionReadCardsLabel">Čitajte Catima kartice</string>
-    <string name="permissionReadCardsDescription">da pročita vaše Catima kartice i sve njihove detalje, uključujući bilješke i slike</string>
+    <string name="permissionReadCardsLabel">Čitajte Luna Nest kartice</string>
+    <string name="permissionReadCardsDescription">da pročita vaše Luna Nest kartice i sve njihove detalje, uključujući bilješke i slike</string>
     <string name="cameraPermissionDeniedTitle">Nije bilo moguće pristupiti kameri</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Za skeniranje barkodova, Catima će trebati pristup vašoj kameri. Dodirnite ovdje da promijenite postavke dozvola.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Za skeniranje barkodova, Luna Nest će trebati pristup vašoj kameri. Dodirnite ovdje da promijenite postavke dozvola.</string>
     <string name="app_copyright_fmt" tools:ignore="PluralsCandidate">Autorska prava © 2019–<xliff:g>%d</xliff:g> Sylvia van Os i saradnici</string>
     <string name="app_copyright_short">Autorska prava © Sylvia van Os i saradnici</string>
     <string name="app_license">Slobodni softver zaštićen autorskim pravom, licenciran pod GPLv3+</string>
@@ -186,7 +186,7 @@
     <string name="updateBalanceHint">Unesite iznos</string>
     <string name="updateBalanceTitle">Koliko ste potrošili ili primili?</string>
     <string name="importCards">Uvezi kartice</string>
-    <string name="welcome">Dobrodošli u Catima</string>
+    <string name="welcome">Dobrodošli u Luna Nest</string>
     <string name="failedToOpenUrl">Prvo instalirajte web preglednik</string>
     <string name="nextCard">Sljedeće</string>
     <string name="previousCard">Prethodno</string>
@@ -292,7 +292,7 @@
     <string name="width">Širina</string>
     <string name="card_list_widget_name">Lista kartica</string>
     <string name="setBarcodeWidth">Postavi širinu barkoda</string>
-    <string name="card_list_widget_empty">Nakon što dodate neke kartice vjernosti u Catima, one će se pojaviti ovdje. Ako imate kartice, provjerite da nisu sve arhivirane.</string>
+    <string name="card_list_widget_empty">Nakon što dodate neke kartice vjernosti u Luna Nest, one će se pojaviti ovdje. Ako imate kartice, provjerite da nisu sve arhivirane.</string>
     <string name="cardWithNumber">Kartica <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kartica <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Molimo vas da ne rotirate uređaj, jer će to prekinuti radnju</string>

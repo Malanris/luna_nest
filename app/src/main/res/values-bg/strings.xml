@@ -199,7 +199,7 @@
     <string name="failedToOpenUrl">Първо инсталирайте уеб браузър</string>
     <string name="welcome">Добре дошли при Катима</string>
     <string name="failedToRetrieveImageFile">Не е възможно извличане на изображение</string>
-    <string name="noCameraPermissionDirectToSystemSetting">За да сканирате щрихкодове с Catima е необходим достъп до камерата. За да промените разрешението докоснете тук.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">За да сканирате щрихкодове с Luna Nest е необходим достъп до камерата. За да промените разрешението докоснете тук.</string>
     <string name="updateBalanceTitle">Колко е похарчено или получено?</string>
     <string name="updateBalanceHint">Въведете стойност</string>
     <string name="newBalanceSentence">Нов баланс: <xliff:g>%s</xliff:g></string>
@@ -224,8 +224,8 @@
     <string name="show_balance">Баланс</string>
     <string name="show_validity">Валидност</string>
     <string name="show_name_below_image_thumbnail">Наименование</string>
-    <string name="permissionReadCardsLabel">Четене на карти на Catima</string>
-    <string name="permissionReadCardsDescription">четене на картите на Catima с всички подробности, включително бележки и изображения</string>
+    <string name="permissionReadCardsLabel">Четене на карти на Luna Nest</string>
+    <string name="permissionReadCardsDescription">четене на картите на Luna Nest с всички подробности, включително бележки и изображения</string>
     <string name="settings_allow_content_provider_read_title">Синхронизиране чрез Gadgetbridge</string>
     <string name="settings_display_barcode_max_brightness_summary">Необходимо за работата на някои скенери</string>
     <string name="settings_disable_lockscreen_while_viewing_card_summary">Без заключване на екрана при преглед на карта</string>
@@ -247,7 +247,7 @@
     <string name="enter_card_id">Въведете номера или текста от картата</string>
     <string name="addWithoutBarcode">Добавяне на карта без щрихкод</string>
     <string name="field_must_not_be_empty">Полето не трябва да е празно</string>
-    <string name="app_name">Catima</string>
+
     <string name="continue_">Продължаване</string>
     <string name="add_manually_warning_title">Препоръчително е да сканирате</string>
     <string name="add_manually_warning_message">Стойностите от щрихкода и отбелязаните на картата числа в някои случаи се различават. По тази причина при ръчно въвеждане картата може да не работи. Препоръчително е да сканирате щрихкода с камерата. Желаете ли да продължите въпреки това?</string>
@@ -284,7 +284,7 @@
     <string name="width">Ширина</string>
     <string name="setBarcodeWidth">Задаване ширина на щрихкода</string>
     <string name="card_list_widget_name">Списък с карти</string>
-    <string name="card_list_widget_empty">Когато добавите карти в Catima те ще се покажат тук. Ако имате карти уверете се, че са извън архива.</string>
+    <string name="card_list_widget_empty">Когато добавите карти в Luna Nest те ще се покажат тук. Ако имате карти уверете се, че са извън архива.</string>
     <string name="cardWithNumber">Карта <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Карта <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Не завъртайте устройството, защото това ще прекъсне действието</string>
@@ -322,7 +322,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> доверени устройства</item>
     </plurals>
     <string name="wear_bt_pairing_mismatch_title">Нова заявка за удостоверяване от <xliff:g>%1$s</xliff:g></string>
-    <string name="settings_wear_sync_unpair_message">Премахване на <xliff:g>%1$s</xliff:g> от Catima? Устройството няма да може да синхронизира карти.</string>
+    <string name="settings_wear_sync_unpair_message">Премахване на <xliff:g>%1$s</xliff:g> от Luna Nest? Устройството няма да може да синхронизира карти.</string>
     <string name="settings_wear_sync_unblock_message">Премахване на <xliff:g>%1$s</xliff:g> от черния списък? Устройството отново ще може да поиска достъп.</string>
     <string name="wear_bt_pairing_allowed">На устройството <xliff:g>%1$s</xliff:g> е забранено да синхронизира.</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>

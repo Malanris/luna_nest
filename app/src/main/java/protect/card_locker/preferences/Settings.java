@@ -59,7 +59,7 @@ public class Settings {
     }
 
     public int getTheme() {
-        String value = getString(R.string.settings_key_theme, getResString(R.string.settings_key_system_theme));
+        String value = getString(R.string.settings_key_theme, getResString(R.string.settings_key_dark_theme));
 
         if (value.equals(getResString(R.string.settings_key_light_theme))) {
             return AppCompatDelegate.MODE_NIGHT_NO;

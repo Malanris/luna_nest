@@ -196,11 +196,11 @@
     <string name="previousCard">Vorherige</string>
     <string name="nextCard">Nächste</string>
     <string name="failedToOpenUrl">Bitte installiere zuerst einen Webbrowser</string>
-    <string name="welcome">Willkommen bei Catima</string>
+    <string name="welcome">Willkommen bei Luna Nest</string>
     <string name="failedToRetrieveImageFile">Bilddatei konnte nicht abgerufen werden</string>
     <string name="updateBalanceTitle">Wie viel hast du ausgegeben oder erhalten?</string>
     <string name="cameraPermissionDeniedTitle">Kein Zugriff auf die Kamera</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Um Barcodes zu scannen, benötigt Catima Zugriff auf deine Kamera. Tippe hier, um deine Berechtigungseinstellungen zu ändern.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Um Barcodes zu scannen, benötigt Luna Nest Zugriff auf deine Kamera. Tippe hier, um deine Berechtigungseinstellungen zu ändern.</string>
     <string name="updateBalanceHint">Betrag eingeben</string>
     <string name="importCards">Karten importieren</string>
     <string name="currentBalanceSentence">Aktuelles Guthaben: <xliff:g>%s</xliff:g></string>
@@ -224,8 +224,8 @@
     <string name="show_validity">Gültigkeitsdauer anzeigen</string>
     <string name="show_name_below_image_thumbnail">Namen unter dem Vorschaubild anzeigen</string>
     <string name="settings_allow_content_provider_read_title">Synchronisation mit Gadgetbrigde</string>
-    <string name="permissionReadCardsLabel">Catima-Karten lesen</string>
-    <string name="permissionReadCardsDescription">Lesen deiner Catima Karten mit allen Details, einschließlich Notizen und Bildern</string>
+    <string name="permissionReadCardsLabel">Luna Nest-Karten lesen</string>
+    <string name="permissionReadCardsDescription">Lesen deiner Luna Nest Karten mit allen Details, einschließlich Notizen und Bildern</string>
     <string name="settings_allow_content_provider_read_summary">Ermöglicht der Gadgetbridge-App, deine Karten mit unterstützten Uhren zu synchronisieren</string>
     <string name="settings_display_barcode_max_brightness_summary">Erforderlich für das Funktionieren einiger Scanner</string>
     <string name="settings_keep_screen_on_summary">Zeitabschaltung des Bildschirms während der Anzeige einer Karte verlängern</string>
@@ -247,7 +247,7 @@
     <string name="addWithoutBarcode">Eine Karte ohne Barcode hinzufügen</string>
     <string name="field_must_not_be_empty">Feld darf nicht leer sein</string>
     <string name="manually_enter_barcode_instructions">Trage die Kartenummer oder Text deiner Karte ein und drücke auf den Barcode, der wie der auf deiner Karte aussieht.</string>
-    <string name="app_name">Catima</string>
+
     <string name="continue_">Fortfahren</string>
     <string name="add_manually_warning_title">Scannen empfohlen</string>
     <string name="add_manually_warning_message">In einigen Geschäften weicht der Wert des Barcodes von dem auf der Karte angegebenen Wert ab. Aus diesem Grund funktioniert die manuelle Eingabe des Barcodes in einigen Fällen nicht. Es wird empfohlen, stattdessen den Barcode mit deiner Kamera zu scannen. Möchtest du dennoch fortfahren?</string>
@@ -283,7 +283,7 @@
     <string name="sort_by_valid_from">Gültig ab</string>
     <string name="width">Breite</string>
     <string name="setBarcodeWidth">Barcodebreite einstellen</string>
-    <string name="card_list_widget_empty">Nachdem du einige Treuekarten in Catima hinzugefügt hast, werden sie hier angezeigt. Wenn du Karten hast, stelle sicher, dass diese nicht alle archiviert sind.</string>
+    <string name="card_list_widget_empty">Nachdem du einige Treuekarten in Luna Nest hinzugefügt hast, werden sie hier angezeigt. Wenn du Karten hast, stelle sicher, dass diese nicht alle archiviert sind.</string>
     <string name="card_list_widget_name">Kartenliste</string>
     <string name="cardWithNumberAndLocale">Karte <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="cardWithNumber">Karte <xliff:g>%d</xliff:g></string>
@@ -311,10 +311,10 @@
     <string name="wear_bt_critical_error_channel_name">Kritischer Wear OS Synchronisierungsfehler</string>
     <string name="wear_bt_failed_foreground_notification_title">Synchronisierungsdienst zu Wear OS konnte nicht gestartet werden</string>
     <string name="settings_category_title_smartwatch">Smartwatch Unterstützung</string>
-    <string name="wear_bt_notification_title">Catima Wear OS Synchronisierung ist aktiv</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS Synchronisierung ist aktiv</string>
     <string name="wear_bt_channel_name">Wear OS Begleit-App</string>
     <string name="open_settings">Einstellungen öffnen</string>
-    <string name="wear_bt_pairing_mismatch_message">Dieses Gerät wurde zuvor autorisiert, besitzt nun aber einen anderen Identitäts-Token. Dies kann vorkommen, wenn die Daten der Wear OS App gelöscht wurden oder die App erneut installiert wurde. Es kann ebenso auf den Versuch einer Bluetooth MAC Manipulation hindeuten.\n\nAkzeptiere die Autorisierung nur, wenn die Catima Wear OS App kürzlich neu auf dieser Uhr installiert wurde.</string>
+    <string name="wear_bt_pairing_mismatch_message">Dieses Gerät wurde zuvor autorisiert, besitzt nun aber einen anderen Identitäts-Token. Dies kann vorkommen, wenn die Daten der Wear OS App gelöscht wurden oder die App erneut installiert wurde. Es kann ebenso auf den Versuch einer Bluetooth MAC Manipulation hindeuten.\n\nAkzeptiere die Autorisierung nur, wenn die Luna Nest Wear OS App kürzlich neu auf dieser Uhr installiert wurde.</string>
     <string name="wear_bt_pairing_mismatch_title">Neue Anfrage zur Autorisation von <xliff:g>%1$s</xliff:g></string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> wurde blockiert.</string>
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> darf jetzt synchronisieren.</string>
@@ -327,7 +327,7 @@
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
     <string name="settings_wear_sync_unpair">Entfernen</string>
     <string name="settings_wear_sync_unblock_message">Entferne <xliff:g>%1$s</xliff:g> von der Blockierungsliste? Eine erneute Anfrage zum Zugriff ist dann möglich.</string>
-    <string name="settings_wear_sync_unpair_message">Entferne <xliff:g>%1$s</xliff:g> von Catima? Es wird dann nicht mehr möglich sein Karten zu synchronisieren.</string>
+    <string name="settings_wear_sync_unpair_message">Entferne <xliff:g>%1$s</xliff:g> von Luna Nest? Es wird dann nicht mehr möglich sein Karten zu synchronisieren.</string>
     <string name="settings_wear_sync_unpair_title">Entferne Gerät?</string>
     <plurals name="settings_wear_sync_blocked_devices_summary_count">
         <item quantity="one"><xliff:g>%d</xliff:g> Gerät blockiert</item>
@@ -343,7 +343,7 @@
     <string name="settings_wear_sync_no_devices">Keine zugelassenen Geräte</string>
     <string name="settings_wear_sync_devices_summary">Verwalte die Geräte, die per Bluetooth synchronisieren dürfen</string>
     <string name="settings_wear_sync_devices">Zugelassene Wear OS Geräte</string>
-    <string name="wear_sync_permission_required">Catima benötigt die von dir verweigerte Erlaubnis, um mit deiner Wear OS Smartwatch zu synchronisieren</string>
+    <string name="wear_sync_permission_required">Luna Nest benötigt die von dir verweigerte Erlaubnis, um mit deiner Wear OS Smartwatch zu synchronisieren</string>
     <string name="settings_wear_sync_summary">Erlaube der Wear OS Begleit-App die Karten per Bluetooth auszulesen</string>
     <string name="settings_wear_sync">Synchronisiere mit Wear OS</string>
     <string name="android_blocked_startup">Der Start des Wear OS-Dienstes wurde von Android blockiert</string>

@@ -1,1 +1,0 @@
-- Corretto l'arresto anomalo del widget elenco per alcuni utenti di Android 17

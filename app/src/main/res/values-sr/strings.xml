@@ -157,7 +157,7 @@
     <string name="previousCard">Prethodna</string>
     <string name="nextCard">Sledeća</string>
     <string name="failedToOpenUrl">Prvo instalirajte internet pregledač</string>
-    <string name="welcome">Dobrodošli u Catima aplikaciju</string>
+    <string name="welcome">Dobrodošli u Luna Nest aplikaciju</string>
     <string name="importCards">Uvezi kartice</string>
     <string name="updateBalanceTitle">Koliko si potrošio ili primio?</string>
     <string name="updateBalanceHint">Unesi vrednost</string>
@@ -182,7 +182,7 @@
     <string name="show_archived_cards">Prikaži arhivirane kartice</string>
     <string name="view_online">Pregledaj online</string>
     <string name="action_more_options">Više opcija</string>
-    <string name="app_name">Catima</string>
+
     <plurals name="selectedCardCount">
         <item quantity="one"><xliff:g>%d</xliff:g> izabrana</item>
         <item quantity="few"><xliff:g>%d</xliff:g> izabrane</item>
@@ -197,8 +197,8 @@
         <item quantity="other">Obriši <xliff:g>%d</xliff:g> kartica</item>
     </plurals>
     <string name="cameraPermissionRequired">Potrebna dozvola za pristup kameri za ovu akciju…</string>
-    <string name="permissionReadCardsLabel">Pročitaj Catima kartice</string>
-    <string name="permissionReadCardsDescription">Pročitaj svoje Catima kartice i sve njihove detalje, uključujući beleške i slike</string>
+    <string name="permissionReadCardsLabel">Pročitaj Luna Nest kartice</string>
+    <string name="permissionReadCardsDescription">Pročitaj svoje Luna Nest kartice i sve njihove detalje, uključujući beleške i slike</string>
     <string name="cameraPermissionDeniedTitle">Nije moguće pristupiti kameri</string>
     <string name="exportFailed">Nije moguće izvršiti izvoz</string>
     <string name="app_copyright_short">Autorska prava © Sylvia van Os i saradnici</string>
@@ -290,7 +290,7 @@
     <string name="settings_column_count_4">4</string>
     <string name="addFromPkpass">Izaberi \"Passbook\" dokument (.pkpass/.pkpasses)</string>
     <string name="card_list_widget_name">Lista kartica</string>
-    <string name="card_list_widget_empty">Nakon što dodate neke kartice lojalnosti u Catima, one će se pojaviti ovde. Ako imate kartice, uverite se da nisu sve arhivirane.</string>
+    <string name="card_list_widget_empty">Nakon što dodate neke kartice lojalnosti u Luna Nest, one će se pojaviti ovde. Ako imate kartice, uverite se da nisu sve arhivirane.</string>
     <string name="cardWithNumber">Kartica <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kartica <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Molimo ne rotiraj uređaj, jer će to poništiti radnju</string>
@@ -314,7 +314,7 @@
     <string name="show_card_id">Prikaži ID kartice</string>
     <string name="settings_wear_sync">Sinhronizuj sa Wear OS-om</string>
     <string name="settings_wear_sync_summary">Omogućava Wear OS pratnoj aplikaciji da pročita tvoje kartice preko Bluetootha</string>
-    <string name="wear_sync_permission_required">Catima trebaju dozvole koje si odbio da bi mogla sinhronizovati sa tvojim Wear OS pametnim satom</string>
+    <string name="wear_sync_permission_required">Luna Nest trebaju dozvole koje si odbio da bi mogla sinhronizovati sa tvojim Wear OS pametnim satom</string>
     <string name="settings_wear_sync_devices">Dozvoljeni Wear OS uređaji</string>
     <string name="settings_wear_sync_devices_summary">Upravljaj dozvoljenim uređajima za sinhronizovanje preko Bluetootha</string>
     <string name="settings_wear_sync_no_devices">Nema dozvoljenih uređaja</string>
@@ -333,10 +333,10 @@
     <string name="wear_bt_pairing_title">Wear OS uređaj želi da se sinhronizuje</string>
     <string name="wear_bt_pairing_allow">Dozvoli</string>
     <string name="wear_bt_pairing_block">Blokiraj</string>
-    <string name="wear_bt_pairing_mismatch_message">Ovaj uređaj je bio prethodno autorizovan, ali sada prikazuje drugi token identiteta. Ovo se dešava kada se Wear OS aplikacija ponovno instalira ili se njeni podaci obrišu. To može takođe ukazivati na pokušaj MAC spoofinga preko Bluetootha.\n\nPrihvati samo ako si nedavno ponovno instalirao/la Catima Wear OS aplikaciju na ovaj sat.</string>
+    <string name="wear_bt_pairing_mismatch_message">Ovaj uređaj je bio prethodno autorizovan, ali sada prikazuje drugi token identiteta. Ovo se dešava kada se Wear OS aplikacija ponovno instalira ili se njeni podaci obrišu. To može takođe ukazivati na pokušaj MAC spoofinga preko Bluetootha.\n\nPrihvati samo ako si nedavno ponovno instalirao/la Luna Nest Wear OS aplikaciju na ovaj sat.</string>
     <string name="open_settings">Otvori podešavanja</string>
     <string name="open_in_gallery">Otvori u galeriji slika</string>
-    <string name="wear_bt_notification_title">Catima Wear OS sinhronizacija aktivna</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS sinhronizacija aktivna</string>
     <string name="settings_category_title_smartwatch">Podrška za pametni sat</string>
     <string name="wear_bt_failed_foreground_notification_title">Greška pri pokretanju Wear OS servisa sinhronizacije</string>
     <string name="wear_bt_critical_error_channel_name">Wear OS sinhronizacija - kritična greška</string>

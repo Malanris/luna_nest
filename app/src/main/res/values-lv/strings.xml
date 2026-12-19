@@ -199,9 +199,9 @@
         <item quantity="other"><xliff:g>%1$d</xliff:g> cards (<xliff:g id="archivedCount">%2$d</xliff:g> arhivētas)</item>
     </plurals>
     <string name="failedToOpenUrl">Vispirms nepieciešams uzstādīt pārlūku</string>
-    <string name="welcome">Laipni lūdzam Catima</string>
+    <string name="welcome">Laipni lūdzam Luna Nest</string>
     <string name="cameraPermissionRequired">Šai darbībai ir nepieciešama atļauja piekļūt kamerai…</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Lai nolasītu svītrkodus, Catima būs nepieciešama piekļuve kamerai. Piesist šeit, lai mainītu savus atļauju iestatījumus.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Lai nolasītu svītrkodus, Luna Nest būs nepieciešama piekļuve kamerai. Piesist šeit, lai mainītu savus atļauju iestatījumus.</string>
     <string name="cameraPermissionDeniedTitle">Nevarēja piekļūt kamerai</string>
     <string name="updateBalance">Atjaunināt atlikumu</string>
     <string name="updateBalanceTitle">Cik daudz iztērēji vai saņēmi?</string>
@@ -234,8 +234,8 @@
     <string name="add_manually_warning_title">Nolasīšana ir ieteicama</string>
     <string name="settings_display_barcode_max_brightness_summary">Nepieciešams, lai darbotos atsevišķi nolasītāji</string>
     <string name="importCancelled">Ievietošana atcelta</string>
-    <string name="permissionReadCardsLabel">Lasīt Catima kartes</string>
-    <string name="permissionReadCardsDescription">lasīt Catima kartes un to informāciju, tajā skaitā piezīmes un attēlus</string>
+    <string name="permissionReadCardsLabel">Lasīt Luna Nest kartes</string>
+    <string name="permissionReadCardsDescription">lasīt Luna Nest kartes un to informāciju, tajā skaitā piezīmes un attēlus</string>
     <string name="settings_use_volume_keys_navigation_summary">Izmantot skaļuma pogas, lai mainītu, kura karte tiek attēlota</string>
     <string name="chooseValidFromDate">Izvēlēties \"Derīga no\" datumu</string>
     <string name="settings_category_title_cards_overview">Karšu pārskats</string>
@@ -260,7 +260,7 @@
     <string name="setBarcodeHeight">Iestatīt svītrkoda augstumu</string>
     <string name="switchToFrontImage">Pārslēgties uz priekšpuses attēlu</string>
     <string name="show_validity">Rādīt derīgumu</string>
-    <string name="app_name">Catima</string>
+
     <string name="settings_keep_screen_on_summary">Paplašina ekrāna noildzi kartes apskatīšanas laikā</string>
     <string name="settings_disable_lockscreen_while_viewing_card_summary">Kartes apskatīšanas laikā apiet ekrānslēgu</string>
     <string name="useFrontImage">Izmantot priekšpuses attēlu</string>
@@ -290,7 +290,7 @@
     <string name="setBarcodeWidth">Iestatīt svītrkoda platumu</string>
     <string name="width">Platums</string>
     <string name="card_list_widget_name">Karšu saraksts</string>
-    <string name="card_list_widget_empty">Pēc klienta karšu pievienošanas Catima tās parādīsies šeit. Ja Tev ir kartes, jāpārliecinās, ka tās visas nav arhivētas.</string>
+    <string name="card_list_widget_empty">Pēc klienta karšu pievienošanas Luna Nest tās parādīsies šeit. Ja Tev ir kartes, jāpārliecinās, ka tās visas nav arhivētas.</string>
     <string name="cardWithNumber">Karte <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Karte <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Lūgums nepagriezt ierīci, jo tas atcels darbību</string>
@@ -316,15 +316,15 @@
     <string name="show_card_id">Rādīt kartes Id</string>
     <string name="settings_wear_sync">Vienādot ar Wear OS</string>
     <string name="settings_wear_sync_summary">Ļauj Wear OS palīglietotnei lasīt kartes ar Bluetooth starpniecību</string>
-    <string name="wear_sync_permission_required">Catima ir nepieciešamas iepriekš noraidītās atļaujas, lai vienādotu ar Wear OS viedpulksteni</string>
+    <string name="wear_sync_permission_required">Luna Nest ir nepieciešamas iepriekš noraidītās atļaujas, lai vienādotu ar Wear OS viedpulksteni</string>
     <string name="settings_wear_sync_devices">Atļautās Wear OS ierīces</string>
     <string name="wear_bt_critical_error_channel_name">Būtiska Wear OS vienādošanas kļūda</string>
     <string name="wear_bt_failed_foreground_notification_title">Neizdevās palaist Wear OS vienādošanas pakalpojumu</string>
     <string name="settings_category_title_smartwatch">Viedpulksteņu atbalsts</string>
-    <string name="wear_bt_notification_title">Catima Wear OS vienādošana darbojas</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS vienādošana darbojas</string>
     <string name="wear_bt_channel_name">Wear OS palīgs</string>
     <string name="open_settings">Atvērt iestatījumus</string>
-    <string name="wear_bt_pairing_mismatch_message">Šī ierīce iepriekš bija pilnvarota, bet tagad norāda citu identitātes pilnvaru. Tas notiek, kad Wear OS lietotne ir uzstādīta no jauna vai ir notīrīti tās dati. Tas var norādīt arī uz Bluetooth MAC atdarināšanas mēģinājumu.\n\nPieņemt tikai tad, ja šajā pulkstenī Catima Wear OS lietotne tika uzstādīta no jauna.</string>
+    <string name="wear_bt_pairing_mismatch_message">Šī ierīce iepriekš bija pilnvarota, bet tagad norāda citu identitātes pilnvaru. Tas notiek, kad Wear OS lietotne ir uzstādīta no jauna vai ir notīrīti tās dati. Tas var norādīt arī uz Bluetooth MAC atdarināšanas mēģinājumu.\n\nPieņemt tikai tad, ja šajā pulkstenī Luna Nest Wear OS lietotne tika uzstādīta no jauna.</string>
     <string name="wear_bt_pairing_mismatch_title">Jauns pilnvarošanas pieprasījums no <xliff:g>%1$s</xliff:g></string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> tika liegts.</string>
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> tagad ir atļauta vienādošana.</string>
@@ -337,7 +337,7 @@
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
     <string name="settings_wear_sync_unpair">Noņemt</string>
     <string name="settings_wear_sync_unblock_message">Noņemt <xliff:g>%1$s</xliff:g> no liegumu saraksta? Tā atkal varēs pieprasīt piekļuvi.</string>
-    <string name="settings_wear_sync_unpair_message">Noņemt <xliff:g>%1$s</xliff:g> no Catima? Tā vairs nevarēs vienādot kartes.</string>
+    <string name="settings_wear_sync_unpair_message">Noņemt <xliff:g>%1$s</xliff:g> no Luna Nest? Tā vairs nevarēs vienādot kartes.</string>
     <string name="settings_wear_sync_unpair_title">Noņemt ierīci?</string>
     <plurals name="settings_wear_sync_blocked_devices_summary_count">
         <item quantity="zero">Liegtas <xliff:g>%d</xliff:g> ierīces</item>

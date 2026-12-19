@@ -7,7 +7,7 @@
         app:iconSpaceReserved="false">
 
         <ListPreference
-            android:defaultValue="@string/settings_key_system_theme"
+            android:defaultValue="@string/settings_key_dark_theme"
             android:entries="@array/theme_value_strings"
             android:entryValues="@array/theme_values"
             android:key="@string/settings_key_theme"
@@ -35,14 +35,6 @@
             app:singleLineTitle="false"
             app:useSimpleSummaryProvider="true" />
 
-        <SwitchPreferenceCompat
-            android:widgetLayout="@layout/preference_material_switch"
-            android:defaultValue="true"
-            android:key="acra.enable"
-            android:title="@string/pref_enable_acra"
-            android:summary="@string/pref_enable_acra_summary"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false"/>
     </PreferenceCategory>
 
     <PreferenceCategory

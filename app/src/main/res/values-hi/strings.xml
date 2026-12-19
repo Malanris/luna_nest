@@ -156,7 +156,7 @@
     <string name="setBackImage">पीछे की छवि सेट करें</string>
     <string name="unsupportedBarcodeType">इस प्रकार का बारकोड को प्रदर्शित नहीं किया जा सकता। यह आने वाले संस्करण मे समर्थन हो सकता है।</string>
     <string name="setFrontImage">सामने की छवि सेट करें</string>
-    <string name="app_name">कैटिमा</string>
+
     <string name="translate_platform">वेबलेट पर</string>
     <string name="card_id_must_not_be_empty">कार्ड आईडी खाली नहीं होनी चाहिए</string>
     <string name="duplicateCard">प्रतिलिपि बनाए</string>

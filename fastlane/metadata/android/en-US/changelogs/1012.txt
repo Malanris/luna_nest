@@ -1,1 +1,0 @@
-- Fix card not being removed from recently used when removing while viewing

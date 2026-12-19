@@ -1,3 +1,0 @@
-- Correção: o widget de lista não era atualizado ao abrir um cartão a partir dele
-- Correção: a abertura de arquivos pkpass/pdf a partir de locais na rede às vezes falhava
-- Correção: falha (crash) na sincronização com o Wear OS quando o Bluetooth está desativado

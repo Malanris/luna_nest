@@ -1,3 +1,0 @@
-- Start Wear OS-synkronisering, hvis den er aktiveret, når Bluetooth slås til
-- Begræns ekstra skærmtid, mens et kort vises, til 5 minutter for at undgå overophedning
-- Undgå kameraudskæringen i fuldskærmsvisning

@@ -15,7 +15,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import protect.card_locker.compose.theme.CatimaTheme
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -41,46 +40,10 @@ class AboutActivityTest {
         onNodeWithTag("card_credits").assertIsDisplayed()
         onNodeWithText(content.copyrightShort).assertIsDisplayed()
 
-        onNodeWithTag("card_translate").assertIsDisplayed()
-        onNodeWithTag("card_license").assertIsDisplayed()
+        onNodeWithTag("card_license").performScrollTo().assertIsDisplayed()
 
         // We might be off the screen so start scrolling
         onNodeWithTag("card_source_github").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("card_privacy_policy").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("card_donate").performScrollTo().assertIsDisplayed()
-        // Dont scroll to this, since its not displayed
-        onNodeWithTag("card_rate_google").assertIsNotDisplayed()
-        onNodeWithTag("card_report_error").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun testDonateAndGoogleCardVisible(): Unit = runComposeUiTest {
-        setContent {
-            CatimaTheme {
-                AboutScreenContent(
-                    content = content,
-                    showDonate = true,
-                    showRateOnGooglePlay = true,
-                )
-            }
-        }
-
-        onNodeWithTag("card_donate").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("card_rate_google").performScrollTo().assertIsDisplayed()
-    }
-
-    @Test
-    fun testDonateAndGoogleCardHidden(): Unit = runComposeUiTest {
-        setContent {
-            CatimaTheme {
-                AboutScreenContent(
-                    content = content,
-                    showDonate = false,
-                    showRateOnGooglePlay = false,
-                )
-            }
-        }
-
         onNodeWithTag("card_privacy_policy").performScrollTo().assertIsDisplayed()
         onNodeWithTag("card_donate").assertIsNotDisplayed()
         onNodeWithTag("card_rate_google").assertIsNotDisplayed()

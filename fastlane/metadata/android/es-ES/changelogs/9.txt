@@ -1,7 +1,0 @@
-La parte "Locker" del nombre no era intuitiva. Para remediar esto, betsythefc creó un nuevo icono que representa mejor el propósito de la aplicación: almacenar tarjetas de fidelidad que usan códigos de barras. Junto con este nuevo icono el nombre de la aplicación se ha cambiado a "Cartera para tarjetas".
-
-Mejoras/características adicionales:
-
-- Importación/Exportación de tarjetas más flexible (pull #76).
-- Traducción al lituano(pull #62).
-- Traducción al francés(pull #80).

@@ -197,10 +197,10 @@
         <item quantity="other"><xliff:g>%1$d</xliff:g> kort (<xliff:g id="archivedCount">%2$d</xliff:g> arkivert)</item>
     </plurals>
     <string name="failedToOpenUrl">Installer en nettleser først</string>
-    <string name="welcome">Velkommen til Catima</string>
+    <string name="welcome">Velkommen til Luna Nest</string>
     <string name="failedToRetrieveImageFile">Kunne ikke hente bildefil</string>
     <string name="cameraPermissionDeniedTitle">Fikk ikke tilgang til kameraet</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Catima trenger kameratilgang for å skanne strekkoder. Trykk her for å endre tilgangsinnstillingene.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Luna Nest trenger kameratilgang for å skanne strekkoder. Trykk her for å endre tilgangsinnstillingene.</string>
     <string name="importCards">Importer kort</string>
     <string name="currentBalanceSentence">Nåværende saldo: <xliff:g>%s</xliff:g></string>
     <string name="updateBalanceTitle">Hvor mye brukte eller fikk du?</string>
@@ -224,8 +224,8 @@
     <string name="show_validity">Vis gyldighet</string>
     <string name="setBarcodeHeight">Sett strekkodehøyde</string>
     <string name="donate">Doner</string>
-    <string name="permissionReadCardsLabel">Les Catima-kort</string>
-    <string name="permissionReadCardsDescription">Les Catima-kortene dine og detaljene om dem, inkludert notater og bilder</string>
+    <string name="permissionReadCardsLabel">Les Luna Nest-kort</string>
+    <string name="permissionReadCardsDescription">Les Luna Nest-kortene dine og detaljene om dem, inkludert notater og bilder</string>
     <string name="settings_allow_content_provider_read_summary">Lar Gadgetbridge synkronisere kortene dine med støttede klokker</string>
     <string name="settings_display_barcode_max_brightness_summary">Nødvendig for noen skannere</string>
     <string name="settings_keep_screen_on_summary">Skrur av skjermtidsavbrudd under visning av et kort</string>
@@ -242,7 +242,7 @@
     <string name="balanceParsingFailed">Ugyldig saldo</string>
     <string name="action_more_options">Flere alternativer</string>
     <string name="addWithoutBarcode">Legg til kort uten strekkode</string>
-    <string name="app_name">Catima</string>
+
     <string name="card_id_must_not_be_empty">Kort-ID må fylles ut</string>
     <string name="add_a_card_in_a_different_way">Legg til et kort på annen måte</string>
     <string name="manually_enter_barcode_instructions">Skriv inn ID-nummer eller tekst fra kortet og trykk på strekkoden som ser ut til å ligne.</string>
@@ -289,7 +289,7 @@
     <string name="show_card_id">Vis kort-ID</string>
     <string name="settings_wear_sync">Synkroniser med Wear OS</string>
     <string name="settings_wear_sync_summary">Lar Wear OS-appen lese kortene dine via Bluetooth</string>
-    <string name="wear_sync_permission_required">Catima trenger tillatelsene du avslo for å synkronisere med Wear OS-klokken din</string>
+    <string name="wear_sync_permission_required">Luna Nest trenger tillatelsene du avslo for å synkronisere med Wear OS-klokken din</string>
     <string name="settings_wear_sync_devices">Tillatte Wear OS-enheter</string>
     <string name="settings_wear_sync_devices_summary">Administrer enheter som kan synkronisere via Bluetooth</string>
     <string name="settings_wear_sync_no_devices">Ingen tillatte enheter</string>
@@ -305,7 +305,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> blokkerte enheter</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">Fjerne enheten?</string>
-    <string name="settings_wear_sync_unpair_message">Fjerne <xliff:g>%1$s</xliff:g> fra Catima? Enheten kan da ikke lenger synkronisere kortene dine.</string>
+    <string name="settings_wear_sync_unpair_message">Fjerne <xliff:g>%1$s</xliff:g> fra Luna Nest? Enheten kan da ikke lenger synkronisere kortene dine.</string>
     <string name="settings_wear_sync_unblock_message">Fjerne <xliff:g>%1$s</xliff:g> fra blokkeringslisten? Enheten kan da be om tilgang på nytt.</string>
     <string name="settings_wear_sync_unpair">Fjern</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
@@ -318,12 +318,12 @@
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> kan nå synkronisere.</string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> er blokkert.</string>
     <string name="wear_bt_pairing_mismatch_title">Ny forespørsel om tilgang fra <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Denne enheten var tidligere godkjent, men viser nå en annen identitetskode. Dette kan skje hvis Wear OS-appen er installert på nytt eller dataene er slettet. Det kan også være et forsøk på å forfalske en Bluetooth-MAC-adresse.\n\nGodta bare hvis du nylig installerte Catima-appen for Wear OS på denne klokken på nytt.</string>
+    <string name="wear_bt_pairing_mismatch_message">Denne enheten var tidligere godkjent, men viser nå en annen identitetskode. Dette kan skje hvis Wear OS-appen er installert på nytt eller dataene er slettet. Det kan også være et forsøk på å forfalske en Bluetooth-MAC-adresse.\n\nGodta bare hvis du nylig installerte Luna Nest-appen for Wear OS på denne klokken på nytt.</string>
     <string name="open_settings">Åpne innstillinger</string>
     <string name="width">Bredde</string>
     <string name="card_list_widget_name">Kortliste</string>
     <string name="setBarcodeWidth">Angi strekkodebredde</string>
-    <string name="card_list_widget_empty">Når du legger til kundekort i Catima, vises de her. Hvis du allerede har kort, må du kontrollere at ikke alle er arkivert.</string>
+    <string name="card_list_widget_empty">Når du legger til kundekort i Luna Nest, vises de her. Hvis du allerede har kort, må du kontrollere at ikke alle er arkivert.</string>
     <string name="cardWithNumber">Kort <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kort <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Ikke roter enheten, ellers blir handlingen avbrutt</string>
@@ -342,7 +342,7 @@
     <string name="nfc_block_system_error">Kunne ikke sette NFC på pause</string>
     <string name="open_in_gallery">Åpne i bildegalleriet</string>
     <string name="wear_bt_channel_name">Wear OS-tillegg</string>
-    <string name="wear_bt_notification_title">Catima-synkronisering med Wear OS er aktiv</string>
+    <string name="wear_bt_notification_title">Luna Nest-synkronisering med Wear OS er aktiv</string>
     <string name="settings_category_title_smartwatch">Støtte for smartklokker</string>
     <string name="wear_bt_failed_foreground_notification_title">Kunne ikke starte synkroniseringstjenesten for Wear OS</string>
     <string name="wear_bt_critical_error_channel_name">Kritisk feil ved Wear OS-synkronisering</string>

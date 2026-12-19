@@ -33,7 +33,7 @@
     <string name="editCardTitle">Editar la tarxeta</string>
     <string name="ok">D\'acuerdu</string>
     <string name="exportFailedTitle">La esportación falló</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Pa escaniar códigos de barres, Catima tien d\'acceder a la cámara. Toca equí pa camudar la configuración de los permisos.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Pa escaniar códigos de barres, Luna Nest tien d\'acceder a la cámara. Toca equí pa camudar la configuración de los permisos.</string>
     <string name="debug_version_fmt">Versión: <xliff:g id="version">%s</xliff:g></string>
     <string name="importing">Importando…</string>
     <string name="exporting">Esportando…</string>

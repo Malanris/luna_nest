@@ -79,10 +79,10 @@
         <item quantity="one"><xliff:g>%d</xliff:g> elektita</item>
         <item quantity="other"><xliff:g>%d</xliff:g> elektitaj</item>
     </plurals>
-    <string name="app_name">Catima</string>
+
     <string name="barcodeImageDescriptionWithType">Bildo <xliff:g>%s</xliff:g> strikodo</string>
     <string name="cameraPermissionRequired">Permeso atingi fotilon estas bezonata por ĉi tiu ago…</string>
-    <string name="permissionReadCardsLabel">Legi Catima kartojn</string>
+    <string name="permissionReadCardsLabel">Legi Luna Nest kartojn</string>
     <string name="noMatchingGiftCards">Neniu rezulto. Provu ŝanĝi vian serĉon.</string>
     <string name="noGiftCardsGroup">Kreu kartojn kaj poste atribuu ilin al la grupo ĉi tie.</string>
     <string name="storageReadPermissionRequired">Permeso legi stokadon estas bezonata por ĉi tiu ago…</string>
@@ -145,7 +145,7 @@
     <string name="translate_platform">sur Weblate</string>
     <string name="failedToRetrieveImageFile">Malsukcesis ricevi bildodosieron</string>
     <string name="help_translate_this_app">Helpi traduki ĉi tiun apon</string>
-    <string name="welcome">Bonvenon al Catima</string>
+    <string name="welcome">Bonvenon al Luna Nest</string>
     <string name="donate">Doni</string>
     <string name="validFromSentence">Valida ekde: <xliff:g>%s</xliff:g></string>
     <string name="settings_disable_lockscreen_while_viewing_card_summary">Preventas ekranŝloson dum rigardo al karto</string>
@@ -203,9 +203,9 @@
     </plurals>
     <string name="show_balance">Montri saldon</string>
     <string name="addWithoutBarcode">Aldoni karton sen strikodo</string>
-    <string name="permissionReadCardsDescription">legi viajn Catima-kartojn kaj ĉiujn iliajn detalojn, inkluzive de notoj kaj bildoj</string>
+    <string name="permissionReadCardsDescription">legi viajn Luna Nest-kartojn kaj ĉiujn iliajn detalojn, inkluzive de notoj kaj bildoj</string>
     <string name="cameraPermissionDeniedTitle">Fotilo neatingebla</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Por skani strikodojn Catima bezonas atingorajton al via fotilo. Klaku ĉi tie por ŝanĝi viajn permesajn agordojn.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Por skani strikodojn Luna Nest bezonas atingorajton al via fotilo. Klaku ĉi tie por ŝanĝi viajn permesajn agordojn.</string>
     <string name="app_copyright_short">Kopirajto © Sylvia van Os kaj kontribuantoj</string>
     <string name="settings_display_barcode_max_brightness_summary">Bezonata por ke iuj skaniloj funkciu</string>
     <string name="unsupportedBarcodeType">Ne eblas montri ĉi tiun strikodspecon. Ĝi eble estos subtenata en posta versio de la apo.</string>

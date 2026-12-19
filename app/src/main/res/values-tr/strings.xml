@@ -197,9 +197,9 @@
     <string name="previousCard">Önceki</string>
     <string name="nextCard">Sonraki</string>
     <string name="failedToOpenUrl">Önce bir web tarayıcısı kurun</string>
-    <string name="welcome">Catima\'ya Hoş Geldiniz</string>
+    <string name="welcome">Luna Nest\'ya Hoş Geldiniz</string>
     <string name="failedToRetrieveImageFile">Resim dosyası alınamadı</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Barkodları taramak için Catima\'nın kameranıza erişmesi gerekecektir. İzin ayarlarınızı değiştirmek için buraya dokunun.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Barkodları taramak için Luna Nest\'nın kameranıza erişmesi gerekecektir. İzin ayarlarınızı değiştirmek için buraya dokunun.</string>
     <string name="currentBalanceSentence">Geçerli bakiye: <xliff:g>%s</xliff:g></string>
     <string name="updateBalanceHint">Miktarı girin</string>
     <string name="updateBalanceTitle">Ne kadar harcadınız veya aldınız?</string>
@@ -224,8 +224,8 @@
     <string name="show_note">Notu göster</string>
     <string name="show_balance">Bakiyeyi göster</string>
     <string name="show_validity">Geçerliliği göster</string>
-    <string name="permissionReadCardsLabel">Catima kartlarını oku</string>
-    <string name="permissionReadCardsDescription">Catima kartlarınızı ve tüm detaylarını, notlar ve resimler de dahil olmak üzere okuyun</string>
+    <string name="permissionReadCardsLabel">Luna Nest kartlarını oku</string>
+    <string name="permissionReadCardsDescription">Luna Nest kartlarınızı ve tüm detaylarını, notlar ve resimler de dahil olmak üzere okuyun</string>
     <string name="settings_keep_screen_on_summary">Ekran zaman aşımını bir kart görüntülerken uzat</string>
     <string name="settings_allow_content_provider_read_title">Gadgetbridge ile eşzamanla</string>
     <string name="settings_display_barcode_max_brightness_summary">Bazı tarayıcıların çalışması için gereklidir</string>
@@ -247,7 +247,7 @@
     <string name="enter_card_id">Kartınızdaki ID numarasını veya metni girin</string>
     <string name="addWithoutBarcode">Barkodsuz bir kart ekle</string>
     <string name="field_must_not_be_empty">Alan boş olamaz</string>
-    <string name="app_name">Catima</string>
+
     <string name="continue_">Devam et</string>
     <string name="add_manually_warning_title">Tarama yapılması tavsiye edilir</string>
     <string name="add_manually_warning_message">Bazı kartta barkod değeri kartta yazan sayıdan farklıdır. Bu nedenle, bir barkodu elle girmek her zaman işe yaramayabilir. Bunun yerine barkodu kameranızla taramanız tavsiye edilir. Yine de devam etmek istiyor musunuz?</string>
@@ -284,7 +284,7 @@
     <string name="width">Genişlik</string>
     <string name="setBarcodeWidth">Barkod genişliğini ayarla</string>
     <string name="card_list_widget_name">Kart listesi</string>
-    <string name="card_list_widget_empty">Catima\'ya sadakat kartları eklediğinizde, burada gözükecekler. Eğer kartlarınız varsa, arşivlemediğinizden emin olun.</string>
+    <string name="card_list_widget_empty">Luna Nest\'ya sadakat kartları eklediğinizde, burada gözükecekler. Eğer kartlarınız varsa, arşivlemediğinizden emin olun.</string>
     <string name="cardWithNumber">Kart <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kart <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Lütfen cihazı döndürme, bu işlemi iptal edecektir</string>
@@ -310,7 +310,7 @@
     <string name="open_in_gallery">Resim galerisinde aç</string>
     <string name="settings_wear_sync">Wear OS ile eşzamanla</string>
     <string name="settings_wear_sync_summary">Wear OS yardımcı uygulamasının Bluetooth üzerinden kartlarınızı okumasına izin verir</string>
-    <string name="wear_sync_permission_required">Catima, Wear OS akıllı saatinizle eşzamanlama için reddettiğiniz izinlere ihtiyaç duyuyor</string>
+    <string name="wear_sync_permission_required">Luna Nest, Wear OS akıllı saatinizle eşzamanlama için reddettiğiniz izinlere ihtiyaç duyuyor</string>
     <string name="settings_wear_sync_devices">İzin verilen Wear OS aygıtları</string>
     <string name="settings_wear_sync_devices_summary">Bluetooth üzerinden eşzamanlanmasına izin verilen aygıtları yönetin</string>
     <string name="settings_wear_sync_no_devices">İzin verilen aygıt yok</string>
@@ -326,7 +326,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> aygıt engellendi</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">Aygıt kaldırılsın mı?</string>
-    <string name="settings_wear_sync_unpair_message"><xliff:g>%1$s</xliff:g> Catima\'dan kaldırılsın mı? Artık kartlarınızı eşzamanlayamayacak.</string>
+    <string name="settings_wear_sync_unpair_message"><xliff:g>%1$s</xliff:g> Luna Nest\'dan kaldırılsın mı? Artık kartlarınızı eşzamanlayamayacak.</string>
     <string name="settings_wear_sync_unblock_message"><xliff:g>%1$s</xliff:g> engellenen listesinden kaldırılsın mı? Tekrar erişim isteğinde bulunabilecek.</string>
     <string name="settings_wear_sync_unpair">Kaldır</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
@@ -339,10 +339,10 @@
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> artık eşzamanlayabilir.</string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> engellendi.</string>
     <string name="wear_bt_pairing_mismatch_title"><xliff:g>%1$s</xliff:g> için yeni yetkilendirme isteği</string>
-    <string name="wear_bt_pairing_mismatch_message">Bu aygıt daha önce yetkilendirildi, ancak şu anda farklı bir kimlik belirteci sunuyor. Bu durum, Wear OS uygulamasının yeniden kurulması veya verilerinin silinmesi durumunda ortaya çıkar. Ayrıca, bir Bluetooth MAC sahteciliği girişimi olduğunu da gösterebilir.\n\nYalnızca bu saatte Catima Wear OS uygulamasını yakın zamanda yeniden kurduysanız kabul edin.</string>
+    <string name="wear_bt_pairing_mismatch_message">Bu aygıt daha önce yetkilendirildi, ancak şu anda farklı bir kimlik belirteci sunuyor. Bu durum, Wear OS uygulamasının yeniden kurulması veya verilerinin silinmesi durumunda ortaya çıkar. Ayrıca, bir Bluetooth MAC sahteciliği girişimi olduğunu da gösterebilir.\n\nYalnızca bu saatte Luna Nest Wear OS uygulamasını yakın zamanda yeniden kurduysanız kabul edin.</string>
     <string name="open_settings">Ayarları aç</string>
     <string name="wear_bt_channel_name">Wear OS yardımcısı</string>
-    <string name="wear_bt_notification_title">Catima Wear OS eşzamanlaması etkin</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS eşzamanlaması etkin</string>
     <string name="settings_category_title_smartwatch">Akıllı saat desteği</string>
     <string name="wear_bt_failed_foreground_notification_title">Wear OS eşzamanlama hizmeti başlatılamadı</string>
     <string name="wear_bt_critical_error_channel_name">Wear OS eşzamanlaması önemli hata</string>

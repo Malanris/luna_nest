@@ -260,6 +260,14 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         setContentView(binding.getRoot())
         Utils.applyWindowInsets(binding.getRoot())
         setSupportActionBar(binding.toolbar)
+        binding.nestNavigation.setContent {
+            NestTheme(this) {
+                NestNavigation(NestSection.CARDS) { section ->
+                    startActivity(NestHomeActivity.intentFor(this, section))
+                    finish()
+                }
+            }
+        }
         groupsTabLayout = binding.groups
         contentMainBinding = ContentMainBinding.bind(binding.include.getRoot())
 

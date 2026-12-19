@@ -209,7 +209,7 @@
     <string name="previousCard">Попередня</string>
     <string name="nextCard">Наступна</string>
     <string name="failedToOpenUrl">Спочатку встановіть браузер</string>
-    <string name="welcome">Ласкаво просимо до Catima</string>
+    <string name="welcome">Ласкаво просимо до Luna Nest</string>
     <string name="failedToRetrieveImageFile">Збій доступу до файлу зображення</string>
     <string name="importCards">Імпорт карток</string>
     <string name="updateBalanceTitle">Скільки ви витратили або отримали?</string>
@@ -217,7 +217,7 @@
     <string name="currentBalanceSentence">Поточний баланс: <xliff:g>%s</xliff:g></string>
     <string name="newBalanceSentence">Новий баланс: <xliff:g>%s</xliff:g></string>
     <string name="cameraPermissionDeniedTitle">Не вдалося отримати доступ до камери</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Для сканування штрих-кодів, Catima потрібен доступ до вашої камери. Натисніть тут, щоб змінити дозволи.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Для сканування штрих-кодів, Luna Nest потрібен доступ до вашої камери. Натисніть тут, щоб змінити дозволи.</string>
     <string name="updateBalance">Оновити баланс</string>
     <string name="storageReadPermissionRequired">Дозвіл на читання сховища, необхідний для цієї дії…</string>
     <string name="cameraPermissionRequired">Дозвіл на доступ до камери, необхідний для цієї дії…</string>
@@ -236,9 +236,9 @@
     <string name="show_note">Показати примітку</string>
     <string name="show_validity">Показати термін дії</string>
     <string name="show_balance">Показати баланс</string>
-    <string name="permissionReadCardsLabel">Читайте картки Catima</string>
+    <string name="permissionReadCardsLabel">Читайте картки Luna Nest</string>
     <string name="settings_allow_content_provider_read_summary">Дозволити Gadgetbridge синхронізувати ваші картки з підтримуваними смарт-годинниками</string>
-    <string name="permissionReadCardsDescription">читайте ваші картки Catima та всю інформацію на них, включно з примітками та зображеннями</string>
+    <string name="permissionReadCardsDescription">читайте ваші картки Luna Nest та всю інформацію на них, включно з примітками та зображеннями</string>
     <string name="settings_display_barcode_max_brightness_summary">Необхідно для роботи деяких сканерів</string>
     <string name="settings_keep_screen_on_summary">Продовжити тайм-аут екрана під час перегляду картки</string>
     <string name="settings_disable_lockscreen_while_viewing_card_summary">Ігнорування блокування екрана під час перегляду картки</string>
@@ -259,7 +259,7 @@
     <string name="enter_card_id">Введіть ID або текст на вашій картці</string>
     <string name="addWithoutBarcode">Додати картку без штрих-коду</string>
     <string name="field_must_not_be_empty">Поле вводу не повинно бути порожнім</string>
-    <string name="app_name">Catima</string>
+
     <string name="add_manually_warning_message">Для деяких карток значення штрих-коду відрізняється від номера, вказаного на картці. Через це введення штрих-коду вручну не завжди може працювати. Рекомендується замість цього відсканувати штрих-код за допомогою камери. Ви все одно хочете продовжити?</string>
     <string name="continue_">Продовжити</string>
     <string name="add_manually_warning_title">Рекомендується відсканувати</string>
@@ -296,7 +296,7 @@
     <string name="width">Ширина</string>
     <string name="setBarcodeWidth">Встановити ширину штрих-коду</string>
     <string name="card_list_widget_name">Список карток</string>
-    <string name="card_list_widget_empty">Після того, як ви додасте кілька карток лояльності в Catima, вони з’являться тут. Якщо у вас є картки, переконайтеся, що вони не всі заархівовані.</string>
+    <string name="card_list_widget_empty">Після того, як ви додасте кілька карток лояльності в Luna Nest, вони з’являться тут. Якщо у вас є картки, переконайтеся, що вони не всі заархівовані.</string>
     <string name="cardWithNumber">Картка <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Картка <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Будь ласка, не повертайте пристрій, оскільки це скасує дію</string>
@@ -321,7 +321,7 @@
     <string name="settings_wear_sync_blocked_devices_summary">Керування заблокованими пристроями Wear OS</string>
     <string name="settings_wear_sync_no_blocked_devices">Немає заблокованих пристроїв</string>
     <string name="settings_wear_sync_unpair_title">Видалити пристрій?</string>
-    <string name="settings_wear_sync_unpair_message">Видалити <xliff:g>%1$s</xliff:g> з Catima? Синхронізацію карток буде вимкнено.</string>
+    <string name="settings_wear_sync_unpair_message">Видалити <xliff:g>%1$s</xliff:g> з Luna Nest? Синхронізацію карток буде вимкнено.</string>
     <string name="settings_wear_sync_unblock_message">Видалити <xliff:g>%1$s</xliff:g> зі списку заблокованих? Запит на з\'єднання буде знову доступний.</string>
     <string name="settings_wear_sync_unpair">Видалити</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>

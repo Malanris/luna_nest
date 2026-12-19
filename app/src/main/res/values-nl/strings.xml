@@ -196,12 +196,12 @@
     </plurals>
     <string name="previousCard">Vorige</string>
     <string name="nextCard">Volgende</string>
-    <string name="welcome">Welkom bij Catima</string>
+    <string name="welcome">Welkom bij Luna Nest</string>
     <string name="failedToOpenUrl">Installeer een webbrowser</string>
     <string name="failedToRetrieveImageFile">De afbeelding kan niet worden opgehaald</string>
     <string name="cameraPermissionDeniedTitle">Geen cameratoegang</string>
     <string name="updateBalanceTitle">Hoeveel heb je uitgegeven of ontvangen?</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Catima heeft toegang tot je camera nodig om barcodes te kunnen scannen. Druk hier om toegang te verlenen.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Luna Nest heeft toegang tot je camera nodig om barcodes te kunnen scannen. Druk hier om toegang te verlenen.</string>
     <string name="currentBalanceSentence">Huidig saldo: <xliff:g>%s</xliff:g></string>
     <string name="updateBalance">Saldo bijwerken</string>
     <string name="updateBalanceHint">Voer een bedrag in</string>
@@ -226,7 +226,7 @@
     <string name="show_validity">Geldigheid tonen</string>
     <string name="permissionReadCardsLabel">Catimakaarten uitlezen</string>
     <string name="settings_allow_content_provider_read_summary">Hiermee kan de Gadgetbridge-app jouw kaarten synchroniseren met ondersteunde horloges</string>
-    <string name="permissionReadCardsDescription">Lees alle Catima-kaarten uit, inclusief alle details, aantekeningen en afbeeldingen</string>
+    <string name="permissionReadCardsDescription">Lees alle Luna Nest-kaarten uit, inclusief alle details, aantekeningen en afbeeldingen</string>
     <string name="settings_allow_content_provider_read_title">Synchroniseren met Gadgetbridge</string>
     <string name="settings_keep_screen_on_summary">Schermtijd verlengen bij de weergave van een kaart</string>
     <string name="settings_category_title_privacy">Privacy</string>
@@ -247,7 +247,7 @@
     <string name="enter_card_id">Voer het id-nummer of de tekst van je kaart in</string>
     <string name="addWithoutBarcode">Kaart zonder barcode toevoegen</string>
     <string name="field_must_not_be_empty">Dit veld is vereist</string>
-    <string name="app_name">Catima</string>
+
     <string name="add_manually_warning_title">Scannen wordt aangeraden</string>
     <string name="add_manually_warning_message">Bij sommige kaarten wijkt de barcodewaarde af van het nummer op de kaart. Hierdoor werkt het handmatig invoeren van een barcode niet altijd. Het wordt aangeraden om in plaats daarvan de barcode met je camera te scannen. Wil je nog steeds doorgaan?</string>
     <string name="continue_">Ga door</string>
@@ -284,7 +284,7 @@
     <string name="width">Breedte</string>
     <string name="setBarcodeWidth">Stel barcodebreedte in</string>
     <string name="card_list_widget_name">Kaartenlijst</string>
-    <string name="card_list_widget_empty">Zodra er kaarten in Catima toegevoegd zijn worden deze hier getoond. Heb je al kaarten? Controleer dan of deze niet gearchiveerd zijn.</string>
+    <string name="card_list_widget_empty">Zodra er kaarten in Luna Nest toegevoegd zijn worden deze hier getoond. Heb je al kaarten? Controleer dan of deze niet gearchiveerd zijn.</string>
     <string name="cardWithNumber">Kaart <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kaart <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Draai niet je telefoon, dit annuleert de actie</string>
@@ -309,7 +309,7 @@
     <string name="zoomBackImage">Achterzijde inzoomen</string>
     <string name="open_in_gallery">Open in afbeeldingsgalerij</string>
     <string name="settings_wear_sync">Synchroniseren met Wear OS</string>
-    <string name="wear_sync_permission_required">Catima heeft toestemming nodig om te synchroniseren met je Wear OS smartwatch</string>
+    <string name="wear_sync_permission_required">Luna Nest heeft toestemming nodig om te synchroniseren met je Wear OS smartwatch</string>
     <string name="settings_wear_sync_devices">Toegestane Wear OS-apparaten</string>
     <string name="settings_wear_sync_devices_summary">Apparaten beheren die via Bluetooth kunnen worden gesynchroniseerd</string>
     <string name="settings_wear_sync_no_devices">Geen toegestane apparaten</string>
@@ -325,7 +325,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> apparaten geblokkeerd</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">Apparaat verwijderen?</string>
-    <string name="settings_wear_sync_unpair_message"><xliff:g>%1$s</xliff:g> van Catima verwijderen? Het zal je kaarten niet meer kunnen synchroniseren.</string>
+    <string name="settings_wear_sync_unpair_message"><xliff:g>%1$s</xliff:g> van Luna Nest verwijderen? Het zal je kaarten niet meer kunnen synchroniseren.</string>
     <string name="wear_bt_pairing_message"><xliff:g>%1$s</xliff:g> toestaan om toegang te krijgen tot jouw kaarten?</string>
     <string name="settings_wear_sync_summary">Stelt de Wear OS companion app in staat om jouw kaarten via Bluetooth te lezen</string>
     <string name="wear_bt_channel_name">Wear OS companion</string>
@@ -340,9 +340,9 @@
     <string name="wear_bt_pairing_allowed"><xliff:g>%1$s</xliff:g> mag niet synchroniseren.</string>
     <string name="wear_bt_pairing_blocked"><xliff:g>%1$s</xliff:g> is geblokkeerd.</string>
     <string name="wear_bt_pairing_mismatch_title">Nieuw autorisatieverzoek van <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Dit apparaat was eerder geautoriseerd, maar presenteert nu een ander identiteitstoken. Dit gebeurt wanneer de Wear OS-app opnieuw wordt geïnstalleerd of de gegevens ervan worden gewist. Het kan ook duiden op een Bluetooth MAC-spoofingpoging.\n\nAccepteer alleen als je onlangs de Catima Wear OS-app opnieuw op dit horloge hebt geïnstalleerd.</string>
+    <string name="wear_bt_pairing_mismatch_message">Dit apparaat was eerder geautoriseerd, maar presenteert nu een ander identiteitstoken. Dit gebeurt wanneer de Wear OS-app opnieuw wordt geïnstalleerd of de gegevens ervan worden gewist. Het kan ook duiden op een Bluetooth MAC-spoofingpoging.\n\nAccepteer alleen als je onlangs de Luna Nest Wear OS-app opnieuw op dit horloge hebt geïnstalleerd.</string>
     <string name="open_settings">Instellingen openen</string>
-    <string name="wear_bt_notification_title">Catima Wear OS synchronisatie is geactiveerd</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS synchronisatie is geactiveerd</string>
     <string name="settings_category_title_smartwatch">Smartwatch-ondersteuning</string>
     <string name="wear_bt_failed_foreground_notification_title">Starten van Wear OS-synchronisatieservice is mislukt</string>
     <string name="wear_bt_critical_error_channel_name">Kritische fout met Wear OS-synchronisatie</string>

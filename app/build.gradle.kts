@@ -16,11 +16,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "me.hackerchick.catima"
+        applicationId = "dev.luna.nest"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1010
-        versionName = "2.46.1"
+        versionCode = 1
+        versionName = "0.1.0"
 
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
@@ -28,10 +28,6 @@ android {
         resourceConfigurations += listOf("ar", "be", "bg", "bn", "bn-rIN", "bs", "cs", "da", "de", "el-rGR", "en", "eo", "es", "es-rAR", "et", "fa", "fi", "fr", "gl", "he-rIL", "hi", "hr", "hu", "in-rID", "is", "it", "ja", "ko", "lt", "lv", "nb-rNO", "nl", "oc", "peo", "pl", "pt", "pt-rBR", "pt-rPT", "ro-rRO", "ru", "sk", "sl", "sr", "sv", "ta", "tr", "uk", "vi", "zh-rCN", "zh-rTW")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        buildConfigField("boolean", "showDonate", "true")
-        buildConfigField("boolean", "showRateOnGooglePlay", "false")
-        buildConfigField("boolean", "useAcraCrashReporter", "true")
     }
 
     buildTypes {
@@ -62,18 +58,11 @@ android {
         create("fdroidLegacy") {
             dimension = "type"
             versionNameSuffix = " (F-Droid)"
-            versionCode = defaultConfig.versionCode!! - 1
+            versionCode = defaultConfig.versionCode!!
         }
         create("gplay") {
             dimension = "type"
             versionNameSuffix = " (Google)"
-
-            // Google doesn't allow donation links
-            buildConfigField("boolean", "showDonate", "false")
-            buildConfigField("boolean", "showRateOnGooglePlay", "true")
-
-            // Google Play already sends crashes to the Google Play Console
-            buildConfigField("boolean", "useAcraCrashReporter", "false")
         }
     }
 
@@ -173,8 +162,6 @@ dependencies {
     implementation(libs.com.jaredrummler.colorpicker)
     implementation(libs.net.lingala.zip4j.zip4j)
 
-    // Crash reporting
-    implementation(libs.bundles.acra)
 
     // Testing
     testImplementation(libs.androidx.test.core)

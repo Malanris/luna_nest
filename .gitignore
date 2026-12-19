@@ -31,3 +31,6 @@
 # Catima-specific
 SHA256SUMS
 /shared/build
+
+# Kotlin build-local state
+/.kotlin/

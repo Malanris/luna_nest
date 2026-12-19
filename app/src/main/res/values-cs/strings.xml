@@ -202,13 +202,13 @@
     <string name="previousCard">Předchozí</string>
     <string name="nextCard">Následující</string>
     <string name="failedToOpenUrl">Nejprve nainstalujte webový prohlížeč</string>
-    <string name="welcome">Vítejte v Catima</string>
+    <string name="welcome">Vítejte v Luna Nest</string>
     <string name="failedToRetrieveImageFile">Nepodařilo se získat soubor obrázku</string>
     <string name="cameraPermissionDeniedTitle">Nepodařilo se získat přístup k fotoaparátu</string>
     <string name="importCards">Importovat karty</string>
     <string name="updateBalance">Aktualizovat zůstatek</string>
     <string name="currentBalanceSentence">Současný zůstatek: <xliff:g>%s</xliff:g></string>
-    <string name="noCameraPermissionDirectToSystemSetting">Pro skenování čárových kódů bude Catima potřebovat přístup k fotoaparátu. Klepněte zde pro změnu nastavení oprávnění.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Pro skenování čárových kódů bude Luna Nest potřebovat přístup k fotoaparátu. Klepněte zde pro změnu nastavení oprávnění.</string>
     <string name="updateBalanceTitle">Kolik jste utratil/a nebo obdržel/a?</string>
     <string name="updateBalanceHint">Zadejte výši</string>
     <string name="newBalanceSentence">Nový zůstatek: <xliff:g>%s</xliff:g></string>
@@ -229,9 +229,9 @@
     <string name="show_note">Zobrazit poznámku</string>
     <string name="show_validity">Zobrazit platnost</string>
     <string name="show_balance">Zobrazit zůstatek</string>
-    <string name="permissionReadCardsDescription">číst vaše karty Catima a všechny jejich podrobnosti, včetně poznámek a obrázků</string>
+    <string name="permissionReadCardsDescription">číst vaše karty Luna Nest a všechny jejich podrobnosti, včetně poznámek a obrázků</string>
     <string name="settings_allow_content_provider_read_summary">Umožňuje aplikaci Gadgetbridge synchronizovat vaše karty do podporovaných chytrých hodinek</string>
-    <string name="permissionReadCardsLabel">Číst karty Catima</string>
+    <string name="permissionReadCardsLabel">Číst karty Luna Nest</string>
     <string name="settings_allow_content_provider_read_title">Synchronizace s Gadgetbridge</string>
     <string name="settings_keep_screen_on_summary">Při prohlížení karty prodloužit časovač zhasnutí obrazovky</string>
     <string name="settings_oled_dark_summary">Snižuje používání baterie na displejích OLED</string>
@@ -253,7 +253,7 @@
     <string name="enter_card_id">Zadejte číslo ID nebo text na vaší kartě</string>
     <string name="addWithoutBarcode">Přidat kartu bez čárového kódu</string>
     <string name="field_must_not_be_empty">Položka nesmí být prázdná</string>
-    <string name="app_name">Catima</string>
+
     <string name="continue_">Pokračovat</string>
     <string name="add_manually_warning_title">Doporučuje se skenování</string>
     <string name="add_manually_warning_message">U některých karet se hodnota čárového kódu liší od čísla napsaného na kartě. Z tohoto důvodu nemusí ruční zadání čárového kódu vždy fungovat. Doporučujeme místo toho naskenovat čárový kód pomocí fotoaparátu. Chcete přesto pokračovat?</string>
@@ -290,7 +290,7 @@
     <string name="setBarcodeWidth">Nastavit šířku čárového kódu</string>
     <string name="width">Šířka</string>
     <string name="card_list_widget_name">Seznam karet</string>
-    <string name="card_list_widget_empty">Karty přidané do aplikace Catima se zobrazí zde. Pokud máte karty, ujistěte se, že nejsou všechny archivovány.</string>
+    <string name="card_list_widget_empty">Karty přidané do aplikace Luna Nest se zobrazí zde. Pokud máte karty, ujistěte se, že nejsou všechny archivovány.</string>
     <string name="cardWithNumber">Karta <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Karta <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="pleaseDoNotRotateTheDevice">Neotáčejte prosím zařízení, protože tím zrušíte akci</string>
@@ -316,7 +316,7 @@
     <string name="open_in_gallery">Otevřít v galerii</string>
     <string name="settings_wear_sync">Synchronizovat s Wear OS</string>
     <string name="settings_wear_sync_summary">Umožňuje doprovodné aplikaci Wear OS číst vaše karty skrze Bluetooth</string>
-    <string name="wear_sync_permission_required">Catima potřebuje oprávnění, které jste zamítli, k synchronizaci s vašimi chytrými hodinkami Wear OS</string>
+    <string name="wear_sync_permission_required">Luna Nest potřebuje oprávnění, které jste zamítli, k synchronizaci s vašimi chytrými hodinkami Wear OS</string>
     <string name="settings_wear_sync_devices">Povolená zařízení Wear OS</string>
     <string name="settings_wear_sync_devices_summary">Správa zařízení, u kterých je povolena synchronizace skrze Bluetooth</string>
     <string name="settings_wear_sync_no_devices">Žádná povolená zařízení</string>
@@ -336,7 +336,7 @@
         <item quantity="other"><xliff:g>%d</xliff:g> zablokovaných zařízení</item>
     </plurals>
     <string name="settings_wear_sync_unpair_title">Odstranit zařízení?</string>
-    <string name="settings_wear_sync_unpair_message">Odstranit zařízení <xliff:g>%1$s</xliff:g> z aplikace Catima? Již nebude moci synchronizovat vaše karty.</string>
+    <string name="settings_wear_sync_unpair_message">Odstranit zařízení <xliff:g>%1$s</xliff:g> z aplikace Luna Nest? Již nebude moci synchronizovat vaše karty.</string>
     <string name="settings_wear_sync_unblock_message">Odstranit zařízení <xliff:g>%1$s</xliff:g> ze seznamu zablokovaných? Bude moci znovu žádat o přístup.</string>
     <string name="settings_wear_sync_unpair">Odstranit</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
@@ -349,10 +349,10 @@
     <string name="wear_bt_pairing_allowed">Zařízení <xliff:g>%1$s</xliff:g> má nyní povolenou synchronizaci.</string>
     <string name="wear_bt_pairing_blocked">Zařízení <xliff:g>%1$s</xliff:g> bylo zablokováno.</string>
     <string name="wear_bt_pairing_mismatch_title">Nový požadavek na autorizaci ze zařízení <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Toto zařízení bylo v minulosti autorizováno, nyní se ale prezentuje jiným tokenem identity. K této situaci může dojít při reinstalaci aplikace Wear OS nebo vymazání jejích dat. Může to ale také značit pokus o maskování adresy Bluetooth MAC.\n\nPřijměte pouze, pokud jste na těchto hodinkách nedávno přeinstalovali aplikaci Catima pro Wear OS.</string>
+    <string name="wear_bt_pairing_mismatch_message">Toto zařízení bylo v minulosti autorizováno, nyní se ale prezentuje jiným tokenem identity. K této situaci může dojít při reinstalaci aplikace Wear OS nebo vymazání jejích dat. Může to ale také značit pokus o maskování adresy Bluetooth MAC.\n\nPřijměte pouze, pokud jste na těchto hodinkách nedávno přeinstalovali aplikaci Luna Nest pro Wear OS.</string>
     <string name="open_settings">Otevřít nastavení</string>
     <string name="wear_bt_channel_name">Doprovoná aplikace na Wear OS</string>
-    <string name="wear_bt_notification_title">Synchronizace s Catima Wear OS je aktivní</string>
+    <string name="wear_bt_notification_title">Synchronizace s Luna Nest Wear OS je aktivní</string>
     <string name="settings_category_title_smartwatch">Podpora chytrých hodinek</string>
     <string name="wear_bt_failed_foreground_notification_title">Nepodařilo se spustit synchronizační službu Wear OS</string>
     <string name="wear_bt_critical_error_channel_name">Kritická chyba synchronizace s Wear OS</string>

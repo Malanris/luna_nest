@@ -31,7 +31,7 @@
     <string name="editCardTitle">Muuda kaarti</string>
     <string name="addCardTitle">Lisa kaart</string>
     <string name="scanCardBarcode">Skaneeri triipkoodi</string>
-    <string name="app_name">Catima</string>
+
     <string name="noGiftCards">Kaardi lisamiseks klõpsi + pluss nuppu või impordi ⋮ikooniga menüüst</string>
     <string name="action_search">Otsi</string>
     <string name="unstar">Eemalda lemmikute hulgast</string>
@@ -67,10 +67,10 @@
     <string name="storageReadPermissionRequired">Selle tegevuse jaoks on vajalikud õigused andmekandalt lugemiseks…</string>
     <string name="importFailed">Importimist ei õnnestunud teha</string>
     <string name="cameraPermissionRequired">Selle tegevuse jaoks on vajalikud õigused kaamera kasutamiseks…</string>
-    <string name="permissionReadCardsLabel">Loe Catima kaarte</string>
-    <string name="permissionReadCardsDescription">loe kõiki oma Catima kaarte koos nende üksikasjadega, sealhulgas märkuste ja piltidega</string>
+    <string name="permissionReadCardsLabel">Loe Luna Nest kaarte</string>
+    <string name="permissionReadCardsDescription">loe kõiki oma Luna Nest kaarte koos nende üksikasjadega, sealhulgas märkuste ja piltidega</string>
     <string name="cameraPermissionDeniedTitle">Puudub ligipääs kaamerale</string>
-    <string name="noCameraPermissionDirectToSystemSetting">Triipkoodide skaneerimiseks vajab Catima õigust asutada kaamerat. Õiguste andmiseks klõpsi siin.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">Triipkoodide skaneerimiseks vajab Luna Nest õigust asutada kaamerat. Õiguste andmiseks klõpsi siin.</string>
     <string name="exportOptionExplanation">Andmed salvestame sinu valitud asukohta</string>
     <string name="importOptionFilesystemTitle">Impordi failisüsteemist</string>
     <string name="importOptionFilesystemExplanation">Vali vajalik impordifail failisüsteemist</string>
@@ -220,7 +220,7 @@
     <string name="previousCard">Eelmine</string>
     <string name="nextCard">Järgmine</string>
     <string name="failedToOpenUrl">Esmalt paigalda veebibrauser</string>
-    <string name="welcome">Tere tulemast kasutama kliendikaartide haldurit Catima</string>
+    <string name="welcome">Tere tulemast kasutama kliendikaartide haldurit Luna Nest</string>
     <string name="validFromDate">Kehtib alates</string>
     <string name="anyDate">Ükspuha, mis kuupäev</string>
     <string name="chooseValidFromDate">Vali korrektne kehtivuse alguse kuupäev</string>
@@ -312,7 +312,7 @@
     <string name="settings_wear_sync_devices">Lubatud Wear OS-i seadmed</string>
     <string name="settings_wear_sync_devices_summary">Halda seadmeid, mis võivad Bluetoothi abil kaarte sünkroonida</string>
     <string name="settings_wear_sync_summary">Võimaldab Wear OS-i kaasrakendusel lugeda sinu kaarte Bluetoothi abil</string>
-    <string name="wear_sync_permission_required">Catima sinu Wear OS-i põhise nutikellaga sünkroonimiseks sinu luba</string>
+    <string name="wear_sync_permission_required">Luna Nest sinu Wear OS-i põhise nutikellaga sünkroonimiseks sinu luba</string>
     <string name="settings_wear_sync_no_devices">Ühtegi lubatud seadet pole</string>
     <plurals name="settings_wear_sync_devices_summary_count">
         <item quantity="one"><xliff:g>%d</xliff:g> lubatud seade</item>
@@ -340,11 +340,11 @@
     <string name="wear_bt_pairing_mismatch_title">Uus autentimispäring <xliff:g>%1$s</xliff:g> seadmest</string>
     <string name="open_settings">Ava seadistused</string>
     <string name="wear_bt_channel_name">Wear OS-i kaaslasrakendus</string>
-    <string name="wear_bt_notification_title">Catima Wear OS-i sünkroonimine on aktiivne</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS-i sünkroonimine on aktiivne</string>
     <string name="settings_category_title_smartwatch">Nutikellade tugi</string>
     <string name="wear_bt_failed_foreground_notification_title">Wear OS-i sünkroonimisteenuse käivitamine ei õnnestunud</string>
     <string name="wear_bt_critical_error_channel_name">Kriitiline viga Wear OS-iga sünkroonimisel</string>
-    <string name="wear_bt_pairing_mismatch_message">See seade oli varem autoriseeritud, kuid esitab nüüd päringutele teise tunnusloa. See juhtub siis, kui Wear OS-i rakendus on uuesti paigaldatud või selle andmed on kustutatud. See võib viidata ka Bluetoothi MAC-aadressi võltsimise katsele.\n\nNõustu sellega ainult juhul, kui oled hiljuti sellele kellale Catima Wear OS-i rakenduse uuesti paigaldanud.</string>
+    <string name="wear_bt_pairing_mismatch_message">See seade oli varem autoriseeritud, kuid esitab nüüd päringutele teise tunnusloa. See juhtub siis, kui Wear OS-i rakendus on uuesti paigaldatud või selle andmed on kustutatud. See võib viidata ka Bluetoothi MAC-aadressi võltsimise katsele.\n\nNõustu sellega ainult juhul, kui oled hiljuti sellele kellale Luna Nest Wear OS-i rakenduse uuesti paigaldanud.</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
     <string name="android_blocked_startup">Android blokeeris Wear OS-i teenuse käivitamise</string>
     <string name="view_more">Vaata veel</string>

@@ -196,10 +196,10 @@
         <item quantity="other"><xliff:g>%1$d</xliff:g> kort (<xliff:g id="archivedCount">%2$d</xliff:g> arkiverade)</item>
     </plurals>
     <string name="failedToOpenUrl">Installera en webbläsare först</string>
-    <string name="welcome">Välkommen till Catima</string>
+    <string name="welcome">Välkommen till Luna Nest</string>
     <string name="importCards">Importera kort</string>
     <string name="cameraPermissionDeniedTitle">Kunde inte komma åt kamera</string>
-    <string name="noCameraPermissionDirectToSystemSetting">För att skanna streckkoder kommer Catima att behöva åtkomst till din kamera. Tryck här för att ändra dina tillståndsinställningar.</string>
+    <string name="noCameraPermissionDirectToSystemSetting">För att skanna streckkoder kommer Luna Nest att behöva åtkomst till din kamera. Tryck här för att ändra dina tillståndsinställningar.</string>
     <string name="anyDate">Valfritt datum</string>
     <string name="chooseValidFromDate">Välj giltigt från datum</string>
     <string name="validFromSentence">Giltigt från: <xliff:g>%s</xliff:g></string>
@@ -219,7 +219,7 @@
     <string name="settings_category_title_general">Generellt</string>
     <string name="switchToBarcode">Byt till streckkod</string>
     <string name="settings_disable_lockscreen_while_viewing_card_summary">Runda skärmlåset under tiden som ett kort visas</string>
-    <string name="permissionReadCardsDescription">läsa dina Catima-kort med alla dess detaljer, inklusive anteckningar och bilder</string>
+    <string name="permissionReadCardsDescription">läsa dina Luna Nest-kort med alla dess detaljer, inklusive anteckningar och bilder</string>
     <string name="action_display_options">Visningsalternativ</string>
     <string name="settings_display_barcode_max_brightness_summary">Nödvändigt för att en del skannrar ska fungera</string>
     <string name="settings_oled_dark_summary">Reducerar batterianvändning på OLED-skärmar</string>
@@ -233,7 +233,7 @@
     <string name="setBarcodeHeight">Ställ in streckkodens höjd</string>
     <string name="app_copyright_fmt" tools:ignore="PluralsCandidate">Kopieringsskydd © 2019–<xliff:g>%d</xliff:g> Sylvia van Os och medverkande</string>
     <string name="settings_allow_content_provider_read_title">Synka med Gadgetbridge</string>
-    <string name="permissionReadCardsLabel">Läsa Catima-kort</string>
+    <string name="permissionReadCardsLabel">Läsa Luna Nest-kort</string>
     <string name="donate">Donera</string>
     <string name="show_archived_cards">Visa arkiverade kort</string>
     <string name="settings_category_title_privacy">Sekretess</string>
@@ -247,7 +247,7 @@
     <string name="enter_card_id">Lägg till kortets id-nummer eller text</string>
     <string name="addWithoutBarcode">Lägg till kort utan streckkod</string>
     <string name="field_must_not_be_empty">Obligatoriskt fält</string>
-    <string name="app_name">Catima</string>
+
     <string name="continue_">Fortsätt</string>
     <string name="settings_column_count_5">5</string>
     <string name="settings_column_count_6">6</string>
@@ -285,7 +285,7 @@
     <string name="cardWithNumber">Kort <xliff:g>%d</xliff:g></string>
     <string name="cardWithNumberAndLocale">Kort <xliff:g>%d</xliff:g> (<xliff:g>%s</xliff:g>)</string>
     <string name="setBarcodeWidth">Ange streckkodsbredd</string>
-    <string name="card_list_widget_empty">Bonuskort som du lägger till i Catima kommer att dyka upp här. Om du redan har kort, kontrollera att de alla inte är arkiverade.</string>
+    <string name="card_list_widget_empty">Bonuskort som du lägger till i Luna Nest kommer att dyka upp här. Om du redan har kort, kontrollera att de alla inte är arkiverade.</string>
     <string name="add_manually_warning_message">För vissa kort skiljer sig streckkodsvärdet från numret som är skrivet på kortet. På grund av detta kan det ibland ej vara möjligt att ange en streckkod manuellt. Det rekommenderas att istället skanna streckkoden med din kamera. Vill du ändå fortsätta?</string>
     <string name="pleaseDoNotRotateTheDevice">Var vänlig rotera ej enheten, då detta kommer att avbryta åtgärden</string>
     <string name="acra_catima_has_crashed">Vi beklagar, men <xliff:g id="app_name">%s</xliff:g> har kraschat. Vänligen hjälp oss att lösa detta problem genom att skicka en felrapport till oss.</string>
@@ -309,7 +309,7 @@
     <string name="show_card_id">Visa kort-ID</string>
     <string name="open_in_gallery">Öppna i bildgalleriet</string>
     <string name="settings_wear_sync">Synka med Wear OS</string>
-    <string name="wear_sync_permission_required">Catima behöver få de behörigheter du nekade appen för att kunna synka med din smarta klocka med Wear OS</string>
+    <string name="wear_sync_permission_required">Luna Nest behöver få de behörigheter du nekade appen för att kunna synka med din smarta klocka med Wear OS</string>
     <string name="settings_wear_sync_devices">Tillåtna Wear OS-enheter</string>
     <string name="settings_wear_sync_devices_summary">Hantera enheter som tillåts synka över Bluetooth</string>
     <string name="settings_wear_sync_no_devices">Inga tillåtna enheter</string>
@@ -332,7 +332,7 @@
     <string name="open_settings">Öppna inställningar</string>
     <string name="settings_wear_sync_summary">Tillåter att Wear OS:s medföljande app får läsa dina kort via Bluetooth</string>
     <string name="settings_wear_sync_unpair_title">Ta bort enhet?</string>
-    <string name="settings_wear_sync_unpair_message">Ta bort <xliff:g>%1$s</xliff:g> från Catima? Enheten kan då inte längre synkronisera dina kort.</string>
+    <string name="settings_wear_sync_unpair_message">Ta bort <xliff:g>%1$s</xliff:g> från Luna Nest? Enheten kan då inte längre synkronisera dina kort.</string>
     <string name="settings_wear_sync_unblock_message">Ta bort <xliff:g>%1$s</xliff:g> från blockeringslistan? Enheten kan då begära åtkomst igen.</string>
     <string name="settings_wear_sync_unpair">Ta bort</string>
     <string name="settings_wear_sync_device_name"><xliff:g>%1$s</xliff:g> (<xliff:g>%2$s</xliff:g>)</string>
@@ -341,9 +341,9 @@
     <string name="wear_bt_pairing_title">Wear OS-enheten vill synkronisera</string>
     <string name="wear_bt_pairing_message">Tillåt att <xliff:g>%1$s</xliff:g> får åtkomst till dina kort?</string>
     <string name="wear_bt_pairing_mismatch_title">Ny auktoriseringsbegäran från <xliff:g>%1$s</xliff:g></string>
-    <string name="wear_bt_pairing_mismatch_message">Enheten har tidigare auktoriserats men presenterar nu en annan identitetstoken. Det händer när Wear OS-appen installeras om eller dess data rensas. Det kan också tyda på ett försök att förfalska en Bluetooth-MAC-adress.\n\nGodkänn endast om du nyligen installerade om Catima Wear OS-appen på den här klockan.</string>
+    <string name="wear_bt_pairing_mismatch_message">Enheten har tidigare auktoriserats men presenterar nu en annan identitetstoken. Det händer när Wear OS-appen installeras om eller dess data rensas. Det kan också tyda på ett försök att förfalska en Bluetooth-MAC-adress.\n\nGodkänn endast om du nyligen installerade om Luna Nest Wear OS-appen på den här klockan.</string>
     <string name="wear_bt_channel_name">Wear OS-kompanjon</string>
-    <string name="wear_bt_notification_title">Catima Wear OS-synkronisering är aktiv</string>
+    <string name="wear_bt_notification_title">Luna Nest Wear OS-synkronisering är aktiv</string>
     <string name="settings_category_title_smartwatch">Stöd för smartklockor</string>
     <string name="wear_bt_failed_foreground_notification_title">Kunde inte starta synkroniseringstjänsten för Wear OS</string>
     <string name="android_blocked_startup">Android blockerade starten av Wear OS-tjänsten</string>
