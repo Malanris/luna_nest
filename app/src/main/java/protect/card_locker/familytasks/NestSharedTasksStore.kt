@@ -55,7 +55,7 @@ internal data class QueuedTask(val envelope: SharedTaskEnvelope, val blocked: Bo
 internal data class SharedTaskProjection(val tasks: List<SharedTaskEnvelope>, val queue: List<QueuedTask>)
 
 internal class NestSharedTasksStore(context: Context, file: String = "nest-family-tasks.db") :
-    SQLiteOpenHelper(context.applicationContext, file, null, 1) {
+    SQLiteOpenHelper(context.applicationContext, file, null, 2) {
 
     private val where = "server=? AND account=? AND family=?"
     private val envelopeColumns = "op_id,task_id,owner_id,assignee_id,status,deleted,ciphertext,version"
@@ -68,10 +68,37 @@ internal class NestSharedTasksStore(context: Context, file: String = "nest-famil
         db.execSQL("CREATE TABLE outbox ($scope,$envelope,blocked INTEGER NOT NULL DEFAULT 0," +
             "PRIMARY KEY(server,account,family,task_id),UNIQUE(server,account,family,op_id))")
         db.execSQL("CREATE TABLE cursors ($scope,cursor INTEGER NOT NULL,PRIMARY KEY(server,account,family))")
+        createUploads(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
-        error("Unsupported family task database migration: $oldVersion to $newVersion")
+    private fun createUploads(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE uploads (server TEXT NOT NULL, account TEXT NOT NULL, family TEXT NOT NULL," +
+            " local_id INTEGER NOT NULL, task_id TEXT NOT NULL, PRIMARY KEY(server,account,family,local_id))")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        check(oldVersion == 1 && newVersion == 2)
+        createUploads(db)
+    }
+
+    fun uploaded(scope: SharedTaskScope): Set<Long> = readableDatabase
+        .rawQuery("SELECT local_id FROM uploads WHERE $where", scope.args).use { c ->
+            buildSet { while (c.moveToNext()) add(c.getLong(0)) }
+        }
+
+    fun localSource(scope: SharedTaskScope, taskId: String): Long? = readableDatabase
+        .rawQuery("SELECT local_id FROM uploads WHERE $where AND task_id=?", scope.args + taskId)
+        .use { if (it.moveToFirst()) it.getLong(0) else null }
+
+    fun enqueueCopy(scope: SharedTaskScope, localId: Long, item: SharedTaskEnvelope): Boolean =
+        writableDatabase.transaction {
+            val receipt = scope.content().apply { put("local_id", localId); put("task_id", item.taskId) }
+            if (insertWithOnConflict("uploads", null, receipt, SQLiteDatabase.CONFLICT_IGNORE) < 0) {
+                return@transaction false
+            }
+            insertOrThrow("outbox", null, scope.values(item))
+            true
+        }
 
     fun cursor(scope: SharedTaskScope): Long = readableDatabase.rawQuery("SELECT cursor FROM cursors WHERE $where", scope.args)
         .use { if (it.moveToFirst()) it.getLong(0) else 0L }
@@ -101,8 +128,10 @@ internal class NestSharedTasksStore(context: Context, file: String = "nest-famil
             "$where AND op_id=?", scope.args + op)
     }
 
-    fun dropBlocked(scope: SharedTaskScope, op: String) {
-        writableDatabase.delete("outbox", "$where AND op_id=? AND blocked=1", scope.args + op)
+    fun dropBlocked(scope: SharedTaskScope, op: String) = writableDatabase.transaction {
+        delete("uploads", "$where AND task_id IN (SELECT task_id FROM outbox WHERE $where AND op_id=? AND blocked=1)",
+            scope.args + scope.args + op)
+        delete("outbox", "$where AND op_id=? AND blocked=1", scope.args + op)
     }
 
     fun applyPage(scope: SharedTaskScope, items: List<SharedTaskEnvelope>, nextCursor: Long) =

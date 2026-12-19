@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_task_transfer_from_device">From device</string>
+    <string name="nest_task_transfer_to_device">Copy to device</string>
+    <string name="nest_task_transfer_in">From %1$s to local profile %2$s. The server original stays in the family.</string>
+    <string name="nest_task_transfer_in_done">The local copy stays completed. No family member is assigned.</string>
+    <string name="nest_task_transfer_in_open">The local copy starts open without an assignee or review history.</string>
+    <string name="nest_task_transfer_out">Copy a task you created in local profile %1$s to %2$s as %3$s. The copy is visible to the family; the device original stays put.</string>
+    <string name="nest_task_transfer_empty">No uncopied tasks created by this profile.</string>
+    <string name="nest_task_transfer_old_assignee">Local assignee: %1$s. Choose the recipient on the server below.</string>
+    <string name="nest_task_transfer_out_open">The family copy starts open. Its local status and reviews stay on the device.</string>
+    <string name="nest_task_transfer_choose_other">Choose another task</string>
+    <string name="nest_task_transfer_copy">Copy task</string>
+    <string name="nest_task_transfer_exists">A copy already exists. No duplicate was made.</string>
+    <string name="nest_task_transfer_queued">Family copy queued. Check the sync status below.</string>
+    <string name="nest_task_transfer_saved">Saved a copy in local Tasks.</string>
+    <string name="nest_task_transfer_failed">Could not copy the task. Refresh and try again.</string>
+</resources>

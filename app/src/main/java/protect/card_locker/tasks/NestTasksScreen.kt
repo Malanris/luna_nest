@@ -103,6 +103,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import protect.card_locker.R
+import protect.card_locker.family.NestLocalProfileGuard
 
 @Composable
 internal fun NestTasksScreen(
@@ -113,6 +114,12 @@ internal fun NestTasksScreen(
     var editingId by rememberSaveable { mutableLongStateOf(0L) }
     var familyMenu by remember { mutableStateOf(false) }
     var addingMember by rememberSaveable { mutableStateOf(false) }
+    var choosePrimary by remember { mutableStateOf<Long?>(null) }
+    var savingPrimary by remember { mutableStateOf(false) }
+    var primaryFailed by remember { mutableStateOf(false) }
+    var restricted by remember { mutableStateOf<Boolean?>(null) }
+    var profileChecking by remember { mutableStateOf(true) }
+    var profileFailed by remember { mutableStateOf(false) }
     var draft by rememberSaveable(state.actor) { mutableStateOf("") }
     var quickAssignee by rememberSaveable(state.actor) { mutableStateOf<Long?>(null) }
     var saving by remember(state.actor) { mutableStateOf(false) }
@@ -128,17 +135,69 @@ internal fun NestTasksScreen(
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val guard = remember(context.applicationContext) { NestLocalProfileGuard(context.applicationContext) }
+    val profileReady = !state.loading && !profileChecking && !profileFailed && restricted != null && actor != null &&
+        (restricted == false || actor == state.primary)
+
+    fun permitLocalAction(): Boolean = profileReady && restricted == guard.restrictToPrimary()
+
+    fun clearProfileUi() {
+        familyMenu = false
+        editing = false
+        addingMember = false
+        choosePrimary = null
+        primaryFailed = false
+        drawer = false
+        draft = ""
+        quickAssignee = null
+        focus.clearFocus()
+        keyboard?.hide()
+    }
+
+    val clearLatestProfileUi by rememberUpdatedState(::clearProfileUi)
+    var requestProfileRefresh by remember { mutableStateOf<(() -> Unit)?>(null) }
+    DisposableEffect(guard, model) {
+        var generation = 0
+        var live = true
+        fun verify() {
+            if (!live) return
+            val next = guard.restrictToPrimary()
+            if (restricted != next && (restricted != null || next)) clearLatestProfileUi()
+            restricted = next
+            profileChecking = true
+            profileFailed = false
+            val expected = ++generation
+            model.refreshAfterProfileChange { ok ->
+                if (live && expected == generation) {
+                    profileChecking = false
+                    profileFailed = !ok
+                }
+            }
+        }
+        requestProfileRefresh = ::verify
+        val subscription = guard.observe {
+            // Access-token refreshes replace the session value, but do not change this policy.
+            if (guard.restrictToPrimary() != restricted) verify()
+        }
+        verify()
+        onDispose {
+            live = false
+            requestProfileRefresh = null
+            subscription.close()
+        }
+    }
 
     fun edit(task: NestTask?) {
+        if (!permitLocalAction()) return
         editingId = task?.id ?: 0L
         editing = true
     }
     fun add() {
         val title = draft.trim()
-        if (title.isEmpty() || saving || state.loading) return
+        if (title.isEmpty() || saving || !permitLocalAction()) return
         val entered = draft
         saving = true
-        model.save(null, TaskDetails(title), quickAssignee) {
+        model.save(null, TaskDetails(title), quickAssignee, expectedActor = actor) {
             saving = false
             if (it && draft == entered) {
                 draft = ""
@@ -152,30 +211,50 @@ internal fun NestTasksScreen(
             Text(stringResource(R.string.nest_tasks), Modifier.weight(1f).padding(start = 4.dp),
                 style = MaterialTheme.typography.titleLarge)
             Box {
-                TextButton(onClick = { familyMenu = true }, enabled = !state.loading && !saving,
+                TextButton(onClick = { if (permitLocalAction()) familyMenu = true }, enabled = profileReady && !saving,
                     modifier = Modifier.testTag("nest_task_family")) {
-                    Text(stringResource(R.string.nest_task_active_profile, currentName), maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
+                    Text(stringResource(R.string.nest_task_active_profile, if (profileReady) currentName else selfName),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
                 }
-                DropdownMenu(expanded = familyMenu, onDismissRequest = { familyMenu = false }) {
-                    Text(stringResource(R.string.nest_task_switch_profile), Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    state.members.forEach { member ->
-                        val name = members.getValue(member.id)
-                        DropdownMenuItem(text = {
-                            Text(if (member.id == state.members.first().id)
-                                stringResource(R.string.nest_task_primary_profile, name) else name)
-                        }, enabled = member.id != actor, onClick = {
-                            familyMenu = false
-                            focus.clearFocus()
-                            keyboard?.hide()
-                            drawer = false
-                            model.selectMember(member.id)
-                        })
+                DropdownMenu(expanded = familyMenu && profileReady, onDismissRequest = { familyMenu = false }) {
+                    if (restricted == true) {
+                        Text(stringResource(R.string.nest_task_profile_locked),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 6.dp)
+                                .testTag("nest_task_profile_locked"))
+                    } else {
+                        Text(stringResource(R.string.nest_task_switch_profile),
+                            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        state.members.forEach { member ->
+                            val name = members.getValue(member.id)
+                            DropdownMenuItem(text = {
+                                Text(if (member.id == state.primary)
+                                    stringResource(R.string.nest_task_primary_profile, name) else name)
+                            }, enabled = member.id != actor, onClick = {
+                                if (permitLocalAction() && restricted == false) {
+                                    clearProfileUi()
+                                    model.selectMember(member.id)
+                                    requestProfileRefresh?.invoke()
+                                }
+                            })
+                        }
+                        if (actor != null && actor != state.primary) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.nest_task_make_primary)) },
+                                modifier = Modifier.testTag("nest_task_make_primary"), onClick = {
+                                    if (permitLocalAction() && restricted == false) {
+                                        familyMenu = false
+                                        primaryFailed = false
+                                        choosePrimary = actor
+                                    }
+                                })
+                        }
                     }
                     DropdownMenuItem(text = { Text(stringResource(R.string.nest_task_add_profile)) }, onClick = {
-                        familyMenu = false
-                        addingMember = true
+                        if (permitLocalAction()) {
+                            familyMenu = false
+                            addingMember = true
+                        }
                     })
                     HorizontalDivider()
                     DropdownMenuItem(text = { Text(stringResource(R.string.nest_shared_tasks_title)) }, onClick = {
@@ -184,14 +263,14 @@ internal fun NestTasksScreen(
                     })
                 }
             }
-            IconButton(onClick = { edit(null) }, enabled = !state.loading, modifier = Modifier.testTag("nest_task_add")) {
+            IconButton(onClick = { edit(null) }, enabled = profileReady, modifier = Modifier.testTag("nest_task_add")) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.nest_task_add))
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             OutlinedTextField(
-                draft, { draft = it }, singleLine = true,
+                draft, { draft = it }, singleLine = true, enabled = profileReady,
                 modifier = Modifier.weight(1f).testTag("nest_task_quick_title").onPreviewKeyEvent {
                     if (it.key == Key.Enter || it.key == Key.NumPadEnter) {
                         if (it.type == KeyEventType.KeyUp) add()
@@ -203,23 +282,23 @@ internal fun NestTasksScreen(
                 keyboardActions = KeyboardActions(onDone = { add() }),
                 shape = RoundedCornerShape(12.dp)
             )
-            FilledIconButton(onClick = { add() }, enabled = draft.isNotBlank() && !saving && !state.loading,
+            FilledIconButton(onClick = { add() }, enabled = draft.isNotBlank() && !saving && profileReady,
                 modifier = Modifier.testTag("nest_task_quick_add")) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.nest_task_add))
             }
         }
-        if (assignees.isNotEmpty()) {
+        if (profileReady && assignees.isNotEmpty()) {
             TaskAssigneePicker(assignees, members, quickAssignee, { quickAssignee = it }, enabled = !saving,
                 modifier = Modifier.testTag("nest_task_quick_assignee"))
         }
-        if (state.error) {
+        if (state.error || profileFailed) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.nest_task_error), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = model::refresh) { Text(stringResource(R.string.nest_shopping_retry)) }
+                TextButton(onClick = { requestProfileRefresh?.invoke() }) { Text(stringResource(R.string.nest_shopping_retry)) }
             }
         }
-        if (state.loading) {
-            CircularProgressIndicator(Modifier.padding(12.dp).size(28.dp))
+        if (!profileReady) {
+            if (!profileFailed) CircularProgressIndicator(Modifier.padding(12.dp).size(28.dp))
         } else {
             var originX by remember { mutableFloatStateOf(0f) }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).padding(top = 8.dp)
@@ -254,7 +333,8 @@ internal fun NestTasksScreen(
                     )
                 }
                 val renderRow: @Composable (NestTask) -> Unit = { task ->
-                    TaskRow(task, today, state.actor, members, { model.act(task.id, it) }, { edit(task) })
+                    TaskRow(task, today, actor, members,
+                        { if (permitLocalAction()) model.act(task.id, it, expectedActor = actor) }, { edit(task) })
                 }
                 val pending: @Composable (Modifier) -> Unit = { pane ->
                     Column(pane) {
@@ -338,22 +418,24 @@ internal fun NestTasksScreen(
     }
 
     val existing = state.visible.firstOrNull { it.id == editingId && it.editableBy(state.actor) }
-    if (editing && (editingId == 0L || existing != null)) {
+    if (profileReady && editing && (editingId == 0L || existing != null)) {
         TaskEditor(existing, today, assignees, members, onDismiss = { editing = false },
             onSave = { details, assignee, result ->
-                model.save(existing?.id, details, assignee) { success ->
+                if (!permitLocalAction()) result(false)
+                else model.save(existing?.id, details, assignee, expectedActor = actor) { success ->
                     if (success) { drawer = false; editing = false }
                     result(success)
                 }
             },
             onDelete = { result ->
-                if (existing != null) model.delete(existing.id) { success ->
+                if (!permitLocalAction()) result(false)
+                else if (existing != null) model.delete(existing.id, expectedActor = actor) { success ->
                     if (success) editing = false
                     result(success)
                 }
             })
     }
-    if (addingMember) {
+    if (profileReady && addingMember) {
         var name by rememberSaveable { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         var failed by remember { mutableStateOf(false) }
@@ -371,6 +453,7 @@ internal fun NestTasksScreen(
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank() && !busy, modifier = Modifier.testTag("nest_task_member_save"), onClick = {
+                    if (!permitLocalAction()) return@TextButton
                     busy = true
                     model.addMember(name) { ok ->
                         busy = false
@@ -382,6 +465,36 @@ internal fun NestTasksScreen(
             dismissButton = { TextButton(enabled = !busy, onClick = { addingMember = false }) {
                 Text(stringResource(R.string.nest_shopping_cancel))
             } }
+        )
+    }
+    val requestedPrimary = choosePrimary
+    if (profileReady && restricted == false && requestedPrimary != null && requestedPrimary == actor &&
+        requestedPrimary != state.primary) {
+        AlertDialog(
+            onDismissRequest = { if (!savingPrimary) choosePrimary = null },
+            title = { Text(stringResource(R.string.nest_task_make_primary)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.nest_task_make_primary_explanation, currentName))
+                    if (primaryFailed) Text(stringResource(R.string.nest_task_error), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !savingPrimary, modifier = Modifier.testTag("nest_task_confirm_primary"), onClick = {
+                    if (!permitLocalAction() || restricted != false) return@TextButton
+                    savingPrimary = true
+                    model.makePrimary { ok ->
+                        savingPrimary = false
+                        primaryFailed = !ok
+                        if (ok) choosePrimary = null
+                    }
+                }) { Text(stringResource(R.string.nest_task_make_primary_confirm)) }
+            },
+            dismissButton = {
+                TextButton(enabled = !savingPrimary, onClick = { choosePrimary = null; primaryFailed = false }) {
+                    Text(stringResource(R.string.nest_shopping_cancel))
+                }
+            },
         )
     }
 }
@@ -419,7 +532,7 @@ private fun taskPriorityLabel(priority: TaskPriority): Int = when (priority) {
 
 @Composable
 private fun taskDateLabel(date: LocalDate): String {
-    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
     return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 }
 

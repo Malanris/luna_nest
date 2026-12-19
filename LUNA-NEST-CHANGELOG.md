@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## 0.2.0-e2
+- Copy tasks between a device’s primary local profile and the selected family after reviewing the destination. Copies preserve title, note, date and priority; the source stays unchanged. Family copies start open with an explicitly chosen assignee. Device copies preserve completion; no assignee or review history is impersonated.
+- Keep the local primary profile while a server account is signed in; sign out to switch local profiles or select a different primary. No change to the self-hosted server is required.
+
 ## 0.2.0-e1 (experimental)
 - Local use and existing local data are unchanged. Add an optional HTTPS self-hosted family account in Settings.
 - First encrypted synchronization domain: family tasks with assignment, submission and approval. The phone retains unsent changes and offers explicit conflict handling.

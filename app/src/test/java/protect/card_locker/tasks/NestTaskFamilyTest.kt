@@ -131,4 +131,39 @@ class NestTaskFamilyTest {
             assertTrue(db.act(pending.id, TaskCommand.ACCEPT))
         }
     }
+
+    @Test
+    fun changingPrimaryDoesNotMoveExistingAssignmentsAndRestrictsSwitchingWithSession() {
+        val file = "task-promote-profile.db"
+        context.deleteDatabase(file)
+        val prefs = context.getSharedPreferences("nest_family_vault_v1", Context.MODE_PRIVATE)
+        val (wife, self) = NestTasksDb(context, file).use { db ->
+            val oldPrimary = db.currentMember()
+            val me = db.addMember("Self")
+            db.save(null, TaskDetails("Old owner's task"), me)
+            db.selectMember(me)
+            db.makePrimary()
+            assertEquals(me, db.primaryMember())
+            assertEquals(oldPrimary, db.tasks().single().owner)
+            db.selectMember(oldPrimary)
+            oldPrimary to me
+        }
+        try {
+            prefs.edit().putString("session:v1", "fixture").commit()
+            NestTasksDb(context, file).use { db ->
+                assertEquals(self, db.currentMember())
+                assertEquals(self, db.primaryMember())
+                assertThrows(SQLException::class.java) { db.selectMember(wife) }
+                assertThrows(SQLException::class.java) { db.makePrimary() }
+                assertThrows(SQLException::class.java) {
+                    db.save(null, TaskDetails("Stale actor draft"), expectedActor = wife)
+                }
+                assertEquals(wife, db.tasks().single().owner)
+                assertEquals(self, db.tasks().single().assignee)
+            }
+        } finally {
+            prefs.edit().remove("session:v1").commit()
+        }
+        NestTasksDb(context, file).use { assertEquals(wife, it.currentMember()) }
+    }
 }

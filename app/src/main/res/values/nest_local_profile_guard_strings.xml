@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_task_profile_locked">While signed in, local tasks use the primary profile. Sign out to switch profiles or choose a different primary profile.</string>
+    <string name="nest_task_make_primary">Make this the primary profile</string>
+    <string name="nest_task_make_primary_explanation">When you sign in, local tasks will use “%1$s”. Existing tasks and their owners stay unchanged.</string>
+    <string name="nest_task_make_primary_confirm">Make primary</string>
+</resources>

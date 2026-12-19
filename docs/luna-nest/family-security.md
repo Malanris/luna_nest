@@ -27,7 +27,13 @@ upload local data. Do not put sensitive data on a preview deployment.
   application must reject content failing authentication before rendering it or
   advancing the sync cursor. No application-specific cipher or nonce-generation
   scheme is used. Downloaded and queued shared-task payloads also remain
-  ciphertext in the local shared-task database.
+  ciphertext in the local shared-task database. An explicit “Copy to device”
+  exports a decrypted task into the local personal database; it then has the same
+  storage protections as other local tasks. Confirmation is required to send
+  a local task to a family, where members can read the resulting copy.
+- A persisted account session prevents changing the local task actor away from
+  the primary profile. This is not a separate password or device-user boundary.
+  Signing out returns to the offline, switchable local profiles.
 
 ## Invitation and key recovery
 

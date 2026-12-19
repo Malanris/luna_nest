@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_task_profile_locked">После входа в аккаунт локальные дела работают под основным профилем. Выйди из аккаунта, чтобы переключить профиль или выбрать другой основной.</string>
+    <string name="nest_task_make_primary">Сделать этот профиль основным</string>
+    <string name="nest_task_make_primary_explanation">После входа в аккаунт локальные дела будут работать под профилем «%1$s». Сами дела и их авторы не изменятся.</string>
+    <string name="nest_task_make_primary_confirm">Сделать основным</string>
+</resources>

@@ -4,14 +4,22 @@ Luna Nest is an independent GPL-3.0-or-later fork of Catima. Cards, shopping,
 plans and personal tasks work offline without an account. Card ZIP export does
 not include other modules.
 
-## Experimental family sync (0.2.0-e1)
+## Experimental family sync (0.2.0-e2)
 
 The first cross-device workflow is **shared family tasks**. The app can
 connect to a self-hosted HTTPS server under **Settings → Account & family**.
 Create a family, invite a verified email, and open **Shared family tasks**.
 The inviter and recipient must keep the private invitation code out of public
-chats and logs. Existing local profiles and records are not uploaded or
-modified. Luna Cloud and payments are disabled placeholders.
+chats and logs. Existing local records are never uploaded automatically. Luna Cloud and payments
+are disabled placeholders.
+
+In **Shared family tasks**, choose **From device** to preview and copy a task
+you created in the primary local profile. Choose the online assignee explicitly.
+On a synced task you created or were assigned, **Copy to device** saves a local copy. The original
+stays where it is; copies do not continue to sync to each other. When signed in,
+the primary local profile is fixed. To change it without changing task owners,
+sign out, select your local profile in **Tasks → Profile**, and choose **Make
+this profile primary**. The e1 self-hosted server works unchanged.
 
 See [self-host installation](server/README.md) and [security boundaries](docs/luna-nest/family-security.md).
 

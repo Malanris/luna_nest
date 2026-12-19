@@ -19,6 +19,8 @@ import protect.card_locker.family.NestFamilyLocalScope
 import protect.card_locker.family.NestFamilyMember
 import protect.card_locker.family.NestFamilyOperation
 import protect.card_locker.family.NestFamilySyncSession
+import protect.card_locker.tasks.NestTasksDb
+import protect.card_locker.tasks.NestTask
 import java.util.UUID
 
 internal enum class SharedTaskAction { COMPLETE, REOPEN, SUBMIT, ACCEPT, RETURN, DELETE }
@@ -49,6 +51,7 @@ internal data class SharedTasksState(
 )
 
 internal class NestSharedTasksModel(app: Application) : AndroidViewModel(app) {
+    private val localTasks = NestTasksDb.get(app)
     private val store = NestSharedTasksStore.get(app)
     private val serial = Mutex()
     private val mutable = MutableStateFlow(SharedTasksState())
@@ -158,6 +161,64 @@ internal class NestSharedTasksModel(app: Application) : AndroidViewModel(app) {
         store.dropBlocked(local.scope(), operation)
     }
 
+    suspend fun localTransferPreview(account: NestFamilyAccountModel, expected: SharedTaskScope):
+        LocalTaskTransferPreview? = withContext(Dispatchers.IO) {
+        serial.withLock {
+            if (account.localScope()?.scope() != expected) return@withLock null
+            val primary = localTasks.primaryMember()
+            val names = localTasks.members().associate { it.id to it.name }
+            val copied = store.uploaded(expected) + localTasks.importedFrom(expected.server, expected.accountId, expected.familyId)
+            LocalTaskTransferPreview(expected, primary, names.getValue(primary),
+                localTasks.tasks().filter { it.id !in copied && it.outgoingCopy(primary) != null }, names)
+        }
+    }
+
+    fun copyToFamily(
+        account: NestFamilyAccountModel, preview: LocalTaskTransferPreview, task: NestTask, recipient: String?,
+        complete: (TransferResult) -> Unit
+    ) = transfer(account, preview.scope, complete) { local ->
+        check(localTasks.primaryMember() == preview.primaryId)
+        if (task.id in localTasks.importedFrom(preview.scope.server, preview.scope.accountId, preview.scope.familyId)) return@transfer false
+        val current = localTasks.tasks().single { it.id == task.id }
+        check(current == task) // Review the same data that goes into the outbox.
+        val detail = checkNotNull(current.outgoingCopy(preview.primaryId))
+        val actor = local.account.id
+        val assignee = recipient?.also { id ->
+            check(id != actor && mutable.value.scope == preview.scope && mutable.value.members.any { it.id == id })
+        }
+        val e = SharedTaskEnvelope(newId(), newId(), actor, assignee, "open", false, "", 1)
+        store.enqueueCopy(preview.scope, current.id, encrypted(local, e, detail))
+    }
+
+    fun copyToDevice(
+        account: NestFamilyAccountModel, preview: LocalTaskTransferPreview, row: SharedTaskRow,
+        complete: (TransferResult) -> Unit
+    ) = transfer(account, preview.scope, complete) { local ->
+        val source = store.localSource(preview.scope, row.envelope.taskId)
+        if (source != null && localTasks.tasks().any { it.id == source }) return@transfer false
+        val p = store.projection(preview.scope)
+        check(p.queue.none { it.envelope.taskId == row.envelope.taskId && !it.blocked })
+        val e = p.tasks.single { it.taskId == row.envelope.taskId }
+        check(e == row.envelope)
+        val details = decode(local.familyKey, local.family.id, e)
+        val copy = checkNotNull(SharedTaskRow(e, details, false).incomingCopy(local.account.id))
+        localTasks.importSharedCopy(preview.scope.server, preview.scope.accountId, preview.scope.familyId,
+            e.taskId, preview.primaryId, copy, e.status == "done")
+    }
+
+    private fun transfer(
+        account: NestFamilyAccountModel, expected: SharedTaskScope, onDone: (TransferResult) -> Unit,
+        copy: (NestFamilyLocalScope) -> Boolean
+    ) {
+        var changed = false
+        mutate(account, { ok ->
+            onDone(if (!ok) TransferResult.FAILED else if (changed) TransferResult.COPIED else TransferResult.ALREADY_COPIED)
+        }) { local ->
+            check(local.scope() == expected)
+            changed = copy(local)
+        }
+    }
+
     private fun mutate(
         account: NestFamilyAccountModel, onSaved: (Boolean) -> Unit, operation: (NestFamilyLocalScope) -> Unit
     ) {
@@ -183,11 +244,15 @@ internal class NestSharedTasksModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun submit(local: NestFamilyLocalScope, e: SharedTaskEnvelope, value: SharedTaskDetails) {
+        store.enqueue(local.scope(), encrypted(local, e, value))
+    }
+
+    private fun encrypted(local: NestFamilyLocalScope, e: SharedTaskEnvelope, value: SharedTaskDetails): SharedTaskEnvelope {
         val aad = e.aad(local.family.id)
         val bytes = value.encode()
-        try {
+        return try {
             val cipher = NestFamilyCipher.encrypt(local.familyKey, bytes, aad)
-            store.enqueue(local.scope(), e.copy(ciphertext = cipher))
+            e.copy(ciphertext = cipher)
         } finally { bytes.fill(0) }
     }
 

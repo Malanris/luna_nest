@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_task_transfer_from_device">С устройства</string>
+    <string name="nest_task_transfer_to_device">Копировать на устройство</string>
+    <string name="nest_task_transfer_in">Из семьи «%1$s» в локальный профиль «%2$s». Оригинал останется в семье.</string>
+    <string name="nest_task_transfer_in_done">Копия останется выполненной. Семейный исполнитель не переносится.</string>
+    <string name="nest_task_transfer_in_open">Копия будет открытой, без исполнителя и истории проверки.</string>
+    <string name="nest_task_transfer_out">Скопируй своё дело из профиля «%1$s» в семью «%2$s» от аккаунта %3$s. Копию увидят члены семьи. Оригинал останется на устройстве.</string>
+    <string name="nest_task_transfer_empty">Нет ещё не скопированных дел, созданных этим профилем.</string>
+    <string name="nest_task_transfer_old_assignee">Локальный исполнитель: %1$s. Выбери получателя на сервере ниже.</string>
+    <string name="nest_task_transfer_out_open">В семье копия будет открытой. Локальный статус и проверки останутся на устройстве.</string>
+    <string name="nest_task_transfer_choose_other">Выбрать другое дело</string>
+    <string name="nest_task_transfer_copy">Копировать дело</string>
+    <string name="nest_task_transfer_exists">Копия уже есть. Дубль не создан.</string>
+    <string name="nest_task_transfer_queued">Копия поставлена в очередь. Статус синхронизации ниже.</string>
+    <string name="nest_task_transfer_saved">Копия сохранена в локальных «Делах».</string>
+    <string name="nest_task_transfer_failed">Не удалось скопировать дело. Обнови список и попробуй снова.</string>
+</resources>

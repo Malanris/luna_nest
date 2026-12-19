@@ -1,6 +1,8 @@
 package protect.card_locker.family
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -52,7 +54,39 @@ internal class NestFamilySecrets(context: Context, private val namespace: String
     }
 
     fun clearSession() = synchronized(lock) {
+        // A failed disk commit can still clear the in-memory preference.
+        // Keep local profile switching locked until a subsequent confirmed sign-out.
+        uncertainSessionClears.add(namespace)
         if (!prefs.edit().remove(SESSION_ENTRY).commit()) throw IOException("Could not clear the local session")
+        uncertainSessionClears.remove(namespace)
+        Unit
+    }
+
+    /** Presence is deliberately independent of token validity and key availability. */
+    fun mayHaveStoredSession(): Boolean = synchronized(lock) {
+        namespace in uncertainSessionClears || try {
+            prefs.contains(SESSION_ENTRY)
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    fun observeSession(onChange: () -> Unit): AutoCloseable {
+        val main = Handler(Looper.getMainLooper())
+        val open = java.util.concurrent.atomic.AtomicBoolean(true)
+        val notify = Runnable { if (open.get()) onChange() }
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == SESSION_ENTRY) {
+                // A main-thread commit invokes listeners before clearSession resolves its fail-closed marker.
+                main.post(notify)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return AutoCloseable {
+            open.set(false)
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+            main.removeCallbacks(notify)
+        }
     }
 
     fun saveFamilyKey(server: String, accountId: String, familyId: String, key: String) = synchronized(lock) {
@@ -132,6 +166,7 @@ internal class NestFamilySecrets(context: Context, private val namespace: String
         const val SESSION_ENTRY = "session:v1"
         const val MAX_SESSION_BYTES = 32 * 1024
         val lock = Any()
+        val uncertainSessionClears = mutableSetOf<String>()
     }
 }
 

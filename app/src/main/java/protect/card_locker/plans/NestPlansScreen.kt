@@ -92,7 +92,7 @@ internal fun rememberPlansNow(): LocalDateTime {
 
 @Composable
 internal fun plansLocale(): Locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0]
-    ?: Locale.getDefault()
+    ?: Locale.ROOT
 
 @Composable
 internal fun planTimeLabel(details: PlanDetails): String {

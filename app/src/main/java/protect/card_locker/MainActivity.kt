@@ -517,6 +517,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     override fun onResume() {
         super.onResume()
         PlanReminderScheduler.refresh(this)
+        nestTasksModel.refresh()
 
         if (mCurrentActionMode != null) {
             mAdapter.clearSelections()
