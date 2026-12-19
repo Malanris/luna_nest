@@ -2,10 +2,14 @@ package protect.card_locker
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.preference.PreferenceManager
+import android.view.View
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,10 +23,35 @@ class NestHomeActivityTest {
     fun unfinishedSectionStaysExplicitAfterRecreation() {
         val activity = rule.activity
         rule.onNodeWithText(activity.getString(R.string.nest_overview)).assertIsDisplayed()
-        rule.onAllNodesWithText(activity.getString(R.string.nest_plans))[0].performClick()
+        rule.onNodeWithTag("nest_nav_PLANS").performClick()
         val unfinished = activity.getString(R.string.nest_not_ready)
         rule.onNodeWithText(unfinished).assertIsDisplayed()
         rule.activityRule.scenario.recreate()
         rule.onNodeWithText(unfinished).assertIsDisplayed()
+    }
+
+    @Test
+    fun cardsStayInTheSameWindowAndPreferenceTogglesMotionImmediately() {
+        val home = rule.activity
+        val preferences = PreferenceManager.getDefaultSharedPreferences(home)
+        val key = home.getString(R.string.nest_key_disable_tab_animation)
+        preferences.edit().putBoolean(key, true).apply()
+        try {
+            rule.onNodeWithTag("nest_nav_CARDS").performClick()
+            rule.runOnIdle {
+                assertSame(home, rule.activity)
+                assertEquals(View.VISIBLE, home.findViewById<View>(R.id.nestCardsPage).visibility)
+                assertEquals(0f, home.findViewById<View>(R.id.nestCardsPage).translationX, 0f)
+            }
+            rule.onNodeWithTag("nest_nav_SHOPPING").performClick()
+            rule.onNodeWithText(home.getString(R.string.nest_not_ready)).assertIsDisplayed()
+            rule.runOnIdle {
+                assertEquals(View.GONE, home.findViewById<View>(R.id.nestCardsPage).visibility)
+            }
+            rule.onNodeWithTag("nest_nav_HOME").performClick()
+            rule.onNodeWithText(home.getString(R.string.nest_overview)).assertIsDisplayed()
+        } finally {
+            preferences.edit().remove(key).apply()
+        }
     }
 }

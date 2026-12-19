@@ -8,6 +8,8 @@
     <string name="nest_offline">На этом устройстве · без аккаунта</string>
     <string name="nest_local_cards">На этом устройстве</string>
     <string name="nest_coming">В разработке</string>
-    <string name="nest_not_ready">Этот раздел недоступен в 0.1.0. Скидочные карты уже работают без интернета.</string>
+    <string name="nest_not_ready">Этот раздел пока недоступен. Скидочные карты уже работают без интернета.</string>
     <string name="nest_upstream_credit">Luna Nest — независимая модификация Catima от Sylvia van Os и контрибьюторов, основанная на Loyalty Card Keychain от Branden Archer. Лицензия GPL-3.0-or-later.</string>
+    <string name="nest_disable_tab_animation">Убрать анимацию вкладок</string>
+    <string name="nest_disable_tab_animation_summary">Переключать вкладки мгновенно</string>
 </resources>

@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## 0.1.1
+- Consistent directional animation across all five tabs, including Cards.
+- Optional instant tab switching and a shared navigation bar and header styling.
+
 ## 0.1.0
 - Luna dashboard and five-section navigation, with only Cards operational.
 - Standalone identity for phone and Wear OS, co-installable with Catima.

@@ -25,6 +25,14 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:key="@string/nest_key_disable_tab_animation"
+            android:summary="@string/nest_disable_tab_animation_summary"
+            android:title="@string/nest_disable_tab_animation"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
         <ListPreference
             android:defaultValue=""
             android:entries="@array/locale_values"

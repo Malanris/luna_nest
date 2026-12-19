@@ -90,6 +90,10 @@ public class Settings {
         return getBoolean(R.string.settings_key_allow_content_provider_read, true);
     }
 
+    public boolean getNestDisableTabAnimation() {
+        return getBoolean(R.string.nest_key_disable_tab_animation, false);
+    }
+
     public boolean getOledDark() {
         return getBoolean(R.string.settings_key_oled_dark, false);
     }

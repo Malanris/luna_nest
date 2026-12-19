@@ -16,6 +16,15 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
+import android.widget.FrameLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultCallback
@@ -46,7 +55,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
+open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
+    protected open val opensNestHome: Boolean get() = false
+    private var nestSection by mutableStateOf(NestSection.CARDS)
+    private var nestCardCount by mutableIntStateOf(-1)
+    private lateinit var nestPageSwitcher: NestPageSwitcher
+    private val nestPages = mutableMapOf<NestSection, View>()
     private lateinit var binding: MainActivityBinding
     private lateinit var contentMainBinding: ContentMainBinding
     private lateinit var mDatabase: SQLiteDatabase
@@ -260,14 +274,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         setContentView(binding.getRoot())
         Utils.applyWindowInsets(binding.getRoot())
         setSupportActionBar(binding.toolbar)
-        binding.nestNavigation.setContent {
-            NestTheme(this) {
-                NestNavigation(NestSection.CARDS) { section ->
-                    startActivity(NestHomeActivity.intentFor(this, section))
-                    finish()
-                }
-            }
-        }
+        setupNestPages(inputSavedInstanceState)
         groupsTabLayout = binding.groups
         contentMainBinding = ContentMainBinding.bind(binding.include.getRoot())
 
@@ -336,13 +343,70 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (mSearchView != null && !mSearchView!!.isIconified) {
-                    mSearchView!!.isIconified = true
+                if (nestSection == NestSection.CARDS && mSearchView?.isIconified == false) {
+                    mSearchView?.isIconified = true
+                } else if (opensNestHome && nestSection != NestSection.HOME) {
+                    selectNestSection(NestSection.HOME)
                 } else {
                     finish()
                 }
             }
         })
+    }
+
+    private fun setupNestPages(savedState: Bundle?) {
+        val restored = savedState?.getString("nest_section")
+        nestSection = NestSection.entries.firstOrNull { it.name == restored }
+            ?: if (opensNestHome) NestSection.HOME else NestSection.CARDS
+
+        binding.nestCardsPage.setBackgroundColor(Utils.resolveBackgroundColor(this))
+        val toolbarColor = if (Utils.isDarkModeEnabled(this)) R.color.md_theme_dark_primary
+            else R.color.md_theme_light_primary
+        binding.toolbar.setTitleTextColor(ContextCompat.getColor(this, toolbarColor))
+        binding.toolbar.setBackgroundColor(Utils.resolveBackgroundColor(this))
+        supportActionBar?.setTitle(R.string.nest_brand)
+
+        nestPages[NestSection.CARDS] = binding.nestCardsPage
+        nestPageSwitcher = NestPageSwitcher(binding.nestPageFrame)
+        nestPageSwitcher.show(nestPage(nestSection), 0)
+        binding.nestNavigation.setContent {
+            NestTheme(this) { NestNavigation(nestSection, ::selectNestSection) }
+        }
+    }
+
+    private fun nestPage(section: NestSection): View = nestPages.getOrPut(section) {
+        ComposeView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            visibility = View.GONE
+            setContent {
+                NestTheme(this@MainActivity) {
+                    NestDashboard(section, nestCardCount, ::selectNestSection) {
+                        mSettingsLauncher.launch(Intent(this@MainActivity, SettingsActivity::class.java))
+                    }
+                }
+            }
+            binding.nestPageFrame.addView(this)
+        }
+    }
+
+    private fun selectNestSection(target: NestSection) {
+        val previous = nestSection
+        if (previous == target) return
+        if (previous == NestSection.CARDS) {
+            currentFocus?.clearFocus()
+            ViewCompat.getWindowInsetsController(binding.root)?.hide(WindowInsetsCompat.Type.ime())
+            mCurrentActionMode?.finish()
+        }
+        val direction = nestSlideDirection(
+            previous.ordinal, target.ordinal,
+            binding.nestPageFrame.layoutDirection == View.LAYOUT_DIRECTION_RTL,
+            Settings(this).getNestDisableTabAnimation()
+        )
+        nestSection = target
+        nestPageSwitcher.show(nestPage(target), direction)
+        if (target == NestSection.CARDS) mWearSyncPermissionRequester.synchronize()
     }
 
     override fun onResume() {
@@ -411,7 +475,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             layoutManager.setSpanCount(settings.getPreferredColumnCount())
         }
 
-        mWearSyncPermissionRequester.synchronize()
+        if (nestSection == NestSection.CARDS) mWearSyncPermissionRequester.synchronize()
     }
 
     private fun displayCardSetupOptions(menu: Menu, shouldShow: Boolean) {
@@ -422,6 +486,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
     private fun updateLoyaltyCardCount() {
         mLoyaltyCardCount = DBHelper.getLoyaltyCardCount(mDatabase)
+        nestCardCount = mLoyaltyCardCount
     }
 
     private fun updateLoyaltyCardList(updateCount: Boolean) {
@@ -622,6 +687,7 @@ class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     // Saving currentQuery to finalQuery for user, this will be used to restore search history, happens when user clicks a card from list
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putString("nest_section", nestSection.name)
         finalQuery = currentQuery
         // Putting the query also into outState for later use in onRestoreInstanceState when rotating screen
         if (mSearchView != null) {

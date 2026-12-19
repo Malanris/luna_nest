@@ -21,7 +21,7 @@ trap 'rm -f -- "$tmp/aligned.apk"; rmdir -- "$tmp"' EXIT
 for kind in Phone Wear; do
     src="$phone"; suffix=""
     if [[ "$kind" == Wear ]]; then src="$wear"; suffix="-Wear"; fi
-    dst="$out/Luna-Nest-0.1.0${suffix}.apk"
+    dst="$out/Luna-Nest-0.1.1${suffix}.apk"
     "$tools/zipalign" -P 16 -f 4 "$src" "$tmp/aligned.apk"
     "$tools/apksigner" sign --ks "$NEST_KEYSTORE" --ks-type PKCS12 \
         --ks-key-alias luna-nest-release --ks-pass "file:$NEST_PASSFILE" \
@@ -29,9 +29,9 @@ for kind in Phone Wear; do
     signer="$("$tools/apksigner" verify --print-certs "$dst" | sed -nE 's/^.*Signer[^:]*:?[[:space:]]+certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' | sort -u)"
     [[ "$signer" == "$expected" ]]
     "$tools/zipalign" -c -P 16 4 "$dst"
-    "$tools/aapt" dump badging "$dst" | grep "^package: name='dev.luna.nest' versionCode='1' versionName='0.1.0'" >/dev/null
+    "$tools/aapt" dump badging "$dst" | grep "^package: name='dev.luna.nest' versionCode='2' versionName='0.1.1'" >/dev/null
     if "$tools/aapt" dump permissions "$dst" | grep -q 'android.permission.INTERNET'; then
         echo "Unexpected INTERNET permission: $kind" >&2; exit 1
     fi
 done
-(cd "$out" && sha256sum Luna-Nest-0.1.0.apk Luna-Nest-0.1.0-Wear.apk > SHA256SUMS)
+(cd "$out" && sha256sum Luna-Nest-0.1.1.apk Luna-Nest-0.1.1-Wear.apk > SHA256SUMS)
