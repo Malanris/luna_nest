@@ -18,6 +18,10 @@ import android.view.View
 import android.widget.Toast
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.ViewModelProvider
+import protect.card_locker.shopping.NestShoppingModel
+import protect.card_locker.shopping.NestShoppingScreen
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,6 +63,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     protected open val opensNestHome: Boolean get() = false
     private var nestSection by mutableStateOf(NestSection.CARDS)
     private var nestCardCount by mutableIntStateOf(-1)
+    private val nestShoppingModel by lazy { ViewModelProvider(this)[NestShoppingModel::class.java] }
     private lateinit var nestPageSwitcher: NestPageSwitcher
     private val nestPages = mutableMapOf<NestSection, View>()
     private lateinit var binding: MainActivityBinding
@@ -382,7 +387,14 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             visibility = View.GONE
             setContent {
                 NestTheme(this@MainActivity) {
-                    NestDashboard(section, nestCardCount, ::selectNestSection) {
+                    val shopping by nestShoppingModel.state.collectAsState()
+                    NestDashboard(
+                        section,
+                        nestCardCount,
+                        shoppingCount = shopping.pendingCount.takeUnless { shopping.loading || shopping.error },
+                        onSelect = ::selectNestSection,
+                        shoppingContent = { modifier -> NestShoppingScreen(shopping, nestShoppingModel, modifier) }
+                    ) {
                         mSettingsLauncher.launch(Intent(this@MainActivity, SettingsActivity::class.java))
                     }
                 }

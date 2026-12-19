@@ -3,6 +3,7 @@
 Loyalty cards, photos and labels are stored in the app's private storage on this
 device. This version has no account, server sync, advertising, analytics or crash
 reporting. The app sandbox is not app-level database encryption or E2EE.
+Shopping lists are stored separately on the device and are not included in card ZIP exports.
 Android backup is disabled; Luna Nest also excludes app data from Android
 backup and device-transfer rules. Use the explicit export action to back up cards.
 

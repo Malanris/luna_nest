@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## 0.1.4
+- Local shopping lists, including quantities, optional categories and purchased marks.
+- Dashboard shows the number of items still to buy. No account or sync.
+
 ## 0.1.3
 - Separate Barcode and QR tabs in the card editor.
 - Fixed Save footer, a compact QR preview, and optional barcode encoding settings.

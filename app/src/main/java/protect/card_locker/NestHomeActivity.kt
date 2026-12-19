@@ -124,7 +124,9 @@ internal fun NestNavigation(selected: NestSection, onSelect: (NestSection) -> Un
 internal fun NestDashboard(
     section: NestSection,
     cardCount: Int,
+    shoppingCount: Int?,
     onSelect: (NestSection) -> Unit,
+    shoppingContent: @Composable (Modifier) -> Unit,
     onSettings: () -> Unit
 ) {
     val columns = if (LocalConfiguration.current.screenWidthDp >= 650) 4 else 2
@@ -147,6 +149,10 @@ internal fun NestDashboard(
                 IconButton(onClick = onSettings) {
                     Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                 }
+            }
+            if (section == NestSection.SHOPPING) {
+                shoppingContent(Modifier.weight(1f))
+                return@Column
             }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
@@ -174,8 +180,13 @@ internal fun NestDashboard(
                                     Text(stringResource(tile.label), style = MaterialTheme.typography.titleMedium)
                                     if (tile == NestSection.CARDS && cardCount >= 0) {
                                         Text(cardCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                                    } else if (tile == NestSection.SHOPPING && shoppingCount != null) {
+                                        Text(shoppingCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                                        Text(stringResource(R.string.nest_shopping_to_buy))
+                                    } else if (tile == NestSection.CARDS || tile == NestSection.SHOPPING) {
+                                        Text(stringResource(R.string.nest_local_cards))
                                     } else {
-                                        Text(stringResource(if (tile == NestSection.CARDS) R.string.nest_local_cards else R.string.nest_coming))
+                                        Text(stringResource(R.string.nest_coming))
                                     }
                                 }
                             }

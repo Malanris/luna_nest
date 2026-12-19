@@ -1,0 +1,180 @@
+package protect.card_locker.shopping
+
+import android.app.Application
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+internal data class ShoppingList(val id: Long, val name: String)
+internal data class ShoppingEntry(
+    val id: Long, val listId: Long, val name: String,
+    val quantity: String, val category: String, val bought: Boolean
+)
+internal data class ShoppingSnapshot(
+    val lists: List<ShoppingList> = emptyList(),
+    val entries: List<ShoppingEntry> = emptyList()
+)
+
+internal class NestShoppingDb(context: Context, name: String = "nest-shopping.db") :
+    SQLiteOpenHelper(context.applicationContext, name, null, 1) {
+
+    override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)")
+        db.execSQL(
+            "CREATE TABLE items (" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE," +
+                "name TEXT NOT NULL, quantity TEXT NOT NULL, category TEXT NOT NULL, bought INTEGER NOT NULL DEFAULT 0)"
+        )
+        db.execSQL("CREATE INDEX items_by_list ON items(list_id)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+
+    fun snapshot(): ShoppingSnapshot {
+        val db = readableDatabase
+        val lists = db.rawQuery("SELECT id, name FROM lists ORDER BY id", null).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(ShoppingList(cursor.getLong(0), cursor.getString(1))) }
+        }
+        val entries = db.rawQuery(
+            "SELECT id, list_id, name, quantity, category, bought FROM items ORDER BY id", null
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(ShoppingEntry(
+                    cursor.getLong(0), cursor.getLong(1), cursor.getString(2),
+                    cursor.getString(3), cursor.getString(4), cursor.getInt(5) != 0
+                ))
+            }
+        }
+        return ShoppingSnapshot(lists, entries)
+    }
+
+    fun createList(name: String): Long = writableDatabase.insertOrThrow(
+        "lists", null, ContentValues().apply { put("name", requireName(name)) }
+    )
+
+    fun renameList(id: Long, name: String) {
+        writableDatabase.update("lists", ContentValues().apply { put("name", requireName(name)) },
+            "id = ?", arrayOf(id.toString()))
+    }
+
+    fun addItem(listId: Long, name: String, quantity: String, category: String): Long =
+        writableDatabase.insertOrThrow("items", null, itemValues(name, quantity, category).apply {
+            put("list_id", listId)
+        })
+
+    fun editItem(item: ShoppingEntry, name: String, quantity: String, category: String) {
+        writableDatabase.update("items", itemValues(name, quantity, category),
+            "id = ? AND list_id = ?", itemArgs(item))
+    }
+
+    fun setBought(item: ShoppingEntry, bought: Boolean) {
+        writableDatabase.update("items", ContentValues().apply { put("bought", if (bought) 1 else 0) },
+            "id = ? AND list_id = ?", itemArgs(item))
+    }
+
+    fun deleteItem(item: ShoppingEntry) {
+        writableDatabase.delete("items", "id = ? AND list_id = ?", itemArgs(item))
+    }
+
+    fun clearBought(listId: Long) {
+        writableDatabase.delete("items", "list_id = ? AND bought = 1", arrayOf(listId.toString()))
+    }
+
+    fun deleteList(id: Long) {
+        writableDatabase.delete("lists", "id = ?", arrayOf(id.toString()))
+    }
+
+    private fun itemArgs(item: ShoppingEntry) = arrayOf(item.id.toString(), item.listId.toString())
+
+    private fun itemValues(name: String, quantity: String, category: String) = ContentValues().apply {
+        put("name", requireName(name))
+        put("quantity", quantity.trim())
+        put("category", category.trim())
+    }
+
+    private fun requireName(value: String): String = value.trim().also { require(it.isNotEmpty()) }
+
+    companion object {
+        @Volatile private var instance: NestShoppingDb? = null
+        fun get(context: Context): NestShoppingDb =
+            instance ?: synchronized(this) {
+                instance ?: NestShoppingDb(context.applicationContext).also { instance = it }
+            }
+    }
+}
+
+internal data class NestShoppingState(
+    val data: ShoppingSnapshot = ShoppingSnapshot(),
+    val selectedId: Long? = null,
+    val loading: Boolean = true,
+    val error: Boolean = false
+) {
+    val selected get() = data.lists.firstOrNull { it.id == selectedId }
+    val selectedEntries get() = data.entries.filter { it.listId == selectedId }
+    val pendingCount get() = data.entries.count { !it.bought }
+}
+
+internal class NestShoppingModel(application: Application) : AndroidViewModel(application) {
+    private val db = NestShoppingDb.get(application)
+    private val serial = Mutex()
+    private val mutableState = MutableStateFlow(NestShoppingState())
+    val state = mutableState.asStateFlow()
+
+    init { refresh() }
+
+    fun refresh() = mutate { null }
+
+    fun select(id: Long) {
+        mutableState.update { state ->
+            if (state.data.lists.any { it.id == id }) state.copy(selectedId = id) else state
+        }
+    }
+
+    fun addList(name: String) = mutate { createList(name) }
+    fun rename(id: Long, name: String) = mutate { renameList(id, name); null }
+    fun removeList(id: Long) = mutate { deleteList(id); null }
+    fun add(listId: Long, name: String, quantity: String, category: String) =
+        mutate { addItem(listId, name, quantity, category); null }
+    fun edit(item: ShoppingEntry, name: String, quantity: String, category: String) =
+        mutate { editItem(item, name, quantity, category); null }
+    fun mark(item: ShoppingEntry, bought: Boolean) = mutate { setBought(item, bought); null }
+    fun remove(item: ShoppingEntry) = mutate { deleteItem(item); null }
+    fun removeBought(listId: Long) = mutate { clearBought(listId); null }
+
+    private fun mutate(action: NestShoppingDb.() -> Long?) {
+        viewModelScope.launch {
+            serial.withLock {
+                try {
+                    val (nextId, snapshot) = withContext(Dispatchers.IO) { db.action() to db.snapshot() }
+                    mutableState.update { before ->
+                        val candidate = nextId ?: before.selectedId
+                        NestShoppingState(
+                            data = snapshot,
+                            selectedId = candidate?.takeIf { id -> snapshot.lists.any { it.id == id } }
+                                ?: snapshot.lists.firstOrNull()?.id,
+                            loading = false
+                        )
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: android.database.SQLException) {
+                    mutableState.update { it.copy(loading = false, error = true) }
+                }
+            }
+        }
+    }
+}

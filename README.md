@@ -1,8 +1,8 @@
 # Luna Nest
 
-Luna Nest is an independent GPL-3.0-or-later fork of Catima. Version 0.1.0 is an
-offline Android loyalty-card wallet with a household dashboard. Shopping,
-plans and tasks are labeled as in development; no account or sync is required.
+Luna Nest is an independent GPL-3.0-or-later fork of Catima. Cards and shopping
+lists work offline without an account. Plans, tasks and family sync are not
+available yet. The card ZIP export does not include shopping lists.
 
 ## Move cards from Catima
 
