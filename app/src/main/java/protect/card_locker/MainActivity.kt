@@ -32,6 +32,8 @@ import protect.card_locker.plans.NestPlansScreen
 import protect.card_locker.plans.rememberPlansNow
 import protect.card_locker.shopping.NestShoppingModel
 import protect.card_locker.shopping.NestShoppingScreen
+import protect.card_locker.tasks.NestTasksModel
+import protect.card_locker.tasks.NestTasksScreen
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -79,6 +81,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private var nestCardCount by mutableIntStateOf(-1)
     private val nestShoppingModel by lazy { ViewModelProvider(this)[NestShoppingModel::class.java] }
     private val nestPlansModel by lazy { ViewModelProvider(this)[NestPlansModel::class.java] }
+    private val nestTasksModel by lazy { ViewModelProvider(this)[NestTasksModel::class.java] }
     private var nestJumpToPlanDay by mutableStateOf<LocalDate?>(null)
     private lateinit var nestPageSwitcher: NestPageSwitcher
     private val nestPages = mutableMapOf<NestSection, View>()
@@ -414,6 +417,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             when (section) {
                 NestSection.SHOPPING -> id = R.id.nest_shopping_compose_page
                 NestSection.PLANS -> id = R.id.nest_plans_compose_page
+                NestSection.TASKS -> id = R.id.nest_tasks_compose_page
                 else -> Unit
             }
             layoutParams = FrameLayout.LayoutParams(
@@ -424,8 +428,10 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                 NestTheme(this@MainActivity) {
                     val shopping by nestShoppingModel.state.collectAsState()
                     val plans by nestPlansModel.state.collectAsState()
-                    val now = if (section == NestSection.HOME || section == NestSection.PLANS) rememberPlansNow()
-                        else LocalDateTime.now()
+                    val tasks by nestTasksModel.state.collectAsState()
+                    val now = if (section == NestSection.HOME || section == NestSection.PLANS || section == NestSection.TASKS) {
+                        rememberPlansNow()
+                    } else LocalDateTime.now()
                     val today = now.toLocalDate()
                     val nextPlan = remember(plans.events, now) { plans.events.firstOrNull { it.details.isUpcoming(now) } }
                     NestDashboard(
@@ -433,6 +439,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                         nestCardCount,
                         shoppingCount = shopping.pendingCount.takeUnless { shopping.loading || shopping.error },
                         planCount = plans.events.count { it.details.day == today }.takeUnless { plans.loading || plans.error },
+                        taskCount = tasks.activeCount.takeUnless { tasks.loading || tasks.error },
                         nextPlan = nextPlan,
                         onUpcomingClick = {
                             nestJumpToPlanDay = nextPlan?.details?.day
@@ -443,6 +450,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                             NestPlansScreen(plans, nestPlansModel, today, nestJumpToPlanDay,
                                 { nestJumpToPlanDay = null }, modifier)
                         },
+                        tasksContent = { modifier -> NestTasksScreen(tasks, nestTasksModel, today, modifier) },
                         shoppingContent = { modifier ->
                             val windowInfo = remember {
                                 WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)

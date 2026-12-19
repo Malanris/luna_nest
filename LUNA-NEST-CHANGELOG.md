@@ -1,5 +1,10 @@
 # Luna Nest changelog
 
+## 0.1.9
+- Tasks now supports local tasks with an optional deadline, a note, and three priorities.
+- Active tasks are grouped by deadline. Tap a completed task in Done to make it active again.
+- Home shows the number of active tasks. No sharing, recurring tasks, or task notifications yet.
+
 ## 0.1.8
 - Home tiles now share one height on both compact and wide screens. Longer text can wrap without making its tile taller than the others.
 

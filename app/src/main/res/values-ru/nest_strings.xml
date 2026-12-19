@@ -111,4 +111,25 @@
     <string name="nest_reminder_allow_notifications">Разрешить уведомления</string>
     <string name="nest_reminder_inexact">Без разрешения на точные напоминания Android может доставить их с задержкой.</string>
     <string name="nest_reminder_allow_exact">Включить точные напоминания</string>
+    <string name="nest_task_add">Добавить дело</string>
+    <string name="nest_task_edit">Редактировать дело</string>
+    <string name="nest_tasks_to_do">Осталось сделать</string>
+    <string name="nest_tasks_active_count">Активные · %1$d</string>
+    <string name="nest_tasks_done_count">Готово · %1$d</string>
+    <string name="nest_task_overdue">Просрочено</string>
+    <string name="nest_task_upcoming">Позже</string>
+    <string name="nest_task_no_date">Без срока</string>
+    <string name="nest_task_empty_active">Активных дел нет. Добавь дело кнопкой сверху.</string>
+    <string name="nest_task_empty_done">Здесь будут выполненные дела. Нажми на дело, чтобы вернуть его в активные.</string>
+    <string name="nest_task_title">Что сделать</string>
+    <string name="nest_task_due_label">Срок: %1$s</string>
+    <string name="nest_task_choose_due">Указать срок</string>
+    <string name="nest_task_clear_due">Убрать</string>
+    <string name="nest_task_priority_label">Приоритет: %1$s</string>
+    <string name="nest_task_priority_low">Низкий</string>
+    <string name="nest_task_priority_normal">Обычный</string>
+    <string name="nest_task_priority_high">Высокий</string>
+    <string name="nest_task_delete">Удалить дело</string>
+    <string name="nest_task_delete_confirm">Удалить это дело с устройства?</string>
+    <string name="nest_task_error">Не удалось обновить дела. Попробуй ещё раз.</string>
 </resources>

@@ -43,3 +43,10 @@ background (do not force stop it), verify one notification per event, check
 the redacted lock-screen preview and tap the notification to open its date.
 Also test reboot, a time-zone change, permission denial and a disabled channel.
 On upgrade from 0.1.6, old events must be preserved with no reminder selected.
+
+
+For Tasks, save one item without a deadline and one each due yesterday,
+today and tomorrow. Confirm the overdue/today/later groups and priority
+ordering within a date. Tap a task to complete it, check the Home count,
+reopen the app, and restore it from Done. Edit the date or notes and
+delete a synthetic task after confirmation.

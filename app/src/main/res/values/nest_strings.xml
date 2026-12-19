@@ -125,4 +125,26 @@
     <string name="nest_reminder_allow_notifications">Allow notifications</string>
     <string name="nest_reminder_inexact">Android can delay reminders without exact alarm access.</string>
     <string name="nest_reminder_allow_exact">Enable exact reminders</string>
+    <string name="nest_task_add">Add task</string>
+    <string name="nest_task_edit">Edit task</string>
+    <string name="nest_tasks_to_do">Left to do</string>
+    <string name="nest_tasks_active_count">Active · %1$d</string>
+    <string name="nest_tasks_done_count">Done · %1$d</string>
+    <string name="nest_task_overdue">Overdue</string>
+    <string name="nest_task_upcoming">Later</string>
+    <string name="nest_task_no_date">No deadline</string>
+    <string name="nest_task_empty_active">No active tasks. Add one with the button above.</string>
+    <string name="nest_task_empty_done">Completed tasks will appear here. Tap one to make it active again.</string>
+    <string name="nest_task_title">Task title</string>
+    <string name="nest_task_due_label">Due: %1$s</string>
+    <string name="nest_task_choose_due">Set a deadline</string>
+    <string name="nest_task_clear_due">Clear</string>
+    <string name="nest_task_priority_label">Priority: %1$s</string>
+    <string name="nest_task_priority_low">Low</string>
+    <string name="nest_task_priority_normal">Normal</string>
+    <string name="nest_task_priority_high">High</string>
+    <string name="nest_task_delete">Delete task</string>
+    <string name="nest_task_delete_confirm">Delete this task from this device?</string>
+    <string name="nest_task_error">Could not update tasks. Please try again.</string>
+    <item type="id" name="nest_tasks_compose_page" />
 </resources>

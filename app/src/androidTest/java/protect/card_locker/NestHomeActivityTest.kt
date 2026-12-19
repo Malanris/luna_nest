@@ -31,14 +31,13 @@ class NestHomeActivityTest {
     }
 
     @Test
-    fun unfinishedSectionStaysExplicitAfterRecreation() {
+    fun tasksSectionStaysOpenAfterRecreation() {
         val activity = rule.activity
         rule.onNodeWithText(activity.getString(R.string.nest_overview)).assertIsDisplayed()
         rule.onNodeWithTag("nest_nav_TASKS").performClick()
-        val unfinished = activity.getString(R.string.nest_not_ready)
-        rule.onNodeWithText(unfinished).assertIsDisplayed()
+        rule.onNodeWithTag("nest_task_add").assertIsDisplayed()
         rule.activityRule.scenario.recreate()
-        rule.onNodeWithText(unfinished).assertIsDisplayed()
+        rule.onNodeWithTag("nest_task_add").assertIsDisplayed()
     }
 
     @Test
