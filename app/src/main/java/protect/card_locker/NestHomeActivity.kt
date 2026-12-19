@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Event
@@ -167,51 +165,52 @@ internal fun NestDashboard(
                 plansContent(Modifier.weight(1f))
                 return@Column
             }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columns),
+            LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (section == NestSection.HOME) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    item {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.nest_overview), style = MaterialTheme.typography.headlineMedium)
                             Text(stringResource(R.string.nest_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    NestSection.entries.drop(1).forEach { tile ->
-                        item(key = tile.name) {
-                            Card(
-                                onClick = { onSelect(tile) },
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(tile.background), contentColor = Color(tile.ink))
-                            ) {
-                                Column(Modifier.heightIn(min = 126.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(tile.icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                                    Text(stringResource(tile.label), style = MaterialTheme.typography.titleMedium)
-                                    if (tile == NestSection.CARDS && cardCount >= 0) {
-                                        Text(cardCount.toString(), style = MaterialTheme.typography.headlineMedium)
-                                    } else if (tile == NestSection.SHOPPING && shoppingCount != null) {
-                                        Text(shoppingCount.toString(), style = MaterialTheme.typography.headlineMedium)
-                                        Text(stringResource(R.string.nest_shopping_to_buy))
-                                    } else if (tile == NestSection.PLANS && planCount != null) {
-                                        Text(planCount.toString(), style = MaterialTheme.typography.headlineMedium)
-                                        Text(stringResource(R.string.nest_plans_today_events))
-                                    } else if (tile == NestSection.CARDS || tile == NestSection.SHOPPING || tile == NestSection.PLANS) {
-                                        Text(stringResource(R.string.nest_local_cards))
-                                    } else {
-                                        Text(stringResource(R.string.nest_coming))
+                    item(key = "home-tiles") {
+                        EqualHeightHomeTiles(columns, Modifier.fillMaxWidth()) {
+                            NestSection.entries.drop(1).forEach { tile ->
+                                Card(
+                                    onClick = { onSelect(tile) },
+                                    modifier = Modifier.testTag("nest_home_tile_${tile.name}"),
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(tile.background), contentColor = Color(tile.ink))
+                                ) {
+                                    Column(Modifier.heightIn(min = 126.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Icon(tile.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                                        Text(stringResource(tile.label), style = MaterialTheme.typography.titleMedium)
+                                        if (tile == NestSection.CARDS && cardCount >= 0) {
+                                            Text(cardCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                                        } else if (tile == NestSection.SHOPPING && shoppingCount != null) {
+                                            Text(shoppingCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                                            Text(stringResource(R.string.nest_shopping_to_buy))
+                                        } else if (tile == NestSection.PLANS && planCount != null) {
+                                            Text(planCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                                            Text(stringResource(R.string.nest_plans_today_events))
+                                        } else if (tile == NestSection.CARDS || tile == NestSection.SHOPPING || tile == NestSection.PLANS) {
+                                            Text(stringResource(R.string.nest_local_cards))
+                                        } else {
+                                            Text(stringResource(R.string.nest_coming))
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                     if (nextPlan != null) {
-                        item(key = "next-plan", span = { GridItemSpan(maxLineSpan) }) {
+                        item(key = "next-plan") {
                             Card(
-                                onClick = onUpcomingClick, shape = RoundedCornerShape(16.dp),
+                                onClick = onUpcomingClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
                             ) {
                                 val details = nextPlan.details
@@ -227,8 +226,9 @@ internal fun NestDashboard(
                         }
                     }
                 } else {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    item {
+                        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text(stringResource(section.label), style = MaterialTheme.typography.headlineSmall)
                                 Text(stringResource(R.string.nest_not_ready), color = MaterialTheme.colorScheme.onSurfaceVariant)

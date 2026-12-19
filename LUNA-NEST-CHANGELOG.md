@@ -1,5 +1,8 @@
 # Luna Nest changelog
 
+## 0.1.8
+- Home tiles now share one height on both compact and wide screens. Longer text can wrap without making its tile taller than the others.
+
 ## 0.1.7
 - Optional local event reminders at the start, 10 or 30 minutes early, an hour early, or a day early.
 - All-day reminders can be set for 09:00 on the event day or the previous day.

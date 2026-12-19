@@ -10,6 +10,7 @@ import androidx.preference.PreferenceManager
 import android.view.View
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,6 +19,16 @@ import org.junit.runner.RunWith
 class NestHomeActivityTest {
     @get:Rule
     val rule = createAndroidComposeRule<NestHomeActivity>()
+
+    @Test
+    fun homeTilesShareOneHeight() {
+        val sizes = listOf("CARDS", "SHOPPING", "PLANS", "TASKS").map { name ->
+            rule.onNodeWithTag("nest_home_tile_$name", useUnmergedTree = true).fetchSemanticsNode().size
+        }
+        assertEquals(1, sizes.map { it.height }.distinct().size)
+        assertTrue(sizes.all { it.height > 0 && it.width > 0 })
+        assertTrue(sizes.maxOf { it.width } - sizes.minOf { it.width } <= 1)
+    }
 
     @Test
     fun unfinishedSectionStaysExplicitAfterRecreation() {

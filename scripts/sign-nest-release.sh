@@ -21,7 +21,7 @@ mkdir -- "$out"
 tmp="$(mktemp -d)"
 trap 'rm -f -- "$tmp/aligned.apk"; rmdir -- "$tmp"' EXIT
 for kind in "${kinds[@]}"; do
-    src="$phone"; suffix=""; ver=0.1.7; code=8
+    src="$phone"; suffix=""; ver=0.1.8; code=9
     if [[ "$kind" == Wear ]]; then src="$wear"; suffix="-Wear"; ver=0.1.1; code=2; fi
     [[ -s "$src" ]]
     dst="$out/Luna-Nest-${ver}${suffix}.apk"
