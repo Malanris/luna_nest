@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_shared_account">Аккаунт и семья</string>
+    <string name="nest_shared_account_summary">Синхронизация через свой сервер. Личные данные остаются на устройстве</string>
+    <string name="nest_shared_tasks_title">Общие дела семьи</string>
+    <string name="nest_shared_refresh">Синхронизировать</string>
+    <string name="nest_shared_edit">Изменить дело</string>
+    <string name="nest_shared_setup">Подключись к семейному серверу и открой семью с ключом. Личные дела остаются отдельно.</string>
+    <string name="nest_shared_pending_count">Не отправлено: %1$d</string>
+    <string name="nest_shared_waiting">Не удалось синхронизировать. Изменения сохранены на телефоне.</string>
+    <string name="nest_shared_unreadable">Некоторые изменения не удалось расшифровать. Проверь ключ семьи на этом устройстве.</string>
+    <string name="nest_shared_conflict">Это изменение не применилось. Копия сохранена здесь, в списке показана версия с сервера.</string>
+    <string name="nest_shared_discard">Отказаться от своего изменения</string>
+    <string name="nest_shared_empty">Общих дел пока нет.</string>
+    <string name="nest_shared_open">В работе</string>
+    <string name="nest_shared_review">На проверке</string>
+    <string name="nest_shared_done">Готово</string>
+    <string name="nest_shared_assignee">Кому: %1$s</string>
+    <string name="nest_shared_member">Член семьи</string>
+    <string name="nest_shared_submit">Сдать на проверку</string>
+    <string name="nest_shared_accept">Принять</string>
+    <string name="nest_shared_return">Вернуть в работу</string>
+    <string name="nest_shared_complete">Отметить готовым</string>
+    <string name="nest_shared_reopen">Вернуть в работу</string>
+</resources>

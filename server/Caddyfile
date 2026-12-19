@@ -1,0 +1,16 @@
+{$NEST_DOMAIN} {
+	@public path /healthz /v1/* /auth/v1/*
+	handle @public {
+		request_body {
+			max_size 300KB
+		}
+		reverse_proxy api:8000
+	}
+	handle {
+		respond "Luna Nest server" 404
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+	}
+}

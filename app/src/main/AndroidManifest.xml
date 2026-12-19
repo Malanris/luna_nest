@@ -11,6 +11,8 @@
 
     <uses-sdk tools:overrideLibrary="com.google.zxing.client.android" />
 
+    <!-- Network is used only after the user deliberately connects a family server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
@@ -35,6 +37,7 @@
 
     <application
         android:name=".LoyaltyCardLockerApplication"
+        android:usesCleartextTraffic="false"
         android:allowBackup="false"
         android:fullBackupContent="@xml/nest_backup_rules"
         android:dataExtractionRules="@xml/nest_data_extraction_rules"
@@ -71,6 +74,10 @@
             </intent-filter>
         </receiver>
 
+        <activity
+            android:name=".familytasks.NestSharedTasksActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".NestHomeActivity"
             android:exported="true"

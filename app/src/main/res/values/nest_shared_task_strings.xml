@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_shared_account">Account &amp; family</string>
+    <string name="nest_shared_account_summary">Optional self-hosted sync; local data stays on this device</string>
+    <string name="nest_shared_tasks_title">Shared family tasks</string>
+    <string name="nest_shared_refresh">Sync now</string>
+    <string name="nest_shared_edit">Edit task</string>
+    <string name="nest_shared_setup">Connect to your family server and open an unlocked family. Local tasks stay separate.</string>
+    <string name="nest_shared_pending_count">Not sent: %1$d</string>
+    <string name="nest_shared_waiting">Could not sync. Local changes are kept on this device.</string>
+    <string name="nest_shared_unreadable">Some changes could not be decrypted. Check that this device has the family key.</string>
+    <string name="nest_shared_conflict">This change could not be applied. Your copy remains below; the list shows the server version.</string>
+    <string name="nest_shared_discard">Discard my pending change</string>
+    <string name="nest_shared_empty">No shared family tasks yet.</string>
+    <string name="nest_shared_open">Active</string>
+    <string name="nest_shared_review">In review</string>
+    <string name="nest_shared_done">Done</string>
+    <string name="nest_shared_assignee">Assigned to: %1$s</string>
+    <string name="nest_shared_member">Family member</string>
+    <string name="nest_shared_submit">Submit for review</string>
+    <string name="nest_shared_accept">Accept</string>
+    <string name="nest_shared_return">Return to active</string>
+    <string name="nest_shared_complete">Mark done</string>
+    <string name="nest_shared_reopen">Reopen</string>
+</resources>

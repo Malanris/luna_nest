@@ -1,0 +1,342 @@
+package protect.card_locker.family
+
+import android.content.Intent
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import protect.card_locker.R
+
+private enum class FamilyDialog { SERVER, CREATE, INVITE, JOIN, DEVICE, SIGNOUT }
+
+@Composable
+internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val state by model.state.collectAsState()
+    val context = LocalContext.current
+    var selfHost by remember { mutableStateOf(false) }
+    var server by remember(state.serverUrl) { mutableStateOf(state.serverUrl.orEmpty()) }
+    var email by remember(state.account?.id) { mutableStateOf((state.pendingEmail ?: state.account?.email).orEmpty()) }
+    var displayName by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var form by remember { mutableStateOf("") }
+    var dialog by remember { mutableStateOf<FamilyDialog?>(null) }
+    var privateCode by remember { mutableStateOf<String?>(null) }
+    var invalidServer by remember { mutableStateOf(false) }
+    val scanner = rememberLauncherForActivityResult(ScanContract()) {
+        val scanned = it.contents
+        if (!scanned.isNullOrBlank() && scanned.length <= 2048) form = scanned
+    }
+    val hasAccount = state.account != null
+    val inLogin = selfHost || state.relogin || state.codeSent
+
+    LaunchedEffect(state.account?.id, state.relogin) {
+        if (state.relogin) selfHost = true
+        if (state.account != null && !state.relogin) otp = ""
+    }
+
+    fun open(target: FamilyDialog) {
+        form = ""
+        dialog = target
+    }
+
+    Column(modifier.fillMaxSize().imePadding().testTag("nest_family_screen")) {
+        Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.nest_family_back))
+            }
+            Text(stringResource(R.string.nest_family_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            if (state.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        }
+        HorizontalDivider()
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!hasAccount && !inLogin) {
+                    FamilyPanel(R.string.nest_family_local, R.string.nest_family_local_help)
+                    FamilyPanel(R.string.nest_family_self_host, R.string.nest_family_self_host_help) {
+                        Button(onClick = { selfHost = true }, modifier = Modifier.testTag("nest_family_connect"), enabled = !state.busy) {
+                            Text(stringResource(R.string.nest_family_connect))
+                        }
+                    }
+                    FamilyPanel(R.string.nest_family_cloud, R.string.nest_family_cloud_help)
+                }
+                if (!hasAccount && inLogin || state.relogin) {
+                    Text(stringResource(if (state.relogin) R.string.nest_family_relogin else R.string.nest_family_login),
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.nest_family_login_help), style = MaterialTheme.typography.bodyMedium)
+                    OutlinedTextField(server, { server = it.take(512); invalidServer = false }, Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text(stringResource(R.string.nest_family_server)) },
+                        placeholder = { Text("https://nest.example.org") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                        enabled = !state.busy && !state.codeSent && !state.relogin, isError = invalidServer)
+                    if (invalidServer) Text(stringResource(R.string.nest_family_error_host), color = MaterialTheme.colorScheme.error)
+                    OutlinedTextField(email, { email = it.take(254) }, Modifier.fillMaxWidth(),
+                        singleLine = true, label = { Text(stringResource(R.string.nest_family_email)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        enabled = !state.busy && !state.codeSent && !state.relogin)
+                    if (!state.relogin && !state.codeSent) OutlinedTextField(displayName, { displayName = it.take(60) },
+                        Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.nest_family_display_name)) },
+                        enabled = !state.busy)
+                    if (state.codeSent) {
+                        OutlinedTextField(otp, { otp = it.filter(Char::isDigit).take(8) }, Modifier.fillMaxWidth(),
+                            singleLine = true, label = { Text(stringResource(R.string.nest_family_email_code)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                            visualTransformation = PasswordVisualTransformation(), enabled = !state.busy)
+                        Button(onClick = { model.verifyCode(otp) }, enabled = !state.busy && otp.length in 6..8) {
+                            Text(stringResource(R.string.nest_family_login_confirm))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { model.editLogin(); otp = "" }, enabled = !state.busy) {
+                                Text(stringResource(R.string.nest_family_edit_login))
+                            }
+                            TextButton(onClick = { model.requestCode(server, state.pendingEmail ?: email, displayName) }, enabled = !state.busy) {
+                                Text(stringResource(R.string.nest_family_send_again))
+                            }
+                        }
+                    } else {
+                        Button(onClick = {
+                            if (normalizeNestServer(server) == null) invalidServer = true
+                            else if (state.relogin) model.requestCode(server, email, displayName)
+                            else dialog = FamilyDialog.SERVER
+                        }, enabled = !state.busy && email.isNotBlank()) {
+                            Text(stringResource(R.string.nest_family_request_code))
+                        }
+                    }
+                    if (!hasAccount) TextButton(onClick = {
+                        model.editLogin(); otp = ""; selfHost = false
+                    }, enabled = !state.busy) { Text(stringResource(R.string.nest_family_keep_local)) }
+                }
+                if (hasAccount) {
+                    val account = checkNotNull(state.account)
+                    FamilyPanel(R.string.nest_family_signed_in, null) {
+                        Text(account.email, style = MaterialTheme.typography.bodyLarge)
+                        state.serverUrl?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        TextButton(onClick = { open(FamilyDialog.SIGNOUT) }, enabled = !state.busy) {
+                            Text(stringResource(R.string.nest_family_signout))
+                        }
+                    }
+                    if (!state.relogin) {
+                        Text(stringResource(R.string.nest_family_groups), style = MaterialTheme.typography.titleMedium)
+                        if (state.families.isEmpty()) Text(stringResource(R.string.nest_family_no_groups))
+                        state.families.forEach { family ->
+                            val active = state.activeFamily?.id == family.id
+                            OutlinedButton(onClick = { model.chooseFamily(family.id) }, enabled = !state.busy && !active,
+                                modifier = Modifier.fillMaxWidth()) {
+                                Text(if (active) stringResource(R.string.nest_family_active_group, family.name) else family.name)
+                            }
+                        }
+                        Button(onClick = { open(FamilyDialog.CREATE) }, enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.nest_family_create))
+                        }
+                        OutlinedButton(onClick = { open(FamilyDialog.JOIN) }, enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.nest_family_join))
+                        }
+                        if (state.activeFamily != null) {
+                            val canInvite = state.activeFamily?.role in setOf("admin", "owner")
+                            if (state.hasFamilyKey) {
+                                if (canInvite) OutlinedButton(onClick = { open(FamilyDialog.INVITE) }, enabled = !state.busy,
+                                    modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.nest_family_invite))
+                                }
+                                OutlinedButton(onClick = { open(FamilyDialog.DEVICE) }, enabled = !state.busy,
+                                    modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.nest_family_transfer))
+                                }
+                            } else {
+                                Text(stringResource(R.string.nest_family_missing_key), color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        TextButton(onClick = model::reload, enabled = !state.busy) {
+                            Text(stringResource(R.string.nest_family_refresh))
+                        }
+                        Text(stringResource(R.string.nest_family_experiment), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                state.problem?.let {
+                    Text(stringResource(it.stringId()), color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("nest_family_error"))
+                }
+            }
+        }
+    }
+
+    val request = dialog
+    if (request != null) {
+        val (title, help) = request.texts()
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) { dialog = null; form = "" } },
+            title = { Text(stringResource(title)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (request == FamilyDialog.SERVER) stringResource(help, normalizeNestServer(server).orEmpty())
+                        else stringResource(help))
+                    if (request in setOf(FamilyDialog.CREATE, FamilyDialog.INVITE, FamilyDialog.JOIN)) {
+                        val label = when (request) {
+                            FamilyDialog.CREATE -> R.string.nest_family_name
+                            FamilyDialog.INVITE -> R.string.nest_family_invitee
+                            else -> R.string.nest_family_private_code
+                        }
+                        val keyboard = when (request) {
+                            FamilyDialog.INVITE -> KeyboardType.Email
+                            FamilyDialog.JOIN -> KeyboardType.Password
+                            else -> KeyboardType.Text
+                        }
+                        OutlinedTextField(form, { form = it.take(if (request == FamilyDialog.JOIN) 2048 else
+                            if (request == FamilyDialog.INVITE) 254 else 60) }, Modifier.fillMaxWidth(),
+                            enabled = !state.busy, singleLine = true, label = { Text(stringResource(label)) },
+                            visualTransformation = if (request == FamilyDialog.JOIN) PasswordVisualTransformation()
+                                else androidx.compose.ui.text.input.VisualTransformation.None,
+                            keyboardOptions = KeyboardOptions(keyboardType = keyboard))
+                        if (request == FamilyDialog.JOIN) OutlinedButton(onClick = {
+                            scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
+                                .setPrompt(context.getString(R.string.nest_family_scan)))
+                        }, enabled = !state.busy) { Text(stringResource(R.string.nest_family_scan)) }
+                    }
+                    state.problem?.let { Text(stringResource(it.stringId()), color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = {
+                val needsForm = request in setOf(FamilyDialog.CREATE, FamilyDialog.INVITE, FamilyDialog.JOIN)
+                TextButton(enabled = !state.busy && (!needsForm || form.isNotBlank()), onClick = {
+                    when (request) {
+                        FamilyDialog.SERVER -> { dialog = null; model.requestCode(server, email, displayName) }
+                        FamilyDialog.CREATE -> model.createFamily(form) { dialog = null; form = "" }
+                        FamilyDialog.JOIN -> model.acceptCode(form) { dialog = null; form = "" }
+                        FamilyDialog.INVITE -> model.createInvite(form) { dialog = null; form = ""; privateCode = it }
+                        FamilyDialog.DEVICE -> model.exportDeviceCode { dialog = null; privateCode = it }
+                        FamilyDialog.SIGNOUT -> { dialog = null; selfHost = false; model.signOut() }
+                    }
+                }) { Text(stringResource(if (request == FamilyDialog.SIGNOUT) R.string.nest_family_signout else R.string.nest_family_continue)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialog = null; form = "" }, enabled = !state.busy) {
+                    Text(stringResource(R.string.nest_family_cancel))
+                }
+            },
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        )
+    }
+
+    privateCode?.let { code ->
+        val bitmap = remember(code) { codeBitmap(code) }
+        AlertDialog(
+            onDismissRequest = { privateCode = null },
+            title = { Text(stringResource(R.string.nest_family_private_code)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.nest_family_share_warning))
+                    if (bitmap != null) Image(bitmap, stringResource(R.string.nest_family_private_qr),
+                        Modifier.fillMaxWidth().aspectRatio(1f))
+                    else SelectionContainer { Text(code) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, code)
+                    context.startActivity(Intent.createChooser(send, context.getString(R.string.nest_family_share_private)))
+                }) { Text(stringResource(R.string.nest_family_share_private)) }
+            },
+            dismissButton = { TextButton(onClick = { privateCode = null }) { Text(stringResource(R.string.nest_family_close)) } },
+            properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
+        )
+    }
+}
+
+@Composable
+private fun FamilyPanel(title: Int, help: Int?, body: @Composable () -> Unit = {}) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodyMedium)
+            body()
+        }
+    }
+}
+
+private fun codeBitmap(code: String): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+    val size = 440
+    val matrix = QRCodeWriter().encode(code, BarcodeFormat.QR_CODE, size, size)
+    val pixels = IntArray(size * size)
+    for (y in 0 until size) for (x in 0 until size) {
+        pixels[y * size + x] = if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+    }
+    Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
+}.getOrNull()
+
+private fun FamilyDialog.texts(): Pair<Int, Int> = when (this) {
+    FamilyDialog.SERVER -> R.string.nest_family_confirm_server to R.string.nest_family_confirm_server_help
+    FamilyDialog.CREATE -> R.string.nest_family_create to R.string.nest_family_create_help
+    FamilyDialog.INVITE -> R.string.nest_family_invite to R.string.nest_family_invite_help
+    FamilyDialog.JOIN -> R.string.nest_family_join to R.string.nest_family_join_help
+    FamilyDialog.DEVICE -> R.string.nest_family_transfer to R.string.nest_family_transfer_help
+    FamilyDialog.SIGNOUT -> R.string.nest_family_signout to R.string.nest_family_signout_help
+}
+
+private fun NestFamilyProblem.stringId(): Int = when (this) {
+    NestFamilyProblem.INVALID_SERVER -> R.string.nest_family_error_host
+    NestFamilyProblem.INVALID_CODE -> R.string.nest_family_error_code
+    NestFamilyProblem.WRONG_SCOPE -> R.string.nest_family_error_scope
+    NestFamilyProblem.NEED_KEY -> R.string.nest_family_missing_key
+    NestFamilyProblem.ALREADY_HAS_KEY -> R.string.nest_family_error_existing_key
+    NestFamilyProblem.RATE_LIMIT -> R.string.nest_family_error_rate
+    NestFamilyProblem.AUTH -> R.string.nest_family_error_auth
+    NestFamilyProblem.PERMISSION -> R.string.nest_family_error_permission
+    NestFamilyProblem.NETWORK -> R.string.nest_family_error_network
+    NestFamilyProblem.SERVER -> R.string.nest_family_error_server
+    NestFamilyProblem.STORAGE -> R.string.nest_family_error_storage
+}

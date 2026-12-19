@@ -125,6 +125,7 @@ internal fun NestTasksScreen(
     val assignees = state.members.filter { it.id != state.actor }
     val actor = state.actor
     val currentName = actor?.let(members::get) ?: selfName
+    val context = LocalContext.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
@@ -175,6 +176,11 @@ internal fun NestTasksScreen(
                     DropdownMenuItem(text = { Text(stringResource(R.string.nest_task_add_profile)) }, onClick = {
                         familyMenu = false
                         addingMember = true
+                    })
+                    HorizontalDivider()
+                    DropdownMenuItem(text = { Text(stringResource(R.string.nest_shared_tasks_title)) }, onClick = {
+                        familyMenu = false
+                        context.startActivity(protect.card_locker.familytasks.NestSharedTasksActivity.intent(context, tasks = true))
                     })
                 }
             }

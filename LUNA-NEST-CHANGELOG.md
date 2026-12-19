@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.2.0-e1 (experimental)
+- Local use and existing local data are unchanged. Add an optional HTTPS self-hosted family account in Settings.
+- First encrypted synchronization domain: family tasks with assignment, submission and approval. The phone retains unsent changes and offers explicit conflict handling.
+- Luna Cloud billing is a placeholder, without payments or an enabled cloud endpoint.
+- Other data remains local. This build is not a production synchronization or recovery guarantee.
+
 ## 0.1.11
 - Tasks starts with a local Me profile. Adding family members does not switch the active profile.
 - Choose an assignee directly in quick entry or in the task editor. Existing profiles, tasks, and reviews survive the update.

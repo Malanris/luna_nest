@@ -2,6 +2,12 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <Preference
+        android:key="nest_family_account"
+        android:title="@string/nest_shared_account"
+        android:summary="@string/nest_shared_account_summary"
+        app:iconSpaceReserved="false" />
+
     <PreferenceCategory
         android:title="@string/settings_category_title_general"
         app:iconSpaceReserved="false">

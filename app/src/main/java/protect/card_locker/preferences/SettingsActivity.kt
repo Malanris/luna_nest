@@ -146,6 +146,10 @@ class SettingsActivity : CatimaAppCompatActivity() {
 
             // Load the preferences from an XML resource
             addPreferencesFromResource(R.xml.preferences)
+            findPreference<Preference>("nest_family_account")?.setOnPreferenceClickListener {
+                startActivity(protect.card_locker.familytasks.NestSharedTasksActivity.intent(requireContext()))
+                true
+            }
 
             setupThemePreference()
             setupOledDarkPreference()

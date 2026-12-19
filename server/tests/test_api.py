@@ -1,0 +1,192 @@
+"""Integration tests with real Postgres and a pinned test-only GoTrue interface fixture."""
+import base64
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+import os
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+import httpx
+import psycopg
+import pytest
+
+from api import Settings, create_app
+
+USERS = {
+    key: {"id": str(uuid4()), "email": f"{key}@example.net", "user_metadata": {"display_name": f"Alias {key}"},
+          "is_anonymous": False, "email_confirmed_at": "2026-01-01T00:00:00Z"}
+    for key in ("owner", "worker", "stranger", "unverified")
+}
+USERS["unverified"]["email_confirmed_at"] = None
+
+def auth(request):
+    if request.url.path == "/user":
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        return httpx.Response(200, json=USERS[token]) if token in USERS else httpx.Response(401)
+    if request.url.path == "/otp":
+        assert request.method == "POST"
+        assert b"@example.net" in request.content
+        return httpx.Response(200, json={"accepted": True})
+    if request.url.path == "/verify":
+        return httpx.Response(200, json={"access_token": "owner", "refresh_token": "refresh"})
+    if request.url.path == "/token":
+        assert request.url.params["grant_type"] == "refresh_token"
+        return httpx.Response(200, json={"access_token": "worker", "refresh_token": "new-refresh"})
+    if request.url.path == "/logout":
+        assert request.url.params["scope"] == "local"
+        return httpx.Response(204)
+    return httpx.Response(404)
+
+@pytest.fixture
+def settings():
+    dsn = os.environ.get("NEST_TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("Set NEST_TEST_DATABASE_URL to run real PostgreSQL integration tests")
+    parsed = psycopg.conninfo.conninfo_to_dict(dsn)
+    if not parsed.get("dbname", "").endswith("_test"):
+        pytest.fail("A disposable database ending in _test is required")
+    with psycopg.connect(dsn) as conn:
+        conn.execute(Path(__file__).parents[1].joinpath("schema.sql").read_text())
+        conn.execute("TRUNCATE nest_change,nest_invite,nest_member,nest_family RESTART IDENTITY")
+    return Settings(dsn, "http://host-unreachable-in-tests.example", "")
+
+@pytest.fixture
+def client(settings):
+    with TestClient(create_app(settings, httpx.MockTransport(auth))) as client:
+        yield client
+
+def headers(who):
+    return {"Authorization": f"Bearer {who}"}
+
+@contextmanager
+def account(client, who):
+    yield lambda method, url, **kwargs: client.request(method, url, headers=headers(who), **kwargs)
+
+def family(client):
+    f = str(uuid4())
+    data = {"id": f, "name": "Synthetic family"}
+    created = client.post("/v1/families", headers=headers("owner"), json=data)
+    assert created.status_code == 200, created.text
+    assert created.json() == {**data, "role": "admin"}
+    return f
+
+def invite(client, f, who="worker"):
+    response = client.post(f"/v1/families/{f}/invites", headers=headers("owner"), json={"email": USERS[who]["email"]})
+    assert response.status_code == 200, response.text
+    return response.json()["token"]
+
+def join(client, f, who="worker"):
+    token = invite(client, f, who)
+    joined = client.post("/v1/join", headers=headers(who), json={"token": token})
+    assert joined.status_code == 200, joined.text
+    assert joined.json()["id"] == f
+    return token
+
+def opaque(fill: str) -> str:
+    return base64.urlsafe_b64encode(fill.encode() * 32).decode().rstrip("=")
+
+def operation(task_id=None, **extra):
+    return {
+        "op_id": str(uuid4()),
+        "task_id": task_id or str(uuid4()),
+        "owner_id": USERS["owner"]["id"], "assignee_id": USERS["worker"]["id"],
+        "status": "open", "deleted": False, "ciphertext": opaque("one"),
+        "base_version": 0, **extra,
+    }
+
+def test_account_and_auth_proxy(client):
+    assert client.get("/healthz").json() == {"ok": True}
+    assert client.get("/v1/families").status_code == 401
+    assert client.get("/v1/families", headers=headers("unknown")).status_code == 401
+    assert client.get("/v1/families", headers=headers("unverified")).status_code == 401
+    assert client.get("/v1/me", headers=headers("owner")).json() == {k: USERS["owner"][k] for k in ("id", "email")}
+    assert client.post("/auth/v1/otp", json={"email": "owner@example.net"}).json() == {"accepted": True}
+    assert client.post("/auth/v1/verify", json={"email": "owner@example.net", "token": "test", "type": "email"}).status_code == 200
+    assert client.post("/auth/v1/token?grant_type=password").status_code == 400
+    assert client.post("/auth/v1/token?grant_type=refresh_token").json()["refresh_token"] == "new-refresh"
+    assert client.post("/auth/v1/logout?scope=local", headers=headers("owner")).status_code == 204
+    assert client.post("/auth/v1/logout?scope=global", headers=headers("owner")).status_code == 400
+    assert client.post("/auth/v1/otp", content=b"a" * 17_000).status_code == 413
+    assert client.get("/v1/billing", headers=headers("owner")).json() == {"mode": "self_hosted", "billing_enabled": False}
+
+def test_public_api_does_not_return_unverified_invite_or_pii(client, settings):
+    f = family(client)
+    with account(client, "worker") as w, account(client, "stranger") as outsider:
+        assert w("GET", f"/v1/families/{f}/members").status_code == 404
+        token = invite(client, f)
+        new_token = invite(client, f)
+        assert w("POST", "/v1/join", json={"token": token}).status_code == 404
+        assert outsider("POST", "/v1/join", json={"token": new_token}).status_code == 404
+        assert w("POST", "/v1/join", json={"token": new_token}).json()["role"] == "editor"
+        assert w("POST", "/v1/join", json={"token": new_token}).status_code == 200
+        assert outsider("POST", "/v1/join", json={"token": new_token}).status_code == 404
+        roster = w("GET", f"/v1/families/{f}/members").json()["members"]
+        assert {m["display_name"] for m in roster} == {"Alias worker", "Alias owner"}
+        assert all("email" not in m for m in roster)
+        assert w("POST", f"/v1/families/{f}/invites", json={"email": "stranger@example.net"}).status_code == 403
+        assert w("GET", "/v1/families").json()["families"][0]["id"] == f
+        assert outsider("GET", "/v1/families").json()["families"] == []
+        expired_token = invite(client, f, "stranger")
+        with psycopg.connect(settings.database_url) as conn:
+            conn.execute("UPDATE nest_invite SET expires_at=now()-INTERVAL '1 hour' WHERE accepted_by IS NULL")
+        assert outsider("POST", "/v1/join", json={"token": expired_token}).status_code == 404
+
+def test_idempotent_task_flow_status_and_paginated_catchup(client):
+    f = family(client)
+    join(client, f)
+    path = f"/v1/families/{f}/changes"
+    create = operation()
+    with account(client, "owner") as owner, account(client, "worker") as w, account(client, "stranger") as other:
+        assert other("GET", path).status_code == 404
+        response = owner("POST", path, json=create)
+        assert response.status_code == 200, response.text
+        initial = response.json()
+        assert initial["version"] == 1
+        assert owner("POST", path, json=create).json() == initial
+        assert owner("POST", path, json={**create, "ciphertext": opaque("different")}).status_code == 409
+        assert w("POST", path, json=create).status_code == 409
+        assert owner("POST", path, json=operation(create["task_id"], base_version=1, status="done")).status_code == 409
+        submit = operation(create["task_id"], base_version=1, status="review")
+        assert owner("POST", path, json=submit).status_code == 409
+        assert w("POST", path, json=submit).json()["version"] == 2
+        approve = operation(create["task_id"], base_version=2, status="done")
+        assert w("POST", path, json=approve).status_code == 403
+        assert owner("POST", path, json=approve).json()["version"] == 3
+        assert owner("POST", path, json=operation(create["task_id"], base_version=2, status="open")).status_code == 409
+        cursor, states = 0, []
+        while True:
+            page = w("GET", f"{path}?after={cursor}&limit=1").json()
+            states.extend(c["status"] for c in page["changes"])
+            assert page["cursor"] >= cursor
+            cursor = page["cursor"]
+            if not page["has_more"]:
+                break
+        assert states == ["open", "review", "done"]
+        assert w("GET", f"{path}?after={cursor}").json() == {"changes": [], "has_more": False, "cursor": cursor}
+        delete = operation(create["task_id"], base_version=3, status="done", deleted=True)
+        assert owner("POST", path, json=delete).json()["deleted"]
+        assert owner("POST", path, json=operation(create["task_id"], base_version=4)).status_code == 409
+
+def test_parallel_stale_writes_are_serialized(client):
+    f = family(client)
+    join(client, f)
+    path = f"/v1/families/{f}/changes"
+    create = operation()
+    response = client.post(path, headers=headers("owner"), json=create)
+    assert response.status_code == 200, response.text
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        def update(i):
+            return client.post(path, headers=headers("owner"),
+                               json=operation(create["task_id"], base_version=1, ciphertext=opaque(f"value{i}")))
+        results = list(pool.map(update, range(2)))
+    assert sorted(r.status_code for r in results) == [200, 409]
+    rows = client.get(path, headers=headers("owner")).json()["changes"]
+    assert [r["version"] for r in rows] == [1, 2]
+
+def test_other_family_not_valid_assignee(client):
+    f = family(client)
+    result = client.post(f"/v1/families/{f}/changes", headers=headers("owner"), json=operation())
+    assert result.status_code == 400
+    forged = operation(owner_id=USERS["stranger"]["id"], assignee_id=None)
+    assert client.post(f"/v1/families/{f}/changes", headers=headers("owner"), json=forged).status_code == 403

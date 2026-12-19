@@ -21,7 +21,7 @@ mkdir -- "$out"
 tmp="$(mktemp -d)"
 trap 'rm -f -- "$tmp/aligned.apk"; rmdir -- "$tmp"' EXIT
 for kind in "${kinds[@]}"; do
-    src="$phone"; suffix=""; ver=0.1.11; code=12
+    src="$phone"; suffix=""; ver=0.2.0-e1; code=13
     if [[ "$kind" == Wear ]]; then src="$wear"; suffix="-Wear"; ver=0.1.1; code=2; fi
     [[ -s "$src" ]]
     dst="$out/Luna-Nest-${ver}${suffix}.apk"
@@ -33,7 +33,10 @@ for kind in "${kinds[@]}"; do
     [[ "$signer" == "$expected" ]]
     "$tools/zipalign" -c -P 16 4 "$dst"
     "$tools/aapt" dump badging "$dst" | grep "^package: name='dev.luna.nest' versionCode='$code' versionName='$ver'" >/dev/null
-    if "$tools/aapt" dump permissions "$dst" | grep -q 'android.permission.INTERNET'; then
+    permissions="$("$tools/aapt" dump permissions "$dst")"
+    if [[ "$kind" == Phone ]]; then
+        grep -q 'android.permission.INTERNET' <<< "$permissions"
+    elif grep -q 'android.permission.INTERNET' <<< "$permissions"; then
         echo "Unexpected INTERNET permission: $kind" >&2; exit 1
     fi
 done

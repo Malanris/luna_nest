@@ -1,8 +1,19 @@
 # Luna Nest
 
-Luna Nest is an independent GPL-3.0-or-later fork of Catima. Cards and shopping
-lists work offline without an account. Plans, tasks and family sync are not
-available yet. The card ZIP export does not include shopping lists.
+Luna Nest is an independent GPL-3.0-or-later fork of Catima. Cards, shopping,
+plans and personal tasks work offline without an account. Card ZIP export does
+not include other modules.
+
+## Experimental family sync (0.2.0-e1)
+
+The first cross-device workflow is **shared family tasks**. The app can
+connect to a self-hosted HTTPS server under **Settings → Account & family**.
+Create a family, invite a verified email, and open **Shared family tasks**.
+The inviter and recipient must keep the private invitation code out of public
+chats and logs. Existing local profiles and records are not uploaded or
+modified. Luna Cloud and payments are disabled placeholders.
+
+See [self-host installation](server/README.md) and [security boundaries](docs/luna-nest/family-security.md).
 
 ## Move cards from Catima
 
