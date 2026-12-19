@@ -132,8 +132,6 @@
     <string name="nest_task_delete">Удалить дело</string>
     <string name="nest_task_delete_confirm">Удалить это дело с устройства?</string>
     <string name="nest_task_error">Не удалось обновить дела. Попробуй ещё раз.</string>
-    <string name="nest_task_family">Семья</string>
-    <string name="nest_task_local_profiles">Профили на этом устройстве</string>
     <string name="nest_task_add_profile">Добавить члена семьи</string>
     <string name="nest_task_profiles_explanation">Профили работают на одном устройстве и переключаются без пароля. Это не семейные аккаунты.</string>
     <string name="nest_task_profile_name">Имя</string>
@@ -144,8 +142,12 @@
     <string name="nest_task_accept">Принять</string>
     <string name="nest_task_return">Вернуть в работу</string>
     <string name="nest_task_close_done">Закрыть выполненные дела</string>
-    <string name="nest_task_assign">Поручить члену семьи</string>
     <string name="nest_task_assigned_to">Исполнитель: %1$s</string>
-    <string name="nest_task_unassigned">Без исполнителя</string>
     <string name="nest_shared_lists_layout">Вид списков покупок и дел</string>
+    <string name="nest_task_me">Я</string>
+    <string name="nest_task_myself">Себе</string>
+    <string name="nest_task_recipient">Кому: %1$s</string>
+    <string name="nest_task_active_profile">Профиль: %1$s</string>
+    <string name="nest_task_primary_profile">%1$s (основной)</string>
+    <string name="nest_task_switch_profile">Переключить локальный профиль</string>
 </resources>

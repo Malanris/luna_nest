@@ -147,8 +147,6 @@
     <string name="nest_task_delete_confirm">Delete this task from this device?</string>
     <string name="nest_task_error">Could not update tasks. Please try again.</string>
     <item type="id" name="nest_tasks_compose_page" />
-    <string name="nest_task_family">Family</string>
-    <string name="nest_task_local_profiles">Profiles on this device</string>
     <string name="nest_task_add_profile">Add family member</string>
     <string name="nest_task_profiles_explanation">Profiles are local and can be switched on this device. They are not password-protected accounts.</string>
     <string name="nest_task_profile_name">Name</string>
@@ -159,8 +157,12 @@
     <string name="nest_task_accept">Accept</string>
     <string name="nest_task_return">Return to active</string>
     <string name="nest_task_close_done">Close completed tasks</string>
-    <string name="nest_task_assign">Assign to a family member</string>
     <string name="nest_task_assigned_to">Assigned to %1$s</string>
-    <string name="nest_task_unassigned">Unassigned</string>
     <string name="nest_shared_lists_layout">Shopping and Tasks layout</string>
+    <string name="nest_task_me">Me</string>
+    <string name="nest_task_myself">Myself</string>
+    <string name="nest_task_recipient">To: %1$s</string>
+    <string name="nest_task_active_profile">Profile: %1$s</string>
+    <string name="nest_task_primary_profile">%1$s (primary)</string>
+    <string name="nest_task_switch_profile">Switch local profile</string>
 </resources>

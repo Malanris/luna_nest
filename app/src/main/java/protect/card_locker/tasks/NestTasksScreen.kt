@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -113,12 +114,17 @@ internal fun NestTasksScreen(
     var familyMenu by remember { mutableStateOf(false) }
     var addingMember by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(state.actor) { mutableStateOf("") }
+    var quickAssignee by rememberSaveable(state.actor) { mutableStateOf<Long?>(null) }
     var saving by remember(state.actor) { mutableStateOf(false) }
     val preferences = rememberShoppingLayoutPreferences()
     val completed = state.visible.filter { it.done }.sortedWith(compareByDescending<NestTask> { it.doneAt }.thenByDescending { it.id })
     val review = state.visible.filter { it.inReview }.sortedByDescending { it.submittedAt }
     val sections = remember(state.tasks, state.actor, today) { activeTaskSections(state.visible, today) }
-    val members = state.members.associate { it.id to it.name }
+    val selfName = stringResource(R.string.nest_task_me)
+    val members = state.members.associate { it.id to it.name.ifEmpty { selfName } }
+    val assignees = state.members.filter { it.id != state.actor }
+    val actor = state.actor
+    val currentName = actor?.let(members::get) ?: selfName
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
@@ -131,9 +137,12 @@ internal fun NestTasksScreen(
         if (title.isEmpty() || saving || state.loading) return
         val entered = draft
         saving = true
-        model.save(null, TaskDetails(title), null) {
+        model.save(null, TaskDetails(title), quickAssignee) {
             saving = false
-            if (it && draft == entered) draft = ""
+            if (it && draft == entered) {
+                draft = ""
+                quickAssignee = null
+            }
         }
     }
 
@@ -142,14 +151,20 @@ internal fun NestTasksScreen(
             Text(stringResource(R.string.nest_tasks), Modifier.weight(1f).padding(start = 4.dp),
                 style = MaterialTheme.typography.titleLarge)
             Box {
-                TextButton(onClick = { familyMenu = true }, modifier = Modifier.testTag("nest_task_family")) {
-                    Text(state.actor?.let(members::get) ?: stringResource(R.string.nest_task_family))
+                TextButton(onClick = { familyMenu = true }, enabled = !state.loading && !saving,
+                    modifier = Modifier.testTag("nest_task_family")) {
+                    Text(stringResource(R.string.nest_task_active_profile, currentName), maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 170.dp))
                 }
                 DropdownMenu(expanded = familyMenu, onDismissRequest = { familyMenu = false }) {
-                    Text(stringResource(R.string.nest_task_local_profiles), Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    Text(stringResource(R.string.nest_task_switch_profile), Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     state.members.forEach { member ->
-                        DropdownMenuItem(text = { Text(member.name) }, onClick = {
+                        val name = members.getValue(member.id)
+                        DropdownMenuItem(text = {
+                            Text(if (member.id == state.members.first().id)
+                                stringResource(R.string.nest_task_primary_profile, name) else name)
+                        }, enabled = member.id != actor, onClick = {
                             familyMenu = false
                             focus.clearFocus()
                             keyboard?.hide()
@@ -186,6 +201,10 @@ internal fun NestTasksScreen(
                 modifier = Modifier.testTag("nest_task_quick_add")) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.nest_task_add))
             }
+        }
+        if (assignees.isNotEmpty()) {
+            TaskAssigneePicker(assignees, members, quickAssignee, { quickAssignee = it }, enabled = !saving,
+                modifier = Modifier.testTag("nest_task_quick_assignee"))
         }
         if (state.error) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -314,8 +333,7 @@ internal fun NestTasksScreen(
 
     val existing = state.visible.firstOrNull { it.id == editingId && it.editableBy(state.actor) }
     if (editing && (editingId == 0L || existing != null)) {
-        val assignees = state.members.filter { it.id != state.actor }
-        TaskEditor(existing, today, assignees, onDismiss = { editing = false },
+        TaskEditor(existing, today, assignees, members, onDismiss = { editing = false },
             onSave = { details, assignee, result ->
                 model.save(existing?.id, details, assignee) { success ->
                     if (success) { drawer = false; editing = false }
@@ -340,12 +358,13 @@ internal fun NestTasksScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(R.string.nest_task_profiles_explanation))
                     OutlinedTextField(name, { name = it.take(60) }, singleLine = true,
+                        modifier = Modifier.testTag("nest_task_member_name"),
                         label = { Text(stringResource(R.string.nest_task_profile_name)) })
                     if (failed) Text(stringResource(R.string.nest_task_profile_error), color = MaterialTheme.colorScheme.error)
                 }
             },
             confirmButton = {
-                TextButton(enabled = name.isNotBlank() && !busy, onClick = {
+                TextButton(enabled = name.isNotBlank() && !busy, modifier = Modifier.testTag("nest_task_member_save"), onClick = {
                     busy = true
                     model.addMember(name) { ok ->
                         busy = false
@@ -458,8 +477,36 @@ private fun TaskRow(
 }
 
 @Composable
+private fun TaskAssigneePicker(
+    assignees: List<FamilyMember>, names: Map<Long, String>, selected: Long?, onSelected: (Long?) -> Unit,
+    enabled: Boolean, modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = modifier) {
+            Text(stringResource(R.string.nest_task_recipient,
+                selected?.let(names::get) ?: stringResource(R.string.nest_task_myself)),
+                modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.nest_task_myself)) }, onClick = {
+                expanded = false
+                onSelected(null)
+            })
+            assignees.forEach { member ->
+                DropdownMenuItem(text = { Text(names.getValue(member.id)) }, onClick = {
+                    expanded = false
+                    onSelected(member.id)
+                })
+            }
+        }
+    }
+}
+
+@Composable
 private fun TaskEditor(
-    task: NestTask?, today: LocalDate, assignees: List<FamilyMember>, onDismiss: () -> Unit,
+    task: NestTask?, today: LocalDate, assignees: List<FamilyMember>, names: Map<Long, String>, onDismiss: () -> Unit,
     onSave: (TaskDetails, Long?, (Boolean) -> Unit) -> Unit, onDelete: ((Boolean) -> Unit) -> Unit
 ) {
     var title by rememberSaveable(task?.id) { mutableStateOf(task?.details?.title.orEmpty()) }
@@ -469,7 +516,6 @@ private fun TaskEditor(
     var picker by rememberSaveable { mutableStateOf(false) }
     var delete by rememberSaveable { mutableStateOf(false) }
     var priorityMenu by remember { mutableStateOf(false) }
-    var memberMenu by remember { mutableStateOf(false) }
     var assignee by rememberSaveable(task?.id) { mutableStateOf(task?.assignee) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -528,25 +574,9 @@ private fun TaskEditor(
                     }
                 }
                 if (assignees.isNotEmpty() || assignee != null) {
-                    Box(Modifier.fillMaxWidth()) {
-                        val person = assignees.firstOrNull { it.id == assignee }?.name
-                        OutlinedButton(onClick = { memberMenu = true }, modifier = Modifier.fillMaxWidth(),
-                            enabled = task?.done != true && task?.inReview != true) {
-                            Text(if (person == null) stringResource(R.string.nest_task_assign)
-                                else stringResource(R.string.nest_task_assigned_to, person), Modifier.weight(1f))
-                            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
-                        }
-                        DropdownMenu(expanded = memberMenu, onDismissRequest = { memberMenu = false }) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.nest_task_unassigned)) }, onClick = {
-                                assignee = null; memberMenu = false
-                            })
-                            assignees.forEach { member ->
-                                DropdownMenuItem(text = { Text(member.name) }, onClick = {
-                                    assignee = member.id; memberMenu = false
-                                })
-                            }
-                        }
-                    }
+                    TaskAssigneePicker(assignees, names, assignee, { assignee = it },
+                        enabled = !busy && task?.done != true && task?.inReview != true,
+                        modifier = Modifier.fillMaxWidth().testTag("nest_task_edit_assignee"))
                 }
                 OutlinedTextField(note, { note = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.nest_plans_note)) }, minLines = 2, maxLines = 4)

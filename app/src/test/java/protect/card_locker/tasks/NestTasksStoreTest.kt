@@ -35,7 +35,7 @@ class NestTasksStoreTest {
             assertEquals(id, store.save(id, edited))
             assertTrue(store.tasks().single().done)
             store.setDone(id, false)
-            assertEquals(NestTask(id, edited), store.tasks().single())
+            assertEquals(NestTask(id, edited, owner = store.currentMember()), store.tasks().single())
         }
     }
 
@@ -50,7 +50,7 @@ class NestTasksStoreTest {
                 store.save(second, TaskDetails("   "))
             }
             store.delete(first)
-            assertEquals(NestTask(second, TaskDetails("Second")), store.tasks().single())
+            assertEquals(NestTask(second, TaskDetails("Second"), owner = store.currentMember()), store.tasks().single())
         }
     }
 }

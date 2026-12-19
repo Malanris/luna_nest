@@ -74,7 +74,7 @@ internal fun activeTaskSections(tasks: List<NestTask>, today: LocalDate): Map<Ta
         .groupBy { taskSection(it.details.due, today) }
 
 internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db") :
-    SQLiteOpenHelper(context.applicationContext, filename, null, 2) {
+    SQLiteOpenHelper(context.applicationContext, filename, null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -83,6 +83,7 @@ internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db")
                 "note TEXT NOT NULL, done_at INTEGER, owner INTEGER, assignee INTEGER, submitted_at INTEGER)"
         )
         createFamily(db)
+        initializePrimary(db)
     }
 
     private fun createFamily(db: SQLiteDatabase) {
@@ -97,23 +98,31 @@ internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db")
             db.execSQL("ALTER TABLE tasks ADD COLUMN submitted_at INTEGER")
             createFamily(db)
         }
+        if (oldVersion < 3) initializePrimary(db)
+    }
+
+    private fun initializePrimary(db: SQLiteDatabase) {
+        // Keep the first profile and its ID on upgrades: old tasks and reviews refer to it.
+        val primary = db.rawQuery("SELECT id FROM task_family ORDER BY id LIMIT 1", null).use {
+            if (it.moveToFirst()) it.getLong(0) else null
+        } ?: db.insertOrThrow("task_family", null, ContentValues().apply { put("name", "") })
+        db.insertWithOnConflict("task_profile", null, ContentValues().apply {
+            put("id", 1)
+            put("member_id", primary)
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+        db.update("tasks", ContentValues().apply { put("owner", primary) }, "owner IS NULL", null)
     }
 
     fun members(): List<FamilyMember> = readableDatabase.rawQuery("SELECT id,name FROM task_family ORDER BY id", null).use { c ->
         buildList { while (c.moveToNext()) add(FamilyMember(c.getLong(0), c.getString(1))) }
     }
 
-    fun currentMember(): Long? = readableDatabase.rawQuery("SELECT member_id FROM task_profile WHERE id=1", null)
-        .use { if (it.moveToFirst()) it.getLong(0) else null }
+    fun currentMember(): Long = readableDatabase.rawQuery("SELECT member_id FROM task_profile WHERE id=1", null)
+        .use { if (it.moveToFirst()) it.getLong(0) else throw SQLException("No active profile") }
 
     fun addMember(name: String): Long = writableDatabase.transaction {
         if (name.isBlank() || name.trim().length > 60) throw SQLException("Invalid profile name")
-        val created = insertOrThrow("task_family", null, ContentValues().apply { put("name", name.trim()) })
-        if (currentMember() == null) {
-            selectMember(created)
-            update("tasks", ContentValues().apply { put("owner", created) }, "owner IS NULL", null)
-        }
-        created
+        insertOrThrow("task_family", null, ContentValues().apply { put("name", name.trim()) })
     }
 
     fun selectMember(id: Long) {
@@ -149,7 +158,7 @@ internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db")
         val actor = currentMember()
         val previous = id?.let { key -> tasks().firstOrNull { it.id == key } ?: throw SQLException("Task not found") }
         if (previous != null && !previous.editableBy(actor)) throw SQLException("Task belongs to another profile")
-        if (assignee != null && (actor == null || assignee == actor || members().none { it.id == assignee })) {
+        if (assignee != null && (assignee == actor || members().none { it.id == assignee })) {
             throw SQLException("Invalid assignee")
         }
         if (previous != null && (previous.inReview || previous.done) && assignee != previous.assignee) {
@@ -160,7 +169,7 @@ internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db")
             put("due_day", details.due?.toEpochDay())
             put("priority", details.priority.value)
             put("note", details.note.trim())
-            put("owner", if (id == null || assignee != null) actor else previous?.owner)
+            put("owner", previous?.owner ?: actor)
             put("assignee", assignee)
         }
         if (id == null) insertOrThrow("tasks", null, values)

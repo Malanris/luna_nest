@@ -22,7 +22,7 @@ class NestTaskFamilyTest {
         val file = "task-family-review.db"
         context.deleteDatabase(file)
         val ids = NestTasksDb(context, file).use { db ->
-            val owner = db.addMember("Alex")
+            val owner = db.currentMember()
             val executor = db.addMember("Sam")
             val other = db.addMember("Robin")
             val id = db.save(null, TaskDetails("Synthetic task"), executor)
@@ -72,13 +72,63 @@ class NestTaskFamilyTest {
             override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = error("Unexpected upgrade")
         }.use { it.writableDatabase }
         NestTasksDb(context, file).use { db ->
-            assertEquals(NestTask(12, TaskDetails("Existing", priority = TaskPriority.HIGH, note = "Note"), 100),
-                db.tasks().single())
-            val first = db.addMember("Alex")
+            val primary = db.currentMember()
+            assertEquals(NestTask(12, TaskDetails("Existing", priority = TaskPriority.HIGH, note = "Note"),
+                doneAt = 100, owner = primary), db.tasks().single())
             val second = db.addMember("Sam")
-            assertEquals(first, requireNotNull(db.tasks().single().owner))
+            assertEquals(primary, db.currentMember())
             assertFalse(db.tasks().single().visibleTo(second))
             assertTrue(db.tasks().single().done)
+        }
+    }
+
+    @Test
+    fun primaryExistsBeforeAddingAnyoneAndCanAssignWithoutSwitching() {
+        val file = "task-primary-default.db"
+        context.deleteDatabase(file)
+        NestTasksDb(context, file).use { db ->
+            val primary = db.members().single().id
+            assertEquals(primary, db.currentMember())
+            val personal = db.save(null, TaskDetails("Personal"))
+            val executor = db.addMember("Sam")
+            assertEquals(primary, db.currentMember())
+            val assigned = db.save(null, TaskDetails("Assigned"), executor)
+            assertEquals(primary, db.currentMember())
+            assertFalse(db.act(assigned, TaskCommand.SUBMIT))
+            assertTrue(db.act(personal, TaskCommand.COMPLETE))
+            val task = db.tasks().single { it.id == assigned }
+            assertEquals(primary, task.owner)
+            assertEquals(executor, task.assignee)
+        }
+    }
+
+    @Test
+    fun v2PrimaryIdentitySelectionAndPendingReviewsSurviveUpdate() {
+        val file = "task-primary-migrate-v2.db"
+        context.deleteDatabase(file)
+        object : SQLiteOpenHelper(context, file, null, 2) {
+            override fun onCreate(db: SQLiteDatabase) {
+                db.execSQL("CREATE TABLE task_family (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)")
+                db.execSQL("CREATE TABLE task_profile (id INTEGER PRIMARY KEY, member_id INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL," +
+                    "due_day INTEGER, priority INTEGER NOT NULL,note TEXT NOT NULL, done_at INTEGER," +
+                    "owner INTEGER, assignee INTEGER, submitted_at INTEGER)")
+                db.execSQL("INSERT INTO task_family VALUES(3,'Alex'),(8,'Sam')")
+                db.execSQL("INSERT INTO task_profile VALUES(1,8)")
+                db.execSQL("INSERT INTO tasks VALUES(12,'Assigned',NULL,1,'',NULL,3,8,90)")
+            }
+            override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = error("Unexpected upgrade")
+        }.use { it.writableDatabase }
+        NestTasksDb(context, file).use { db ->
+            assertEquals(listOf(FamilyMember(3, "Alex"), FamilyMember(8, "Sam")), db.members())
+            assertEquals(8L, db.currentMember())
+            val pending = db.tasks().single()
+            assertEquals(3L, pending.owner)
+            assertEquals(8L, pending.assignee)
+            assertTrue(pending.inReview)
+            assertFalse(db.act(pending.id, TaskCommand.ACCEPT))
+            db.selectMember(3)
+            assertTrue(db.act(pending.id, TaskCommand.ACCEPT))
         }
     }
 }

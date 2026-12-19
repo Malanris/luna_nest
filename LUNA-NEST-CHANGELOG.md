@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## 0.1.11
+- Tasks starts with a local Me profile. Adding family members does not switch the active profile.
+- Choose an assignee directly in quick entry or in the task editor. Existing profiles, tasks, and reviews survive the update.
+
 ## 0.1.10
 - Tasks uses an inline quick-entry field and the same adaptive active/completed layout as Shopping.
 - Optional local family profiles: assign a task to another member, who submits it for review. Only the assigner can accept it or return it to active.
