@@ -1,6 +1,6 @@
 # Content Provider (for Gadgetbridge and other local apps)
 
-Catima implements a [content provider](https://developer.android.com/guide/topics/providers/content-providers) to allow for external apps to interact with the cards database. Right now, this only provides read-only functionality.
+Luna Nest implements a [content provider](https://developer.android.com/guide/topics/providers/content-providers) to allow for external apps to interact with the cards database. Right now, this only provides read-only functionality.
 
 Since runtime permissions are only available since Android 6.0 (API level 23), the content provider is disabled for older android versions in order to prevent unwanted access to the data.
 
@@ -10,15 +10,13 @@ The content provider is currently only used by Gadgetbridge. If your app uses it
 
 ## Package Names
 
-There are 3 release channels, with 2 possible package names:
+| Build | Package name |
+|-------|--------------|
+| Luna Nest release | `dev.luna.nest` |
+| Debug | `dev.luna.nest.debug` |
 
-| Release Channel | Package Name                |
-|-----------------|-----------------------------|
-| Google Play     | me.hackerchick.catima       |
-| F-Droid         | me.hackerchick.catima       |
-| Debug Build     | me.hackerchick.catima.debug |
-
-The package names are required for the authority and permissions, as described below.
+Android clients must declare the matching permission and authority. An existing
+Catima integration does not automatically recognize the Luna Nest provider.
 
 ## Authority
 
@@ -34,7 +32,7 @@ The content provider requires the following permissions:
 
 Since version 1.2, the content provider sends change notifications when the data in any of the URI changes. You can receive these notifications by using a [ContentObserver](https://developer.android.com/reference/android/database/ContentObserver).
 
-Note: a change to the `lastused` column of a card does not send a notification, since that would happen every time a card is opened in Catima.
+Note: a change to the `lastused` column of a card does not send a notification, since that would happen every time a card is opened in Luna Nest.
 
 ## URIs
 

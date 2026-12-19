@@ -8,7 +8,8 @@ accept the SDK licenses. Run:
 
 The Gradle outputs are unsigned. Use `scripts/sign-nest-release.sh` with a
 dedicated encrypted PKCS#12 keystore, never Catima's or Луночка's. Keep a
-protected recovery copy out of Git. The phone and watch receive separate APKs
+protected recovery copy out of Git. The release certificate SHA-256 is
+`29efd51f616c79fada60121095525611c57604e8e1bf8e62bc0d29db8b6b685e`. The phone and watch receive separate APKs
 with the same application ID and certificate. Never install the Wear APK on
 the phone. Do not make a GitHub release before the real-device release gates
 in AGENTS.md pass.
