@@ -23,7 +23,7 @@ class NestHomeActivityTest {
     fun unfinishedSectionStaysExplicitAfterRecreation() {
         val activity = rule.activity
         rule.onNodeWithText(activity.getString(R.string.nest_overview)).assertIsDisplayed()
-        rule.onNodeWithTag("nest_nav_PLANS").performClick()
+        rule.onNodeWithTag("nest_nav_TASKS").performClick()
         val unfinished = activity.getString(R.string.nest_not_ready)
         rule.onNodeWithText(unfinished).assertIsDisplayed()
         rule.activityRule.scenario.recreate()

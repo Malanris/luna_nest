@@ -82,4 +82,30 @@
         <item>@string/nest_shopping_position_bottom</item>
     </string-array>
     <item type="id" name="nest_shopping_compose_page" />
+    <string name="nest_plans_calendar">Calendar</string>
+    <string name="nest_plans_today">Today</string>
+    <string name="nest_plans_previous">Previous month</string>
+    <string name="nest_plans_next">Next month</string>
+    <string name="nest_plans_marked_day">%1$s. Events: %2$d</string>
+    <string name="nest_plans_today_events">Events today</string>
+    <string name="nest_plans_agenda">Schedule</string>
+    <string name="nest_plans_add">Add event</string>
+    <string name="nest_plans_edit">Edit event</string>
+    <string name="nest_plans_title">Title</string>
+    <string name="nest_plans_all_day">All day</string>
+    <string name="nest_plans_start">Starts: %1$s</string>
+    <string name="nest_plans_end">Ends: %1$s</string>
+    <string name="nest_plans_add_end">Set end time</string>
+    <string name="nest_plans_remove_end">Clear</string>
+    <string name="nest_plans_time_range">%1$s–%2$s</string>
+    <string name="nest_plans_time_error">End time must be after the start.</string>
+    <string name="nest_plans_place">Place (optional)</string>
+    <string name="nest_plans_note">Note (optional)</string>
+    <string name="nest_plans_empty">No events on this day.</string>
+    <string name="nest_plans_delete">Delete event</string>
+    <string name="nest_plans_delete_confirm">Delete this event from this device?</string>
+    <string name="nest_plans_error">Could not update events. Please try again.</string>
+    <string name="nest_plans_up_next">Next event</string>
+    <string name="nest_plans_summary">%1$s · %2$s</string>
+    <item type="id" name="nest_plans_compose_page" />
 </resources>

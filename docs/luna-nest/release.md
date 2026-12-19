@@ -27,3 +27,10 @@ between two lists to check isolation. Try both slide directions and stacked
 mode under Settings → Shopping. On a foldable, open Shopping on the cover
 display, type an unfinished entry, unfold, and check both columns, the draft,
 and Swap columns. Verify a hinged device does not lay rows under its hinge.
+
+
+For Plans, add an all-day event and a timed event with an end time. Check
+month markers, daily ordering, Home's Today count and next-event link, and
+changing a date in the editor. Reopen the app and confirm the events persist;
+delete one using the confirmation. Check the calendar on a compact window and
+a wide one. No Android Calendar permission should be requested.

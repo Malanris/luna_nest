@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.1.6
+- Plans now has a local month calendar, event markers and a daily agenda.
+- Add, edit or delete single-day events with an all-day option or start/end times, location and notes.
+- Home shows today's event count and opens the date of the next event.
+- No accounts, reminders or device-calendar synchronization yet. Events do not enter card ZIP exports.
+
 ## 0.1.5
 - Add items from a persistent inline name/quantity bar with Enter, keyboard Done or +.
 - Tap any item to mark it bought; tap it again to reuse it without duplicating it or losing its details.

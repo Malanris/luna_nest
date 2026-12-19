@@ -22,6 +22,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModelProvider
+import protect.card_locker.plans.NestPlansModel
+import protect.card_locker.plans.NestPlansScreen
+import protect.card_locker.plans.rememberPlansNow
 import protect.card_locker.shopping.NestShoppingModel
 import protect.card_locker.shopping.NestShoppingScreen
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +62,8 @@ import protect.card_locker.preferences.SettingsActivity
 import protect.card_locker.wearos.WearSyncPermissionRequester
 import java.io.UnsupportedEncodingException
 import java.util.concurrent.atomic.AtomicInteger
+import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +73,8 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private var nestSection by mutableStateOf(NestSection.CARDS)
     private var nestCardCount by mutableIntStateOf(-1)
     private val nestShoppingModel by lazy { ViewModelProvider(this)[NestShoppingModel::class.java] }
+    private val nestPlansModel by lazy { ViewModelProvider(this)[NestPlansModel::class.java] }
+    private var nestJumpToPlanDay by mutableStateOf<LocalDate?>(null)
     private lateinit var nestPageSwitcher: NestPageSwitcher
     private val nestPages = mutableMapOf<NestSection, View>()
     private lateinit var binding: MainActivityBinding
@@ -398,7 +405,11 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
     private fun nestPage(section: NestSection): View = nestPages.getOrPut(section) {
         ComposeView(this).apply {
-            if (section == NestSection.SHOPPING) id = R.id.nest_shopping_compose_page
+            when (section) {
+                NestSection.SHOPPING -> id = R.id.nest_shopping_compose_page
+                NestSection.PLANS -> id = R.id.nest_plans_compose_page
+                else -> Unit
+            }
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             )
@@ -406,11 +417,26 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             setContent {
                 NestTheme(this@MainActivity) {
                     val shopping by nestShoppingModel.state.collectAsState()
+                    val plans by nestPlansModel.state.collectAsState()
+                    val now = if (section == NestSection.HOME || section == NestSection.PLANS) rememberPlansNow()
+                        else LocalDateTime.now()
+                    val today = now.toLocalDate()
+                    val nextPlan = remember(plans.events, now) { plans.events.firstOrNull { it.details.isUpcoming(now) } }
                     NestDashboard(
                         section,
                         nestCardCount,
                         shoppingCount = shopping.pendingCount.takeUnless { shopping.loading || shopping.error },
+                        planCount = plans.events.count { it.details.day == today }.takeUnless { plans.loading || plans.error },
+                        nextPlan = nextPlan,
+                        onUpcomingClick = {
+                            nestJumpToPlanDay = nextPlan?.details?.day
+                            selectNestSection(NestSection.PLANS)
+                        },
                         onSelect = ::selectNestSection,
+                        plansContent = { modifier ->
+                            NestPlansScreen(plans, nestPlansModel, today, nestJumpToPlanDay,
+                                { nestJumpToPlanDay = null }, modifier)
+                        },
                         shoppingContent = { modifier ->
                             val windowInfo = remember {
                                 WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)

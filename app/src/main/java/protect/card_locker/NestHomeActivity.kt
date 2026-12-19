@@ -1,5 +1,10 @@
 package protect.card_locker
 
+import protect.card_locker.plans.PlanEvent
+import protect.card_locker.plans.planDateLabel
+import protect.card_locker.plans.planTimeLabel
+import java.time.format.FormatStyle
+
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -125,8 +130,12 @@ internal fun NestDashboard(
     section: NestSection,
     cardCount: Int,
     shoppingCount: Int?,
+    planCount: Int?,
+    nextPlan: PlanEvent?,
+    onUpcomingClick: () -> Unit,
     onSelect: (NestSection) -> Unit,
     shoppingContent: @Composable (Modifier) -> Unit,
+    plansContent: @Composable (Modifier) -> Unit,
     onSettings: () -> Unit
 ) {
     val columns = if (LocalConfiguration.current.screenWidthDp >= 650) 4 else 2
@@ -152,6 +161,10 @@ internal fun NestDashboard(
             }
             if (section == NestSection.SHOPPING) {
                 shoppingContent(Modifier.weight(1f))
+                return@Column
+            }
+            if (section == NestSection.PLANS) {
+                plansContent(Modifier.weight(1f))
                 return@Column
             }
             LazyVerticalGrid(
@@ -183,11 +196,32 @@ internal fun NestDashboard(
                                     } else if (tile == NestSection.SHOPPING && shoppingCount != null) {
                                         Text(shoppingCount.toString(), style = MaterialTheme.typography.headlineMedium)
                                         Text(stringResource(R.string.nest_shopping_to_buy))
-                                    } else if (tile == NestSection.CARDS || tile == NestSection.SHOPPING) {
+                                    } else if (tile == NestSection.PLANS && planCount != null) {
+                                        Text(planCount.toString(), style = MaterialTheme.typography.headlineMedium)
+                                        Text(stringResource(R.string.nest_plans_today_events))
+                                    } else if (tile == NestSection.CARDS || tile == NestSection.SHOPPING || tile == NestSection.PLANS) {
                                         Text(stringResource(R.string.nest_local_cards))
                                     } else {
                                         Text(stringResource(R.string.nest_coming))
                                     }
+                                }
+                            }
+                        }
+                    }
+                    if (nextPlan != null) {
+                        item(key = "next-plan", span = { GridItemSpan(maxLineSpan) }) {
+                            Card(
+                                onClick = onUpcomingClick, shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+                            ) {
+                                val details = nextPlan.details
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(stringResource(R.string.nest_plans_up_next), color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.labelLarge)
+                                    Text(details.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                                    Text(stringResource(R.string.nest_plans_summary,
+                                        planDateLabel(details.day, FormatStyle.MEDIUM), planTimeLabel(details)),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
