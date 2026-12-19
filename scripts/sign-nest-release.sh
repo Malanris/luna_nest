@@ -26,7 +26,7 @@ for kind in Phone Wear; do
     "$tools/apksigner" sign --ks "$NEST_KEYSTORE" --ks-type PKCS12 \
         --ks-key-alias luna-nest-release --ks-pass "file:$NEST_PASSFILE" \
         --v4-signing-enabled false --out "$dst" "$tmp/aligned.apk"
-    signer="$("$tools/apksigner" verify --print-certs "$dst" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+    signer="$("$tools/apksigner" verify --print-certs "$dst" | sed -nE 's/^.*Signer[^:]*:?[[:space:]]+certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' | sort -u)"
     [[ "$signer" == "$expected" ]]
     "$tools/zipalign" -c -P 16 4 "$dst"
     "$tools/aapt" dump badging "$dst" | grep "^package: name='dev.luna.nest' versionCode='1' versionName='0.1.0'" >/dev/null
