@@ -22,6 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModelProvider
+import protect.card_locker.plans.OPEN_PLAN_REMINDER
+import protect.card_locker.plans.PLAN_DAY_EXTRA
+import protect.card_locker.plans.PlanReminderScheduler
+import protect.card_locker.plans.firstPlanDate
+import protect.card_locker.plans.lastPlanDate
 import protect.card_locker.plans.NestPlansModel
 import protect.card_locker.plans.NestPlansScreen
 import protect.card_locker.plans.rememberPlansNow
@@ -304,6 +309,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         }
         setSupportActionBar(binding.toolbar)
         setupNestPages(inputSavedInstanceState)
+        handlePlanReminder(intent)
         groupsTabLayout = binding.groups
         contentMainBinding = ContentMainBinding.bind(binding.include.getRoot())
 
@@ -477,8 +483,24 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         if (target == NestSection.CARDS) mWearSyncPermissionRequester.synchronize()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handlePlanReminder(intent)
+    }
+
+    private fun handlePlanReminder(intent: Intent) {
+        if (intent.action != OPEN_PLAN_REMINDER) return
+        val epoch = runCatching { intent.getLongExtra(PLAN_DAY_EXTRA, Long.MIN_VALUE) }.getOrNull() ?: return
+        if (epoch !in firstPlanDate.toEpochDay()..lastPlanDate.toEpochDay()) return
+        intent.removeExtra(PLAN_DAY_EXTRA)
+        intent.action = null
+        nestJumpToPlanDay = LocalDate.ofEpochDay(epoch)
+        selectNestSection(NestSection.PLANS)
+    }
+
     override fun onResume() {
         super.onResume()
+        PlanReminderScheduler.refresh(this)
 
         if (mCurrentActionMode != null) {
             mAdapter.clearSelections()

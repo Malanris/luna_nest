@@ -1,4 +1,4 @@
-# Luna Nest privacy · 0.1.6
+# Luna Nest privacy · 0.1.7
 
 Loyalty cards, photos and labels are stored in the app's private storage on this
 device. This version has no account, server sync, advertising, analytics or crash
@@ -10,7 +10,7 @@ backup and device-transfer rules. Use the explicit export action to back up card
 - Camera access scans barcodes. You can enter barcodes without it.
 - Bluetooth is used to copy cards to the paired Wear OS companion if enabled.
 - NFC can be paused while displaying a card to avoid an accidental payment prompt.
-- Notifications may be used by the Wear OS sync service.
+- Notifications may be used by the Wear OS sync service and for optional local event reminders. Event titles are visible in unlocked notifications; lock-screen previews use a generic title where supported by device settings. Notes and locations are not included. Reminders use Android alarm access if granted and are restored after reboot.
 - Android 6 may ask for storage access for import or export.
 
 Catima-compatible exports and share links are deliberate disclosures. A link can

@@ -31,12 +31,14 @@ internal data class PlanDetails(
     val startMinute: Int? = null,
     val endMinute: Int? = null,
     val place: String = "",
-    val note: String = ""
+    val note: String = "",
+    val reminder: PlanReminder? = null
 ) {
     val valid: Boolean
         get() = title.isNotBlank() && day in firstPlanDate..lastPlanDate &&
             (startMinute == null || startMinute in 0..1439) &&
-            (endMinute == null || (startMinute != null && endMinute in 0..1439 && endMinute > startMinute))
+            (endMinute == null || (startMinute != null && endMinute in 0..1439 && endMinute > startMinute)) &&
+            (reminder == null || reminder.allowed(startMinute == null))
 
     fun isUpcoming(now: LocalDateTime): Boolean {
         val today = now.toLocalDate()
@@ -50,7 +52,7 @@ internal data class PlanDetails(
     }
 }
 
-internal data class PlanEvent(val id: Long, val details: PlanDetails)
+internal data class PlanEvent(val id: Long, val details: PlanDetails, val reminderFired: Boolean = false)
 
 internal fun planMonthDays(month: YearMonth, firstDay: DayOfWeek): List<List<LocalDate>> {
     val first = month.atDay(1)
@@ -60,21 +62,27 @@ internal fun planMonthDays(month: YearMonth, firstDay: DayOfWeek): List<List<Loc
 }
 
 internal class NestPlansDb(context: Context, name: String = "nest-plans.db") :
-    SQLiteOpenHelper(context.applicationContext, name, null, 1) {
+    SQLiteOpenHelper(context.applicationContext, name, null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL," +
                 "day INTEGER NOT NULL, start_min INTEGER, end_min INTEGER, place TEXT NOT NULL, note TEXT NOT NULL," +
+                "reminder_min INTEGER, reminder_fired INTEGER NOT NULL DEFAULT 0," +
                 "CHECK(start_min IS NULL OR start_min BETWEEN 0 AND 1439)," +
                 "CHECK(end_min IS NULL OR (start_min IS NOT NULL AND end_min BETWEEN 0 AND 1439 AND end_min > start_min)))"
         )
         db.execSQL("CREATE INDEX events_by_day ON events(day, start_min)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE events ADD COLUMN reminder_min INTEGER")
+            db.execSQL("ALTER TABLE events ADD COLUMN reminder_fired INTEGER NOT NULL DEFAULT 0")
+        }
+    }
 
     fun events(): List<PlanEvent> = readableDatabase.rawQuery(
-        "SELECT id, title, day, start_min, end_min, place, note FROM events ORDER BY day, start_min, id", null
+        "SELECT id, title, day, start_min, end_min, place, note, reminder_min, reminder_fired FROM events ORDER BY day, start_min, id", null
     ).use { cursor ->
         buildList {
             while (cursor.moveToNext()) {
@@ -84,8 +92,9 @@ internal class NestPlansDb(context: Context, name: String = "nest-plans.db") :
                     startMinute = if (cursor.isNull(3)) null else cursor.getInt(3),
                     endMinute = if (cursor.isNull(4)) null else cursor.getInt(4),
                     place = cursor.getString(5),
-                    note = cursor.getString(6)
-                )))
+                    note = cursor.getString(6),
+                    reminder = if (cursor.isNull(7)) null else PlanReminder.fromMinutes(cursor.getInt(7))
+                ), reminderFired = cursor.getInt(8) != 0))
             }
         }
     }
@@ -99,12 +108,34 @@ internal class NestPlansDb(context: Context, name: String = "nest-plans.db") :
             put("end_min", details.endMinute)
             put("place", details.place.trim())
             put("note", details.note.trim())
+            put("reminder_min", details.reminder?.minutes)
         }
         if (id == null) return writableDatabase.insertOrThrow("events", null, values)
-        if (writableDatabase.update("events", values, "id = ?", arrayOf(id.toString())) != 1) {
-            throw SQLException("Event no longer exists")
+        // Preserve the fired flag when editing metadata only; re-arm only for a changed reminder schedule.
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val changed = db.rawQuery(
+                "SELECT 1 FROM events WHERE id = ? AND (day != CAST(? AS INTEGER)" +
+                    " OR COALESCE(start_min,-1) != CAST(? AS INTEGER)" +
+                    " OR COALESCE(reminder_min,-1) != CAST(? AS INTEGER))",
+                arrayOf(id.toString(), details.day.toEpochDay().toString(), (details.startMinute ?: -1).toString(),
+                    (details.reminder?.minutes ?: -1).toString())
+            ).use { it.moveToFirst() }
+            if (changed) values.put("reminder_fired", 0)
+            if (db.update("events", values, "id = ?", arrayOf(id.toString())) != 1) {
+                throw SQLException("Event no longer exists")
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
         }
         return id
+    }
+
+    fun markReminderFired(id: Long) {
+        writableDatabase.update("events", ContentValues().apply { put("reminder_fired", 1) },
+            "id = ? AND reminder_min IS NOT NULL", arrayOf(id.toString()))
     }
 
     fun delete(id: Long) {
@@ -127,6 +158,7 @@ internal data class NestPlansState(
 
 internal class NestPlansModel(application: Application) : AndroidViewModel(application) {
     private val db = NestPlansDb.get(application)
+    private val context = application.applicationContext
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow(NestPlansState())
     val state = mutableState.asStateFlow()
@@ -135,16 +167,24 @@ internal class NestPlansModel(application: Application) : AndroidViewModel(appli
 
     fun refresh() = mutate({}, {})
     fun save(id: Long?, details: PlanDetails, done: (Boolean) -> Unit) =
-        mutate(done) { save(id, details) }
-    fun delete(id: Long, done: (Boolean) -> Unit) = mutate(done) { delete(id) }
+        mutate(done) {
+            val savedId = save(id, details)
+            PlanReminderScheduler.eventChanged(context, savedId)
+        }
+    fun delete(id: Long, done: (Boolean) -> Unit) = mutate(done) {
+        delete(id)
+        PlanReminderScheduler.eventChanged(context, id)
+    }
 
     private fun mutate(done: (Boolean) -> Unit, operation: NestPlansDb.() -> Unit) {
         viewModelScope.launch {
             mutex.withLock {
                 try {
                     mutableState.value = NestPlansState(events = withContext(Dispatchers.IO) {
-                        db.operation()
-                        db.events()
+                        synchronized(planReminderLock) {
+                            db.operation()
+                            db.events()
+                        }
                     }, loading = false)
                     done(true)
                 } catch (cancelled: CancellationException) {

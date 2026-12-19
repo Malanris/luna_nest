@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.1.7
+- Optional local event reminders at the start, 10 or 30 minutes early, an hour early, or a day early.
+- All-day reminders can be set for 09:00 on the event day or the previous day.
+- Notification taps open the event date. The app restores outstanding alarms after reboot, updates and clock changes.
+- Exact timing uses optional Android alarm access. Reminders still work in approximate mode when notification permission is granted.
+
 ## 0.1.6
 - Plans now has a local month calendar, event markers and a daily agenda.
 - Add, edit or delete single-day events with an all-day option or start/end times, location and notes.

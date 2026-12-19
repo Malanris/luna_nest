@@ -163,6 +163,9 @@ internal fun NestPlansScreen(
                     tint = if (state.loading) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
             }
         }
+        if (state.events.any { !it.reminderFired && it.details.reminder != null && it.details.day >= today }) {
+            PlanReminderAccess()
+        }
         if (state.error) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.nest_plans_error), Modifier.weight(1f),
@@ -329,6 +332,10 @@ private fun LazyListScope.agenda(
                         color = MaterialTheme.colorScheme.primary)
                     Text(details.title, style = MaterialTheme.typography.titleMedium)
                     if (details.place.isNotBlank()) Text(details.place, style = MaterialTheme.typography.bodySmall)
+                    if (details.reminder != null) Text(
+                        stringResource(R.string.nest_reminder_summary, planReminderLabel(details.reminder, details.startMinute == null)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary
+                    )
                     if (details.note.isNotBlank()) Text(details.note, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
@@ -352,12 +359,13 @@ private fun PlanEditor(
     var end by rememberSaveable(event?.id) { mutableStateOf(previous?.endMinute) }
     var place by rememberSaveable(event?.id) { mutableStateOf(previous?.place.orEmpty()) }
     var note by rememberSaveable(event?.id) { mutableStateOf(previous?.note.orEmpty()) }
+    var reminder by rememberSaveable(event?.id) { mutableStateOf(previous?.reminder) }
     var picker by rememberSaveable { mutableStateOf<Picker?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val date = LocalDate.ofEpochDay(chosen)
-    val draft = PlanDetails(title, date, start.takeUnless { allDay }, end.takeUnless { allDay }, place, note)
+    val draft = PlanDetails(title, date, start.takeUnless { allDay }, end.takeUnless { allDay }, place, note, reminder)
 
     if (confirmDelete) {
         AlertDialog(
@@ -392,7 +400,10 @@ private fun PlanEditor(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.nest_plans_all_day), Modifier.weight(1f))
                     val label = stringResource(R.string.nest_plans_all_day)
-                    Switch(checked = allDay, onCheckedChange = { allDay = it },
+                    Switch(checked = allDay, onCheckedChange = {
+                        allDay = it
+                        if (reminder?.allowed(it) == false) reminder = PlanReminder.AT_START
+                    },
                         modifier = Modifier.semantics { contentDescription = label })
                 }
                 if (!allDay) {
@@ -410,6 +421,7 @@ private fun PlanEditor(
                     if (end != null && end!! <= start) Text(stringResource(R.string.nest_plans_time_error),
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
+                PlanReminderPicker(allDay, reminder) { reminder = it }
                 OutlinedTextField(place, { place = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.nest_plans_place)) }, singleLine = true)
                 OutlinedTextField(note, { note = it }, modifier = Modifier.fillMaxWidth(),

@@ -34,3 +34,12 @@ month markers, daily ordering, Home's Today count and next-event link, and
 changing a date in the editor. Reopen the app and confirm the events persist;
 delete one using the confirmation. Check the calendar on a compact window and
 a wide one. No Android Calendar permission should be requested.
+
+
+For reminders, schedule two synthetic events with the same trigger, then
+change the time of one and delete the other. Grant notification permission and,
+on Android 12+, test with and without exact alarm access. Leave the app in the
+background (do not force stop it), verify one notification per event, check
+the redacted lock-screen preview and tap the notification to open its date.
+Also test reboot, a time-zone change, permission denial and a disabled channel.
+On upgrade from 0.1.6, old events must be preserved with no reminder selected.

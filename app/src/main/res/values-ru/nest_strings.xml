@@ -94,4 +94,21 @@
     <string name="nest_plans_error">Не удалось обновить события. Попробуй ещё раз.</string>
     <string name="nest_plans_up_next">Ближайшее событие</string>
     <string name="nest_plans_summary">%1$s · %2$s</string>
+    <string name="nest_reminder_label">Напоминание</string>
+    <string name="nest_reminder_none">Не напоминать</string>
+    <string name="nest_reminder_at_start">В момент начала</string>
+    <string name="nest_reminder_ten_minutes">За 10 минут</string>
+    <string name="nest_reminder_thirty_minutes">За 30 минут</string>
+    <string name="nest_reminder_hour">За 1 час</string>
+    <string name="nest_reminder_day">За 1 день</string>
+    <string name="nest_reminder_today_nine">В день события в 09:00</string>
+    <string name="nest_reminder_yesterday_nine">Накануне в 09:00</string>
+    <string name="nest_reminder_summary">Напоминание: %1$s</string>
+    <string name="nest_reminder_channel">Напоминания о событиях</string>
+    <string name="nest_reminder_channel_description">Локальные уведомления о событиях Luna Nest</string>
+    <string name="nest_reminder_private_title">Напоминание о событии</string>
+    <string name="nest_reminder_permission_needed">Чтобы получать напоминания, разреши уведомления в Android.</string>
+    <string name="nest_reminder_allow_notifications">Разрешить уведомления</string>
+    <string name="nest_reminder_inexact">Без разрешения на точные напоминания Android может доставить их с задержкой.</string>
+    <string name="nest_reminder_allow_exact">Включить точные напоминания</string>
 </resources>

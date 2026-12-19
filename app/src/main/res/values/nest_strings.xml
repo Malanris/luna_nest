@@ -108,4 +108,21 @@
     <string name="nest_plans_up_next">Next event</string>
     <string name="nest_plans_summary">%1$s · %2$s</string>
     <item type="id" name="nest_plans_compose_page" />
+    <string name="nest_reminder_label">Reminder</string>
+    <string name="nest_reminder_none">None</string>
+    <string name="nest_reminder_at_start">At the start</string>
+    <string name="nest_reminder_ten_minutes">10 minutes before</string>
+    <string name="nest_reminder_thirty_minutes">30 minutes before</string>
+    <string name="nest_reminder_hour">1 hour before</string>
+    <string name="nest_reminder_day">1 day before</string>
+    <string name="nest_reminder_today_nine">On the day at 09:00</string>
+    <string name="nest_reminder_yesterday_nine">Day before at 09:00</string>
+    <string name="nest_reminder_summary">Reminder: %1$s</string>
+    <string name="nest_reminder_channel">Event reminders</string>
+    <string name="nest_reminder_channel_description">Local notifications for Luna Nest events</string>
+    <string name="nest_reminder_private_title">Event reminder</string>
+    <string name="nest_reminder_permission_needed">Allow notifications in Android to receive reminders.</string>
+    <string name="nest_reminder_allow_notifications">Allow notifications</string>
+    <string name="nest_reminder_inexact">Android can delay reminders without exact alarm access.</string>
+    <string name="nest_reminder_allow_exact">Enable exact reminders</string>
 </resources>
