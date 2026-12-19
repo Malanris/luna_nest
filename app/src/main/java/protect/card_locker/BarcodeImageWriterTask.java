@@ -253,7 +253,7 @@ public class BarcodeImageWriterTask implements CompatCallable<Bitmap> {
 
             return bitmap;
         } catch (WriterException e) {
-            Log.e(TAG, "Failed to generate barcode of type " + format + ": " + cardId, e);
+            Log.e(TAG, "Failed to generate barcode of type " + format + " (" + e.getClass().getSimpleName() + ")");
         } catch (OutOfMemoryError e) {
             Log.w(TAG, "Insufficient memory to render barcode, "
                     + imageWidth + "x" + imageHeight + ", " + format.name()
@@ -290,7 +290,7 @@ public class BarcodeImageWriterTask implements CompatCallable<Bitmap> {
     public void onPostExecute(Object castResult) {
         Bitmap result = (Bitmap) castResult;
 
-        Log.i(TAG, "Finished generating barcode image of type " + format + ": " + cardId);
+        Log.i(TAG, "Finished generating barcode image of type " + format);
         ImageView imageView = imageViewReference.get();
         if (imageView == null) {
             // The ImageView no longer exists, nothing to do

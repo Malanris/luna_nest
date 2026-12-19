@@ -129,9 +129,11 @@ public class CatimaImporter implements Importer {
             if (existing == null) {
                 DBHelper.insertLoyaltyCard(database, context, card.id, card.store, card.note, card.validFrom, card.expiry, card.balance, card.balanceType,
                         card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus);
+                DBHelper.setNestCodes(database, card.id, card.nestQr, card.nestQrFirst);
             } else if (!isDuplicate(context, existing, card, existingImages, imageChecksums)) {
                 long newId = DBHelper.insertLoyaltyCard(database, context, card.store, card.note, card.validFrom, card.expiry, card.balance, card.balanceType,
                         card.cardId, card.barcodeId, card.barcodeType, card.barcodeEncoding, card.headerColor, card.starStatus, card.lastUsed, card.archiveStatus);
+                DBHelper.setNestCodes(database, (int) newId, card.nestQr, card.nestQrFirst);
                 idMap.put(card.id, (int) newId);
             }
         }
@@ -500,7 +502,7 @@ public class CatimaImporter implements Importer {
             // We catch this exception so we can still import old backups
         }
 
-        return new LoyaltyCard(
+        LoyaltyCard card = new LoyaltyCard(
                 id,
                 store,
                 note,
@@ -525,6 +527,11 @@ public class CatimaImporter implements Importer {
                 null,
                 null
         );
+        String qr = CSVHelpers.extractString(DBHelper.LoyaltyCardDbIds.NEST_QR, record, "");
+        card.nestQr = qr == null || qr.isEmpty() ? null : qr;
+        card.nestQrFirst = card.nestQr != null &&
+                "1".equals(CSVHelpers.extractString(DBHelper.LoyaltyCardDbIds.NEST_QR_FIRST, record, ""));
+        return card;
     }
 
     /**

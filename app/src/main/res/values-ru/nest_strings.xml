@@ -12,4 +12,11 @@
     <string name="nest_upstream_credit">Luna Nest — независимая модификация Catima от Sylvia van Os и контрибьюторов, основанная на Loyalty Card Keychain от Branden Archer. Лицензия GPL-3.0-or-later.</string>
     <string name="nest_disable_tab_animation">Убрать анимацию вкладок</string>
     <string name="nest_disable_tab_animation_summary">Переключать вкладки мгновенно</string>
+    <string name="nest_code_qr">QR</string>
+    <string name="nest_code_barcode">Штрихкод</string>
+    <string name="nest_qr_value">Содержимое QR</string>
+    <string name="nest_scan_qr">Сканировать QR</string>
+    <string name="nest_show_qr_first">Открывать эту карту с QR</string>
+    <string name="nest_scan_expected_qr">Для этого поля нужен QR-код</string>
+    <string name="nest_edit_card">Редактировать карту</string>
 </resources>

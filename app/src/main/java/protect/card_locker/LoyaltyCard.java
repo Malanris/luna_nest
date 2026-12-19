@@ -33,6 +33,23 @@ public class LoyaltyCard {
     @Nullable
     public CatimaBarcode barcodeType;
     public Charset barcodeEncoding;
+    public @Nullable String nestQr;
+    public boolean nestQrFirst;
+
+    public boolean hasLegacyQr() {
+        return barcodeType != null && barcodeType.format() == com.google.zxing.BarcodeFormat.QR_CODE;
+    }
+
+    public @Nullable String qrValue() {
+        if (nestQr != null && !nestQr.isEmpty()) return nestQr;
+        if (!hasLegacyQr()) return null;
+        return barcodeId != null && !barcodeId.isEmpty() ? barcodeId : cardId;
+    }
+
+    public boolean hasSeparateBarcode() {
+        return barcodeType != null && barcodeType.isSupported() && !hasLegacyQr();
+    }
+
     @Nullable
     public Integer headerColor;
     public int starStatus;
@@ -394,6 +411,10 @@ public class LoyaltyCard {
         } else if (requireFull) {
             throw new IllegalArgumentException("Missing key " + BUNDLE_LOYALTY_CARD_BARCODE_ENCODING);
         }
+        if (bundle.containsKey("dev.luna.nest.qr")) {
+            nestQr = bundle.getString("dev.luna.nest.qr");
+            nestQrFirst = bundle.getBoolean("dev.luna.nest.qr_first");
+        }
         if (bundle.containsKey(BUNDLE_LOYALTY_CARD_HEADER_COLOR)) {
             int tmpHeaderColor = bundle.getInt(BUNDLE_LOYALTY_CARD_HEADER_COLOR);
             setHeaderColor(tmpHeaderColor != -1 ? tmpHeaderColor : null);
@@ -479,6 +500,10 @@ public class LoyaltyCard {
         }
         if (!exportIsLimited || exportLimit.contains(BUNDLE_LOYALTY_CARD_BARCODE_ENCODING)) {
             bundle.putString(BUNDLE_LOYALTY_CARD_BARCODE_ENCODING, barcodeEncoding.name());
+            if (nestQr != null) {
+                bundle.putString("dev.luna.nest.qr", nestQr);
+                bundle.putBoolean("dev.luna.nest.qr_first", nestQrFirst);
+            }
         }
         if (!exportIsLimited || exportLimit.contains(BUNDLE_LOYALTY_CARD_HEADER_COLOR)) {
             bundle.putInt(BUNDLE_LOYALTY_CARD_HEADER_COLOR, headerColor != null ? headerColor : -1);
@@ -573,7 +598,7 @@ public class LoyaltyCard {
         // archiveStatus
         int archiveStatus = cursor.getInt(cursor.getColumnIndexOrThrow(DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS));
 
-        return new LoyaltyCard(
+        LoyaltyCard card = new LoyaltyCard(
                 id,
                 store,
                 note,
@@ -598,6 +623,11 @@ public class LoyaltyCard {
                 null,
                 Utils.getCardImageFileName(id, ImageLocationType.back)
         );
+        int qrIndex = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.NEST_QR);
+        if (qrIndex >= 0) card.nestQr = cursor.getString(qrIndex);
+        int qrFirstIndex = cursor.getColumnIndex(DBHelper.LoyaltyCardDbIds.NEST_QR_FIRST);
+        if (qrFirstIndex >= 0) card.nestQrFirst = cursor.getInt(qrFirstIndex) != 0;
+        return card;
     }
 
     public static boolean isDuplicate(Context context, final LoyaltyCard a, final LoyaltyCard b) {
@@ -614,6 +644,8 @@ public class LoyaltyCard {
                 Utils.equals(a.barcodeId, b.barcodeId) && // nullable String
                 Utils.equals(a.barcodeType == null ? null : a.barcodeType.format(),
                         b.barcodeType == null ? null : b.barcodeType.format()) && // nullable CatimaBarcode with no overridden .equals(), so we need to check .format()
+                Objects.equals(a.nestQr, b.nestQr) &&
+                a.nestQrFirst == b.nestQrFirst &&
                 a.barcodeEncoding.name().equals(b.barcodeEncoding.name()) && // non-nullable String
                 Utils.equals(a.headerColor, b.headerColor) && // nullable Integer
                 a.starStatus == b.starStatus && // non-nullable int

@@ -1,5 +1,10 @@
 # Luna Nest changelog
 
+## 0.1.2
+- Store a barcode and a QR code independently on one card.
+- Barcode-first by default, with a per-card QR-first option and a checkout toggle.
+- Cleaner checkout view and backup round-trip for both codes.
+
 ## 0.1.1
 - Consistent directional animation across all five tabs, including Cards.
 - Optional instant tab switching and a shared navigation bar and header styling.

@@ -43,6 +43,9 @@ final class LoyaltyCardMainImageRenderer {
             boolean isFullscreen,
             boolean waitForResize
     ) {
+        boolean qr = imageType == LoyaltyCardImageType.BARCODE && format != null &&
+                format.format() == com.google.zxing.BarcodeFormat.QR_CODE;
+        mainImageDescription.setVisibility(qr ? View.GONE : View.VISIBLE);
         if (imageType == LoyaltyCardImageType.NONE) {
             // With no renderable media left, show the raw card ID instead of an empty card area.
             barcodeRenderTarget.setVisibility(View.GONE);
@@ -58,9 +61,10 @@ final class LoyaltyCardMainImageRenderer {
         }
 
         if (imageType == LoyaltyCardImageType.BARCODE) {
-            barcodeRenderTarget.setBackgroundColor(Color.WHITE);
-            mainCardView.setCardBackgroundColor(Color.WHITE);
-            mainImageDescription.setTextColor(context.getResources().getColor(R.color.md_theme_light_onSurfaceVariant));
+            barcodeRenderTarget.setBackgroundColor(isFullscreen ? Color.WHITE : Color.TRANSPARENT);
+            mainCardView.setCardBackgroundColor(Color.TRANSPARENT);
+            mainImageDescription.setTextColor(MaterialColors.getColor(
+                    mainImageDescription, com.google.android.material.R.attr.colorOnSurfaceVariant));
 
             if (waitForResize) {
                 redrawBarcodeAfterResize(

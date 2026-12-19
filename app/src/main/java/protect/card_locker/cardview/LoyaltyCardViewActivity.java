@@ -78,6 +78,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     String barcodeIdString;
     CatimaBarcode format;
     Charset barcodeEncoding;
+    private boolean nestShowingQr;
+    private Boolean nestRestoredQr;
+    private boolean nestUpdatingButtons;
 
     Bitmap frontImageBitmap;
     Bitmap backImageBitmap;
@@ -235,6 +238,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
         if (savedInstanceState != null) {
             restoredImageIndex = savedInstanceState.getInt(STATE_IMAGEINDEX, 0);
+            if (savedInstanceState.containsKey("nest_showing_qr")) {
+                nestRestoredQr = savedInstanceState.getBoolean("nest_showing_qr");
+            }
             isFullscreen = savedInstanceState.getBoolean(STATE_FULLSCREEN);
         }
 
@@ -250,6 +256,13 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         rotationEnabled = true;
 
         binding.fullscreenButtonMinimize.setOnClickListener(v -> setFullscreen(false));
+        binding.nestCodeToggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked || nestUpdatingButtons || loyaltyCard == null) return;
+            selectNestCode(checkedId == R.id.nest_show_qr);
+            restoredImageIndex = 0;
+            cardNavigator = new LoyaltyCardImageNavigator(new ArrayList<>(), 0);
+            refreshDisplayedCardMedia();
+        });
 
         binding.fabEdit.setOnClickListener(v -> {
             Intent intent = new Intent(getApplicationContext(), LoyaltyCardEditActivity.class);
@@ -431,6 +444,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     @Override
     public void onSaveInstanceState(Bundle savedInstanceState) {
         savedInstanceState.putInt(STATE_IMAGEINDEX, cardNavigator.getCurrentIndex());
+        savedInstanceState.putBoolean("nest_showing_qr", nestShowingQr);
         savedInstanceState.putBoolean(STATE_FULLSCREEN, isFullscreen);
         super.onSaveInstanceState(savedInstanceState);
     }
@@ -574,11 +588,31 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     private void populateStateFromCurrentCard() {
         setTitle(loyaltyCard.store);
         loyaltyCardGroups = DBHelper.getLoyaltyCardGroups(database, loyaltyCardId);
-        format = loyaltyCard.barcodeType;
-        cardIdString = loyaltyCard.cardId;
-        barcodeIdString = loyaltyCard.barcodeId;
-        barcodeEncoding = loyaltyCard.barcodeEncoding;
+        boolean prefersQr = nestRestoredQr != null ? nestRestoredQr : loyaltyCard.nestQrFirst;
+        nestRestoredQr = null;
+        selectNestCode(prefersQr);
         binding.mainImageDescription.setText(loyaltyCard.cardId);
+    }
+
+    private void selectNestCode(boolean prefersQr) {
+        String qr = loyaltyCard.qrValue();
+        boolean both = loyaltyCard.hasSeparateBarcode() && qr != null;
+        nestShowingQr = qr != null && (prefersQr || !loyaltyCard.hasSeparateBarcode());
+        cardIdString = loyaltyCard.cardId;
+        if (nestShowingQr) {
+            format = CatimaBarcode.fromBarcode(com.google.zxing.BarcodeFormat.QR_CODE);
+            barcodeIdString = qr;
+            barcodeEncoding = loyaltyCard.nestQr == null && loyaltyCard.hasLegacyQr()
+                    ? loyaltyCard.barcodeEncoding : java.nio.charset.StandardCharsets.UTF_8;
+        } else {
+            format = loyaltyCard.barcodeType;
+            barcodeIdString = loyaltyCard.barcodeId;
+            barcodeEncoding = loyaltyCard.barcodeEncoding;
+        }
+        nestUpdatingButtons = true;
+        binding.nestCodeToggle.setVisibility(both ? View.VISIBLE : View.GONE);
+        binding.nestCodeToggle.check(nestShowingQr ? R.id.nest_show_qr : R.id.nest_show_barcode);
+        nestUpdatingButtons = false;
     }
 
     private void bindCardIdDescriptionInteractions() {
@@ -614,8 +648,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     }
 
     private void applyCardStyling(Window window) {
-        int backgroundHeaderColor = Utils.getHeaderColor(this, loyaltyCard);
-        int darkenedColor = ColorUtils.blendARGB(backgroundHeaderColor, Color.BLACK, 0.1f);
+        boolean dark = Utils.isDarkModeEnabled(this);
+        int darkenedColor = getColor(dark ? R.color.md_theme_dark_surface : R.color.md_theme_light_surface);
         binding.barcodeScaler.setProgressTintList(ColorStateList.valueOf(darkenedColor));
         binding.barcodeScaler.setThumbTintList(ColorStateList.valueOf(darkenedColor));
         binding.barcodeWidthscaler.setProgressTintList(ColorStateList.valueOf(darkenedColor));
@@ -636,7 +670,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         Utils.setIconOrTextWithBackground(this, loyaltyCard, icon, binding.iconImage, binding.iconText, 1);
 
         // If the background is very bright, we should use dark icons
-        backgroundNeedsDarkIcons = ForegroundColorHelper.Companion.needsDarkForeground(backgroundHeaderColor);
+        backgroundNeedsDarkIcons = !dark;
 
         fixBottomAppBarImageButtonColor(binding.bottomAppBarInfoButton);
         fixBottomAppBarImageButtonColor(binding.bottomAppBarPreviousButton);
@@ -778,6 +812,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
         if (id == android.R.id.home) {
             finish();
+        } else if (id == R.id.nest_edit_card_action) {
+            binding.fabEdit.performClick();
+            return true;
         } else if (id == R.id.action_share) {
             try {
                 importURIHelper.startShareIntent(Arrays.asList(loyaltyCard));
@@ -856,7 +893,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         // Treat square-ish devices such as the Unihertz Titan like landscape to avoid a cramped header layout.
         boolean isSmallHeight = getResources().getDisplayMetrics().heightPixels < (getResources().getDisplayMetrics().widthPixels * 1.5);
 
-        if (orientation == Configuration.ORIENTATION_LANDSCAPE || isSmallHeight) {
+        if (orientation == Configuration.ORIENTATION_LANDSCAPE || isSmallHeight
+                || loyaltyCard.getImageThumbnail(this) == null) {
             Log.d(TAG, "Detected landscape mode or square-ish screen");
             binding.iconContainer.setVisibility(View.GONE);
         } else {
@@ -1000,7 +1038,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
             }
 
             binding.bottomAppBar.setVisibility(View.VISIBLE);
-            binding.fabEdit.setVisibility(View.VISIBLE);
+            binding.fabEdit.setVisibility(View.GONE);
             unsetFullscreenMode();
         }
         Log.d("setFullScreen", "Is full screen enabled? " + enabled + " Zoom Level = " + binding.barcodeScaler.getProgress());

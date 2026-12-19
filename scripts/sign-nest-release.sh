@@ -13,15 +13,18 @@ expected="${NEST_CERT_SHA256,,}"
 [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
 phone=app/build/outputs/apk/foss/release/app-foss-release-unsigned.apk
 wear=wear/build/outputs/apk/release/wear-release-unsigned.apk
-for src in "$phone" "$wear"; do [[ -s "$src" ]]; done
+kinds=(Phone)
+if [[ "${NEST_INCLUDE_WEAR:-0}" == 1 ]]; then kinds+=(Wear); fi
+[[ -s "$phone" ]]
 out="$(realpath -m -- "$1")"
 mkdir -- "$out"
 tmp="$(mktemp -d)"
 trap 'rm -f -- "$tmp/aligned.apk"; rmdir -- "$tmp"' EXIT
-for kind in Phone Wear; do
-    src="$phone"; suffix=""
-    if [[ "$kind" == Wear ]]; then src="$wear"; suffix="-Wear"; fi
-    dst="$out/Luna-Nest-0.1.1${suffix}.apk"
+for kind in "${kinds[@]}"; do
+    src="$phone"; suffix=""; ver=0.1.2; code=3
+    if [[ "$kind" == Wear ]]; then src="$wear"; suffix="-Wear"; ver=0.1.1; code=2; fi
+    [[ -s "$src" ]]
+    dst="$out/Luna-Nest-${ver}${suffix}.apk"
     "$tools/zipalign" -P 16 -f 4 "$src" "$tmp/aligned.apk"
     "$tools/apksigner" sign --ks "$NEST_KEYSTORE" --ks-type PKCS12 \
         --ks-key-alias luna-nest-release --ks-pass "file:$NEST_PASSFILE" \
@@ -29,9 +32,9 @@ for kind in Phone Wear; do
     signer="$("$tools/apksigner" verify --print-certs "$dst" | sed -nE 's/^.*Signer[^:]*:?[[:space:]]+certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' | sort -u)"
     [[ "$signer" == "$expected" ]]
     "$tools/zipalign" -c -P 16 4 "$dst"
-    "$tools/aapt" dump badging "$dst" | grep "^package: name='dev.luna.nest' versionCode='2' versionName='0.1.1'" >/dev/null
+    "$tools/aapt" dump badging "$dst" | grep "^package: name='dev.luna.nest' versionCode='$code' versionName='$ver'" >/dev/null
     if "$tools/aapt" dump permissions "$dst" | grep -q 'android.permission.INTERNET'; then
         echo "Unexpected INTERNET permission: $kind" >&2; exit 1
     fi
 done
-(cd "$out" && sha256sum Luna-Nest-0.1.1.apk Luna-Nest-0.1.1-Wear.apk > SHA256SUMS)
+(cd "$out" && sha256sum Luna-Nest-*.apk > SHA256SUMS)

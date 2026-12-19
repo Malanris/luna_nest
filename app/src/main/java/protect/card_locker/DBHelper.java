@@ -30,7 +30,7 @@ import protect.card_locker.contentprovider.CardsContentProvider;
 public class DBHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "Catima.db";
     public static final int ORIGINAL_DATABASE_VERSION = 1;
-    public static final int DATABASE_VERSION = 20;
+    public static final int DATABASE_VERSION = 21;
 
     // NB: changing these values requires a migration
     public static final int DEFAULT_ZOOM_LEVEL = 100;
@@ -57,6 +57,8 @@ public class DBHelper extends SQLiteOpenHelper {
         public static final String BARCODE_ID = "barcodeid";
         public static final String BARCODE_TYPE = "barcodetype";
         public static final String BARCODE_ENCODING = "barcodeencoding";
+        public static final String NEST_QR = "nest_qr";
+        public static final String NEST_QR_FIRST = "nest_qr_first";
         public static final String STAR_STATUS = "starstatus";
         public static final String LAST_USED = "lastused";
         public static final String ZOOM_LEVEL = "zoomlevel";
@@ -122,6 +124,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 LoyaltyCardDbIds.BARCODE_ID + " TEXT," +
                 LoyaltyCardDbIds.BARCODE_TYPE + " TEXT," +
                 LoyaltyCardDbIds.BARCODE_ENCODING + " TEXT not null," +
+                LoyaltyCardDbIds.NEST_QR + " TEXT," +
+                LoyaltyCardDbIds.NEST_QR_FIRST + " INTEGER NOT NULL DEFAULT 0," +
                 LoyaltyCardDbIds.STAR_STATUS + " INTEGER DEFAULT '0'," +
                 LoyaltyCardDbIds.LAST_USED + " INTEGER DEFAULT '0', " +
                 LoyaltyCardDbIds.ZOOM_LEVEL + " INTEGER DEFAULT '" + DEFAULT_ZOOM_LEVEL + "', " +
@@ -499,6 +503,17 @@ public class DBHelper extends SQLiteOpenHelper {
             db.endTransaction();
         }
 
+        if (oldVersion < 21 && newVersion >= 21) {
+            db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE + " ADD COLUMN " + LoyaltyCardDbIds.NEST_QR + " TEXT");
+            db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE + " ADD COLUMN " + LoyaltyCardDbIds.NEST_QR_FIRST + " INTEGER NOT NULL DEFAULT 0");
+        }
+    }
+
+    public static void setNestCodes(SQLiteDatabase db, int id, String qr, boolean qrFirst) {
+        ContentValues values = new ContentValues();
+        values.put(LoyaltyCardDbIds.NEST_QR, qr);
+        values.put(LoyaltyCardDbIds.NEST_QR_FIRST, qr != null && qrFirst ? 1 : 0);
+        db.update(LoyaltyCardDbIds.TABLE, values, LoyaltyCardDbIds.ID + " = ?", new String[]{String.valueOf(id)});
     }
 
     public static Set<String> imageFiles(Context context, final SQLiteDatabase database) {

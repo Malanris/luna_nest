@@ -21,6 +21,8 @@
         app:showAsAction="always">
 
         <menu>
+            <item android:id="@+id/nest_edit_card_action"
+                android:title="@string/nest_edit_card" />
             <item
                 android:id="@+id/action_archive"
                 android:title="@string/archive"

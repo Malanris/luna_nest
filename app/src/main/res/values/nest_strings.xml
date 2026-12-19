@@ -14,4 +14,11 @@
     <string name="nest_key_disable_tab_animation" translatable="false">nest_disable_tab_animation</string>
     <string name="nest_disable_tab_animation">Turn off tab animations</string>
     <string name="nest_disable_tab_animation_summary">Switch between tabs instantly</string>
+    <string name="nest_code_qr">QR</string>
+    <string name="nest_code_barcode">Barcode</string>
+    <string name="nest_qr_value">QR content</string>
+    <string name="nest_scan_qr">Scan QR</string>
+    <string name="nest_show_qr_first">Open this card with QR</string>
+    <string name="nest_scan_expected_qr">Scan a QR code to fill this field</string>
+    <string name="nest_edit_card">Edit card</string>
 </resources>

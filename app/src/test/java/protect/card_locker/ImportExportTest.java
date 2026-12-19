@@ -1,6 +1,7 @@
 package protect.card_locker;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -828,6 +829,29 @@ public class ImportExportTest {
         assertEquals(0, card.starStatus);
 
         TestHelpers.getEmptyDb(activity);
+    }
+
+    @Test
+    public void nestTwoCodesSurviveZipRoundTrip() {
+        int id = (int) DBHelper.insertLoyaltyCard(mDatabase, activity, "Demo store", "", null, null,
+                BigDecimal.ZERO, null, "1000001", "2000002", CatimaBarcode.fromBarcode(BarcodeFormat.CODE_128),
+                StandardCharsets.UTF_8, null, 0, null, 0);
+        LoyaltyCard initial = DBHelper.getLoyaltyCard(activity, mDatabase, id);
+        assertFalse(initial.nestQrFirst);
+        assertNull(initial.qrValue());
+
+        String qr = "Синтетический QR, \"тест\"";
+        DBHelper.setNestCodes(mDatabase, id, qr, true);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        MultiFormatExporter.exportData(activity, mDatabase, output, DataFormat.Catima, null);
+        TestHelpers.getEmptyDb(activity);
+        MultiFormatImporter.importData(activity, mDatabase,
+                new ByteArrayInputStream(output.toByteArray()), DataFormat.Catima, null);
+        LoyaltyCard restored = DBHelper.getLoyaltyCard(activity, mDatabase, id);
+        assertEquals("2000002", restored.barcodeId);
+        assertEquals(BarcodeFormat.CODE_128, restored.barcodeType.format());
+        assertEquals(qr, restored.qrValue());
+        assertTrue(restored.nestQrFirst);
     }
 
     @Test

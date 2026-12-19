@@ -159,6 +159,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     ActivityResultLauncher<Uri> mPhotoTakerLauncher;
     ActivityResultLauncher<Intent> mPhotoPickerLauncher;
     ActivityResultLauncher<Intent> mCardIdAndBarCodeEditorLauncher;
+    ActivityResultLauncher<Intent> mNestQrScanner;
 
     ActivityResultLauncher<Intent> mCropperLauncher;
     UCrop.Options mCropperOptions;
@@ -325,6 +326,12 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         if (!viewModel.getInitialized()) {
             if (!extractIntentFields(getIntent())) {
                 return;
+            }
+            LoyaltyCard card = viewModel.getLoyaltyCard();
+            if (card.hasLegacyQr()) {
+                card.nestQr = card.qrValue();
+                card.setBarcodeType(null);
+                card.setBarcodeId(null);
             }
             viewModel.setInitialized(true);
         }
@@ -584,10 +591,31 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             @Override
             public void afterTextChanged(Editable s) {
                 ArrayList<String> barcodeList = new ArrayList<>(CatimaBarcode.barcodePrettyNames);
+                barcodeList.remove(CatimaBarcode.fromBarcode(com.google.zxing.BarcodeFormat.QR_CODE).prettyName());
                 barcodeList.add(0, getString(R.string.noBarcode));
                 ArrayAdapter<String> barcodeAdapter = new ArrayAdapter<>(LoyaltyCardEditActivity.this, android.R.layout.select_dialog_item, barcodeList);
                 barcodeTypeField.setAdapter(barcodeAdapter);
             }
+        });
+
+        binding.nestQrValue.addTextChangedListener(new SimpleTextWatcher() {
+            @Override
+            public void onTextChanged(CharSequence value, int start, int before, int count) {
+                LoyaltyCard card = viewModel.getLoyaltyCard();
+                String raw = value.toString();
+                if (java.util.Objects.equals(card.nestQr, raw.isEmpty() ? null : raw)) return;
+                card.nestQr = raw.isEmpty() ? null : raw;
+                if (card.nestQr == null && !onResuming && !onRestoring) {
+                    card.nestQrFirst = false;
+                    binding.nestQrFirst.setChecked(false);
+                }
+                binding.nestQrFirst.setEnabled(card.nestQr != null);
+                if (!onResuming && !onRestoring) viewModel.setHasChanged(true);
+            }
+        });
+        binding.nestQrFirst.setOnCheckedChangeListener((button, checked) -> {
+            viewModel.getLoyaltyCard().nestQrFirst = checked;
+            if (!onResuming && !onRestoring) viewModel.setHasChanged(true);
         });
 
         barcodeEncodingField.addTextChangedListener(new SimpleTextWatcher() {
@@ -664,12 +692,23 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
                 }
 
                 LoyaltyCard loyaltyCard = viewModel.getLoyaltyCard();
-                loyaltyCard.updateFromBundle(resultIntentBundle, false);
-                viewModel.setLoyaltyCard(loyaltyCard);
-                generateBarcode();
+                if (!applyScannedQr(resultIntentBundle)) {
+                    loyaltyCard.updateFromBundle(resultIntentBundle, false);
+                    viewModel.setLoyaltyCard(loyaltyCard);
+                    generateBarcode();
+                }
                 viewModel.setHasChanged(true);
             }
         });
+
+        mNestQrScanner = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() != RESULT_OK || result.getData() == null) return;
+            Bundle data = result.getData().getExtras();
+            if (data == null || !applyScannedQr(data)) {
+                Toast.makeText(this, R.string.nest_scan_expected_qr, Toast.LENGTH_SHORT).show();
+            }
+        });
+        binding.nestQrScan.setOnClickListener(v -> mNestQrScanner.launch(new Intent(this, ScanActivity.class)));
 
         mCropperLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             Intent intent = result.getData();
@@ -769,6 +808,16 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         }
     }
 
+    private boolean applyScannedQr(Bundle data) {
+        if (!com.google.zxing.BarcodeFormat.QR_CODE.name().equals(
+                data.getString(LoyaltyCard.BUNDLE_LOYALTY_CARD_BARCODE_TYPE))) return false;
+        String raw = data.getString(LoyaltyCard.BUNDLE_LOYALTY_CARD_BARCODE_ID);
+        if (raw == null || raw.isEmpty()) raw = data.getString(LoyaltyCard.BUNDLE_LOYALTY_CARD_CARD_ID);
+        if (raw == null || raw.isEmpty()) return false;
+        binding.nestQrValue.setText(raw);
+        return true;
+    }
+
     private boolean requestedFrontImage() {
         int requestedImageType = viewModel.getRequestedImageType();
 
@@ -815,6 +864,9 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         barcodeTypeField.setText(barcodeType != null ? barcodeType.prettyName() : getString(R.string.noBarcode));
         Charset barcodeEncoding = viewModel.getLoyaltyCard().barcodeEncoding;
         barcodeEncodingField.setText(barcodeEncoding.name());
+        binding.nestQrValue.setText(viewModel.getLoyaltyCard().nestQr);
+        binding.nestQrFirst.setChecked(viewModel.getLoyaltyCard().nestQrFirst);
+        binding.nestQrFirst.setEnabled(viewModel.getLoyaltyCard().nestQr != null);
 
         // We set the balance here (with onResuming/onRestoring == true) to prevent formatBalanceCurrencyField() from setting it (via onTextChanged),
         // which can cause issues when switching locale because it parses the balance and e.g. the decimal separator may have changed.
@@ -1484,6 +1536,10 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             hasError = true;
         }
 
+        if (viewModel.getLoyaltyCard().cardId.isEmpty() && viewModel.getLoyaltyCard().nestQr != null
+                && viewModel.getLoyaltyCard().barcodeType == null) {
+            viewModel.getLoyaltyCard().setCardId(viewModel.getLoyaltyCard().nestQr);
+        }
         if (viewModel.getLoyaltyCard().cardId.isEmpty()) {
             cardIdFieldView.setError(getString(R.string.field_must_not_be_empty));
 
@@ -1506,8 +1562,30 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             }
         }
 
+        LoyaltyCard codeCard = viewModel.getLoyaltyCard();
+        if (codeCard.nestQr != null) {
+            try {
+                new com.google.zxing.qrcode.QRCodeWriter().encode(codeCard.nestQr,
+                        com.google.zxing.BarcodeFormat.QR_CODE, 0, 0,
+                        java.util.Collections.singletonMap(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8"));
+            } catch (com.google.zxing.WriterException | IllegalArgumentException error) {
+                binding.nestQrValue.setError(getString(R.string.wrongValueForBarcodeType));
+                if (!hasError) {
+                    selectTab(0);
+                    binding.nestQrValue.requestFocus();
+                }
+                hasError = true;
+            }
+        }
         if (hasError) {
             return;
+        }
+
+        // Retain a QR-only card in the legacy primary field for old readers and Wear.
+        if (codeCard.barcodeType == null && codeCard.nestQr != null) {
+            codeCard.setBarcodeType(CatimaBarcode.fromBarcode(com.google.zxing.BarcodeFormat.QR_CODE));
+            codeCard.setBarcodeId(codeCard.nestQr);
+            codeCard.setBarcodeEncoding(java.nio.charset.StandardCharsets.UTF_8);
         }
 
         List<Group> selectedGroups = new ArrayList<>();
@@ -1520,10 +1598,19 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         // Both update and new card save with lastUsed set to null
         // This makes the DBHelper set it to the current date
         // So that new and edited card are always on top when sorting by recently used
+        mDatabase.beginTransaction();
+        try {
         if (viewModel.getUpdateLoyaltyCard()) {
             DBHelper.updateLoyaltyCard(mDatabase, this, viewModel.getLoyaltyCardId(), viewModel.getLoyaltyCard().store, viewModel.getLoyaltyCard().note, viewModel.getLoyaltyCard().validFrom, viewModel.getLoyaltyCard().expiry, viewModel.getLoyaltyCard().balance, viewModel.getLoyaltyCard().balanceType, viewModel.getLoyaltyCard().cardId, viewModel.getLoyaltyCard().barcodeId, viewModel.getLoyaltyCard().barcodeType, viewModel.getLoyaltyCard().barcodeEncoding, viewModel.getLoyaltyCard().headerColor, viewModel.getLoyaltyCard().starStatus, null, viewModel.getLoyaltyCard().archiveStatus);
         } else {
             viewModel.setLoyaltyCardId((int) DBHelper.insertLoyaltyCard(mDatabase, this, viewModel.getLoyaltyCard().store, viewModel.getLoyaltyCard().note, viewModel.getLoyaltyCard().validFrom, viewModel.getLoyaltyCard().expiry, viewModel.getLoyaltyCard().balance, viewModel.getLoyaltyCard().balanceType, viewModel.getLoyaltyCard().cardId, viewModel.getLoyaltyCard().barcodeId, viewModel.getLoyaltyCard().barcodeType, viewModel.getLoyaltyCard().barcodeEncoding, viewModel.getLoyaltyCard().headerColor, 0, null, 0));
+        }
+
+        if (viewModel.getLoyaltyCardId() < 0) return;
+        DBHelper.setNestCodes(mDatabase, viewModel.getLoyaltyCardId(), codeCard.nestQr, codeCard.nestQrFirst);
+        mDatabase.setTransactionSuccessful();
+        } finally {
+            mDatabase.endTransaction();
         }
 
         try {
