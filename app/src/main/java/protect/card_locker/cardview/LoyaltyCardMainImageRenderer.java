@@ -88,7 +88,7 @@ final class LoyaltyCardMainImageRenderer {
                 );
             }
 
-            mainImageDescription.setText(cardIdString);
+            mainImageDescription.setText(barcodeIdString != null && !barcodeIdString.isEmpty() ? barcodeIdString : cardIdString);
             barcodeRenderTarget.setContentDescription(
                     context.getString(R.string.barcodeImageDescriptionWithType, format.prettyName())
             );

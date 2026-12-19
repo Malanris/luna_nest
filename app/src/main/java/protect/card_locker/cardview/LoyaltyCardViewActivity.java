@@ -624,7 +624,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
             TextView cardIdView = new TextView(LoyaltyCardViewActivity.this);
             cardIdView.setAutoLinkMask(Linkify.EMAIL_ADDRESSES | Linkify.PHONE_NUMBERS | Linkify.WEB_URLS);
-            cardIdView.setText(loyaltyCard.cardId);
+            cardIdView.setText(binding.mainImageDescription.getText());
             cardIdView.setTextIsSelectable(true);
             int contentPadding = getResources().getDimensionPixelSize(R.dimen.alert_dialog_content_padding);
             cardIdView.setPadding(contentPadding, contentPadding / 2, contentPadding, 0);
