@@ -1093,7 +1093,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     }
 
     private void copyCardIdToClipboard() {
-        String value = loyaltyCard.cardId;
+        String value = binding.mainImageDescription.getText().toString();
 
         if (value == null || value.isEmpty()) {
             Toast.makeText(this, R.string.nothing_to_copy, Toast.LENGTH_SHORT).show();
