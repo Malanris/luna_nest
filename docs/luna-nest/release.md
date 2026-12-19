@@ -50,3 +50,10 @@ today and tomorrow. Confirm the overdue/today/later groups and priority
 ordering within a date. Tap a task to complete it, check the Home count,
 reopen the app, and restore it from Done. Edit the date or notes and
 delete a synthetic task after confirmation.
+
+For the local family flow, create two profiles in Tasks and assign a task to
+the second. Switch to the executor, submit it, and verify it is not Done.
+Switch back to the assigner, return it, resubmit as executor, then accept
+as assigner. Verify a third profile cannot review either way. Check Enter
+on the quick input and the shared list layout settings on a narrow and a
+wide window. On upgrade, the first local profile inherits existing tasks.

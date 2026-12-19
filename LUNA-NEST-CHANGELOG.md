@@ -1,5 +1,10 @@
 # Luna Nest changelog
 
+## 0.1.10
+- Tasks uses an inline quick-entry field and the same adaptive active/completed layout as Shopping.
+- Optional local family profiles: assign a task to another member, who submits it for review. Only the assigner can accept it or return it to active.
+- Profiles work on one device without passwords or sync. Existing tasks and completion states are preserved.
+
 ## 0.1.9
 - Tasks now supports local tasks with an optional deadline, a note, and three priorities.
 - Active tasks are grouped by deadline. Tap a completed task in Done to make it active again.

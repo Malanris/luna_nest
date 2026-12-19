@@ -299,7 +299,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             val insets = windowInsets.getInsets(
-                if (nestSection == NestSection.SHOPPING) bars or WindowInsetsCompat.Type.ime() else bars
+                if (usesNestInlineEditor(nestSection)) bars or WindowInsetsCompat.Type.ime() else bars
             )
             val margins = view.layoutParams as ViewGroup.MarginLayoutParams
             if (margins.leftMargin != insets.left || margins.topMargin != insets.top ||
@@ -450,16 +450,13 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                             NestPlansScreen(plans, nestPlansModel, today, nestJumpToPlanDay,
                                 { nestJumpToPlanDay = null }, modifier)
                         },
-                        tasksContent = { modifier -> NestTasksScreen(tasks, nestTasksModel, today, modifier) },
+                        tasksContent = { modifier ->
+                            NestTasksScreen(tasks, nestTasksModel, today, nestSection == NestSection.TASKS,
+                                rememberNestVerticalHinge(), modifier)
+                        },
                         shoppingContent = { modifier ->
-                            val windowInfo = remember {
-                                WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)
-                            }
-                            val info by windowInfo.collectAsState(initial = null)
-                            val hinge = info?.displayFeatures?.filterIsInstance<FoldingFeature>()
-                                ?.firstOrNull { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL }
-                                ?.bounds
-                            NestShoppingScreen(shopping, nestShoppingModel, nestSection == NestSection.SHOPPING, hinge, modifier)
+                            NestShoppingScreen(shopping, nestShoppingModel, nestSection == NestSection.SHOPPING,
+                                rememberNestVerticalHinge(), modifier)
                         }
                     ) {
                         mSettingsLauncher.launch(Intent(this@MainActivity, SettingsActivity::class.java))
@@ -470,10 +467,21 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         }
     }
 
+    @androidx.compose.runtime.Composable
+    private fun rememberNestVerticalHinge(): android.graphics.Rect? {
+        val windowInfo = remember { WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this) }
+        val info by windowInfo.collectAsState(initial = null)
+        return info?.displayFeatures?.filterIsInstance<FoldingFeature>()
+            ?.firstOrNull { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL }?.bounds
+    }
+
+    private fun usesNestInlineEditor(section: NestSection): Boolean =
+        section == NestSection.SHOPPING || section == NestSection.TASKS
+
     private fun selectNestSection(target: NestSection) {
         val previous = nestSection
         if (previous == target) return
-        if (previous == NestSection.CARDS || previous == NestSection.SHOPPING) {
+        if (previous == NestSection.CARDS || usesNestInlineEditor(previous)) {
             currentFocus?.clearFocus()
             ViewCompat.getWindowInsetsController(binding.root)?.hide(WindowInsetsCompat.Type.ime())
         }
@@ -484,7 +492,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             Settings(this).getNestDisableTabAnimation()
         )
         nestSection = target
-        if (previous == NestSection.SHOPPING || target == NestSection.SHOPPING) {
+        if (usesNestInlineEditor(previous) || usesNestInlineEditor(target)) {
             ViewCompat.requestApplyInsets(binding.root)
         }
         nestPageSwitcher.show(nestPage(target), direction)

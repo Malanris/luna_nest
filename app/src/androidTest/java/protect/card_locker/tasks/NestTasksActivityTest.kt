@@ -3,6 +3,7 @@ package protect.card_locker.tasks
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -33,11 +34,12 @@ class NestTasksActivityTest {
             rule.onNodeWithText(title).assertIsDisplayed().performClick()
             rule.waitUntil(7_000) { db.tasks().any { it.details.title == title && it.done } }
 
-            rule.onNodeWithTag("nest_tasks_done").performClick()
-            rule.onNodeWithTag("nest_tasks_list").performScrollToNode(hasText(title))
+            val narrow = rule.onAllNodesWithTag("nest_tasks_done").fetchSemanticsNodes().isNotEmpty()
+            if (narrow) rule.onNodeWithTag("nest_tasks_done").performClick()
+            rule.onNodeWithTag("nest_tasks_done_list").performScrollToNode(hasText(title))
             rule.onNodeWithText(title).assertIsDisplayed().performClick()
             rule.waitUntil(7_000) { db.tasks().any { it.details.title == title && !it.done } }
-            rule.onNodeWithTag("nest_tasks_active").performClick()
+            if (narrow) rule.onNodeWithTag("nest_tasks_close_done").performClick()
             rule.onNodeWithTag("nest_tasks_list").performScrollToNode(hasText(title))
             rule.onNodeWithText(title).assertIsDisplayed()
         } finally {

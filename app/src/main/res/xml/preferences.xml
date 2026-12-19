@@ -46,7 +46,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:title="@string/nest_shopping"
+        android:title="@string/nest_shared_lists_layout"
         app:iconSpaceReserved="false">
 
         <ListPreference

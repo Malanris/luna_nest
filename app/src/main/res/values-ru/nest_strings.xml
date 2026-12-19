@@ -63,12 +63,12 @@
     <string name="nest_shopping_none_bought">Пока ничего не куплено.</string>
     <string name="nest_shopping_all_bought">Всё куплено.</string>
     <string name="nest_shopping_first_item">Добавь первый товар в поле сверху.</string>
-    <string name="nest_shopping_bought_position">Купленные товары на узком экране</string>
+    <string name="nest_shopping_bought_position">Выполненное на узком экране</string>
     <string name="nest_shopping_position_left">Выдвигать слева</string>
     <string name="nest_shopping_position_right">Выдвигать справа</string>
     <string name="nest_shopping_position_bottom">Показывать под списком покупок</string>
     <string name="nest_shopping_swap_columns">Поменять списки местами на широком экране</string>
-    <string name="nest_shopping_swap_columns_summary">Слева купленные, справа то, что нужно купить</string>
+    <string name="nest_shopping_swap_columns_summary">Выполненное слева, активное справа</string>
     <string name="nest_plans_calendar">Календарь</string>
     <string name="nest_plans_today">Сегодня</string>
     <string name="nest_plans_previous">Предыдущий месяц</string>
@@ -119,7 +119,7 @@
     <string name="nest_task_overdue">Просрочено</string>
     <string name="nest_task_upcoming">Позже</string>
     <string name="nest_task_no_date">Без срока</string>
-    <string name="nest_task_empty_active">Активных дел нет. Добавь дело кнопкой сверху.</string>
+    <string name="nest_task_empty_active">Активных дел нет. Введи новое дело в поле сверху.</string>
     <string name="nest_task_empty_done">Здесь будут выполненные дела. Нажми на дело, чтобы вернуть его в активные.</string>
     <string name="nest_task_title">Что сделать</string>
     <string name="nest_task_due_label">Срок: %1$s</string>
@@ -132,4 +132,20 @@
     <string name="nest_task_delete">Удалить дело</string>
     <string name="nest_task_delete_confirm">Удалить это дело с устройства?</string>
     <string name="nest_task_error">Не удалось обновить дела. Попробуй ещё раз.</string>
+    <string name="nest_task_family">Семья</string>
+    <string name="nest_task_local_profiles">Профили на этом устройстве</string>
+    <string name="nest_task_add_profile">Добавить члена семьи</string>
+    <string name="nest_task_profiles_explanation">Профили работают на одном устройстве и переключаются без пароля. Это не семейные аккаунты.</string>
+    <string name="nest_task_profile_name">Имя</string>
+    <string name="nest_task_profile_error">Не удалось сохранить имя. Попробуй другое.</string>
+    <string name="nest_task_review">На проверке</string>
+    <string name="nest_task_people">%1$s → %2$s</string>
+    <string name="nest_task_submit">Сдать на проверку</string>
+    <string name="nest_task_accept">Принять</string>
+    <string name="nest_task_return">Вернуть в работу</string>
+    <string name="nest_task_close_done">Закрыть выполненные дела</string>
+    <string name="nest_task_assign">Поручить члену семьи</string>
+    <string name="nest_task_assigned_to">Исполнитель: %1$s</string>
+    <string name="nest_task_unassigned">Без исполнителя</string>
+    <string name="nest_shared_lists_layout">Вид списков покупок и дел</string>
 </resources>

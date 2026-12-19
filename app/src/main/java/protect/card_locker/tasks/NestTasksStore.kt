@@ -6,6 +6,7 @@ import android.content.Context
 import android.database.SQLException
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import androidx.core.database.sqlite.transaction
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDate
@@ -37,8 +38,24 @@ internal data class TaskDetails(
     val valid: Boolean get() = title.isNotBlank() && (due == null || due in firstTaskDate..lastTaskDate)
 }
 
-internal data class NestTask(val id: Long, val details: TaskDetails, val doneAt: Long? = null) {
+internal data class FamilyMember(val id: Long, val name: String)
+internal enum class TaskCommand { COMPLETE, REOPEN, SUBMIT, ACCEPT, RETURN }
+
+internal data class NestTask(
+    val id: Long, val details: TaskDetails, val doneAt: Long? = null,
+    val owner: Long? = null, val assignee: Long? = null, val submittedAt: Long? = null
+) {
     val done get() = doneAt != null
+    val inReview get() = submittedAt != null && !done
+    fun visibleTo(actor: Long?) = owner == null || owner == actor || (assignee != null && assignee == actor)
+    fun editableBy(actor: Long?) = owner == null || owner == actor
+
+    fun allows(actor: Long?, command: TaskCommand): Boolean = when (command) {
+        TaskCommand.COMPLETE -> assignee == null && editableBy(actor) && !done
+        TaskCommand.REOPEN -> editableBy(actor) && done
+        TaskCommand.SUBMIT -> assignee != null && assignee == actor && !inReview && !done
+        TaskCommand.ACCEPT, TaskCommand.RETURN -> owner != null && owner == actor && inReview
+    }
 }
 
 internal enum class TaskSection { OVERDUE, TODAY, UPCOMING, NO_DATE }
@@ -51,26 +68,64 @@ internal fun taskSection(day: LocalDate?, today: LocalDate): TaskSection = when 
 }
 
 internal fun activeTaskSections(tasks: List<NestTask>, today: LocalDate): Map<TaskSection, List<NestTask>> =
-    tasks.filterNot { it.done }
+    tasks.filterNot { it.done || it.inReview }
         .sortedWith(compareBy<NestTask> { it.details.due ?: LocalDate.MAX }
             .thenByDescending { it.details.priority.value }.thenByDescending { it.id })
         .groupBy { taskSection(it.details.due, today) }
 
 internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db") :
-    SQLiteOpenHelper(context.applicationContext, filename, null, 1) {
+    SQLiteOpenHelper(context.applicationContext, filename, null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL," +
                 "due_day INTEGER, priority INTEGER NOT NULL CHECK(priority IN (0,1,2))," +
-                "note TEXT NOT NULL, done_at INTEGER)"
+                "note TEXT NOT NULL, done_at INTEGER, owner INTEGER, assignee INTEGER, submitted_at INTEGER)"
         )
+        createFamily(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    private fun createFamily(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE task_family (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE)")
+        db.execSQL("CREATE TABLE task_profile (id INTEGER PRIMARY KEY CHECK(id=1), member_id INTEGER NOT NULL)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE tasks ADD COLUMN owner INTEGER")
+            db.execSQL("ALTER TABLE tasks ADD COLUMN assignee INTEGER")
+            db.execSQL("ALTER TABLE tasks ADD COLUMN submitted_at INTEGER")
+            createFamily(db)
+        }
+    }
+
+    fun members(): List<FamilyMember> = readableDatabase.rawQuery("SELECT id,name FROM task_family ORDER BY id", null).use { c ->
+        buildList { while (c.moveToNext()) add(FamilyMember(c.getLong(0), c.getString(1))) }
+    }
+
+    fun currentMember(): Long? = readableDatabase.rawQuery("SELECT member_id FROM task_profile WHERE id=1", null)
+        .use { if (it.moveToFirst()) it.getLong(0) else null }
+
+    fun addMember(name: String): Long = writableDatabase.transaction {
+        if (name.isBlank() || name.trim().length > 60) throw SQLException("Invalid profile name")
+        val created = insertOrThrow("task_family", null, ContentValues().apply { put("name", name.trim()) })
+        if (currentMember() == null) {
+            selectMember(created)
+            update("tasks", ContentValues().apply { put("owner", created) }, "owner IS NULL", null)
+        }
+        created
+    }
+
+    fun selectMember(id: Long) {
+        if (members().none { it.id == id }) throw SQLException("Unknown profile")
+        writableDatabase.insertWithOnConflict("task_profile", null, ContentValues().apply {
+            put("id", 1)
+            put("member_id", id)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
 
     fun tasks(): List<NestTask> = readableDatabase.rawQuery(
-        "SELECT id, title, due_day, priority, note, done_at FROM tasks ORDER BY id", null
+        "SELECT id, title, due_day, priority, note, done_at, owner, assignee, submitted_at FROM tasks ORDER BY id", null
     ).use { cursor ->
         buildList {
             while (cursor.moveToNext()) add(NestTask(
@@ -81,34 +136,70 @@ internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db")
                     priority = TaskPriority.read(cursor.getInt(3)),
                     note = cursor.getString(4)
                 ),
-                doneAt = if (cursor.isNull(5)) null else cursor.getLong(5)
+                doneAt = if (cursor.isNull(5)) null else cursor.getLong(5),
+                owner = if (cursor.isNull(6)) null else cursor.getLong(6),
+                assignee = if (cursor.isNull(7)) null else cursor.getLong(7),
+                submittedAt = if (cursor.isNull(8)) null else cursor.getLong(8)
             ))
         }
     }
 
-    fun save(id: Long?, details: TaskDetails): Long {
+    fun save(id: Long?, details: TaskDetails, assignee: Long? = null): Long = writableDatabase.transaction {
         require(details.valid)
+        val actor = currentMember()
+        val previous = id?.let { key -> tasks().firstOrNull { it.id == key } ?: throw SQLException("Task not found") }
+        if (previous != null && !previous.editableBy(actor)) throw SQLException("Task belongs to another profile")
+        if (assignee != null && (actor == null || assignee == actor || members().none { it.id == assignee })) {
+            throw SQLException("Invalid assignee")
+        }
+        if (previous != null && (previous.inReview || previous.done) && assignee != previous.assignee) {
+            throw SQLException("Reopen the task before changing its assignee")
+        }
         val values = ContentValues().apply {
             put("title", details.title.trim())
             put("due_day", details.due?.toEpochDay())
             put("priority", details.priority.value)
             put("note", details.note.trim())
+            put("owner", if (id == null || assignee != null) actor else previous?.owner)
+            put("assignee", assignee)
         }
-        if (id == null) return writableDatabase.insertOrThrow("tasks", null, values)
-        if (writableDatabase.update("tasks", values, "id = ?", arrayOf(id.toString())) != 1) {
-            throw SQLException("Task no longer exists")
+        if (id == null) insertOrThrow("tasks", null, values)
+        else {
+            if (update("tasks", values, "id = ?", arrayOf(id.toString())) != 1) throw SQLException("Task not found")
+            id
         }
-        return id
     }
 
+    fun act(id: Long, command: TaskCommand, now: Long = System.currentTimeMillis()): Boolean =
+        writableDatabase.transaction {
+            val task = tasks().firstOrNull { it.id == id } ?: return@transaction false
+            if (!task.allows(currentMember(), command)) return@transaction false
+            val values = ContentValues().apply {
+                when (command) {
+                    TaskCommand.COMPLETE, TaskCommand.ACCEPT -> {
+                        put("done_at", now)
+                        putNull("submitted_at")
+                    }
+                    TaskCommand.SUBMIT -> put("submitted_at", now)
+                    TaskCommand.REOPEN, TaskCommand.RETURN -> {
+                        putNull("done_at")
+                        putNull("submitted_at")
+                    }
+                }
+            }
+            update("tasks", values, "id = ?", arrayOf(id.toString())) == 1
+        }
+
     fun setDone(id: Long, done: Boolean, now: Long = System.currentTimeMillis()) {
-        val values = ContentValues().apply { put("done_at", now.takeIf { done }) }
-        val condition = if (done) "done_at IS NULL" else "done_at IS NOT NULL"
-        writableDatabase.update("tasks", values, "id = ? AND $condition", arrayOf(id.toString()))
+        act(id, if (done) TaskCommand.COMPLETE else TaskCommand.REOPEN, now)
     }
 
     fun delete(id: Long) {
-        writableDatabase.delete("tasks", "id = ?", arrayOf(id.toString()))
+        writableDatabase.transaction {
+            val task = tasks().firstOrNull { it.id == id } ?: return@transaction
+            if (!task.editableBy(currentMember())) throw SQLException("Task belongs to another profile")
+            delete("tasks", "id = ?", arrayOf(id.toString()))
+        }
     }
 
     companion object {
@@ -122,9 +213,12 @@ internal class NestTasksDb(context: Context, filename: String = "nest-tasks.db")
 internal data class NestTasksState(
     val tasks: List<NestTask> = emptyList(),
     val loading: Boolean = true,
-    val error: Boolean = false
+    val error: Boolean = false,
+    val members: List<FamilyMember> = emptyList(),
+    val actor: Long? = null
 ) {
-    val activeCount get() = tasks.count { !it.done }
+    val visible get() = tasks.filter { it.visibleTo(actor) }
+    val activeCount get() = visible.count { !it.done }
 }
 
 internal class NestTasksModel(application: Application) : AndroidViewModel(application) {
@@ -136,19 +230,23 @@ internal class NestTasksModel(application: Application) : AndroidViewModel(appli
     init { refresh() }
 
     fun refresh() = mutate({}, {})
-    fun save(id: Long?, details: TaskDetails, done: (Boolean) -> Unit) =
-        mutate(done) { save(id, details) }
-    fun setDone(id: Long, value: Boolean) = mutate({}) { setDone(id, value) }
+    fun save(id: Long?, details: TaskDetails, assignee: Long?, done: (Boolean) -> Unit) =
+        mutate(done) { save(id, details, assignee) }
+    fun act(id: Long, command: TaskCommand) = mutate({}) {
+        if (!act(id, command)) throw SQLException("Action not allowed")
+    }
+    fun addMember(name: String, done: (Boolean) -> Unit) = mutate(done) { addMember(name) }
+    fun selectMember(id: Long) = mutate({}) { selectMember(id) }
     fun delete(id: Long, done: (Boolean) -> Unit) = mutate(done) { delete(id) }
 
     private fun mutate(done: (Boolean) -> Unit, operation: NestTasksDb.() -> Unit) {
         viewModelScope.launch {
             serial.withLock {
                 try {
-                    mutableState.value = NestTasksState(tasks = withContext(Dispatchers.IO) {
+                    mutableState.value = withContext(Dispatchers.IO) {
                         db.operation()
-                        db.tasks()
-                    }, loading = false)
+                        NestTasksState(tasks = db.tasks(), loading = false, members = db.members(), actor = db.currentMember())
+                    }
                     done(true)
                 } catch (cancelled: CancellationException) {
                     throw cancelled

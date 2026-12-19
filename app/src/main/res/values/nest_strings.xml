@@ -65,12 +65,12 @@
     <string name="nest_shopping_none_bought">No bought items yet.</string>
     <string name="nest_shopping_all_bought">Everything is bought.</string>
     <string name="nest_shopping_first_item">Add your first item above.</string>
-    <string name="nest_shopping_bought_position">Bought items on narrow screens</string>
+    <string name="nest_shopping_bought_position">Completed items on narrow screens</string>
     <string name="nest_shopping_position_left">Slide in from the left</string>
     <string name="nest_shopping_position_right">Slide in from the right</string>
     <string name="nest_shopping_position_bottom">Show below the main list</string>
     <string name="nest_shopping_swap_columns">Swap lists on wide screens</string>
-    <string name="nest_shopping_swap_columns_summary">Bought on the left, to buy on the right</string>
+    <string name="nest_shopping_swap_columns_summary">Completed on the left, active on the right</string>
     <string name="nest_key_shopping_bought_position" translatable="false">nest_shopping_bought_position</string>
     <string name="nest_key_shopping_swap_columns" translatable="false">nest_shopping_swap_columns</string>
     <string-array name="nest_shopping_position_values" translatable="false">
@@ -133,7 +133,7 @@
     <string name="nest_task_overdue">Overdue</string>
     <string name="nest_task_upcoming">Later</string>
     <string name="nest_task_no_date">No deadline</string>
-    <string name="nest_task_empty_active">No active tasks. Add one with the button above.</string>
+    <string name="nest_task_empty_active">No active tasks. Type a task above to get started.</string>
     <string name="nest_task_empty_done">Completed tasks will appear here. Tap one to make it active again.</string>
     <string name="nest_task_title">Task title</string>
     <string name="nest_task_due_label">Due: %1$s</string>
@@ -147,4 +147,20 @@
     <string name="nest_task_delete_confirm">Delete this task from this device?</string>
     <string name="nest_task_error">Could not update tasks. Please try again.</string>
     <item type="id" name="nest_tasks_compose_page" />
+    <string name="nest_task_family">Family</string>
+    <string name="nest_task_local_profiles">Profiles on this device</string>
+    <string name="nest_task_add_profile">Add family member</string>
+    <string name="nest_task_profiles_explanation">Profiles are local and can be switched on this device. They are not password-protected accounts.</string>
+    <string name="nest_task_profile_name">Name</string>
+    <string name="nest_task_profile_error">Could not save this name. Try a different one.</string>
+    <string name="nest_task_review">Needs review</string>
+    <string name="nest_task_people">%1$s assigned to %2$s</string>
+    <string name="nest_task_submit">Send for review</string>
+    <string name="nest_task_accept">Accept</string>
+    <string name="nest_task_return">Return to active</string>
+    <string name="nest_task_close_done">Close completed tasks</string>
+    <string name="nest_task_assign">Assign to a family member</string>
+    <string name="nest_task_assigned_to">Assigned to %1$s</string>
+    <string name="nest_task_unassigned">Unassigned</string>
+    <string name="nest_shared_lists_layout">Shopping and Tasks layout</string>
 </resources>
