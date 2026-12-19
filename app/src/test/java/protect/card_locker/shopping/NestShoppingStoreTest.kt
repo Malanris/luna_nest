@@ -49,6 +49,43 @@ class NestShoppingStoreTest {
     }
 
     @Test
+    fun firstQuickEntryCreatesOneListAndBoughtItemCanBeReused() {
+        val file = "shopping-reuse-test.db"
+        context.deleteDatabase(file)
+        val store = NestShoppingDb(context, file)
+        val list = store.addToDefaultList("Groceries", "  Milk  ", "  2 l ")
+        val milk = store.snapshot().entries.single()
+        assertEquals(list, milk.listId)
+        assertEquals("Milk", milk.name)
+        assertEquals("2 l", milk.quantity)
+        store.setBought(milk, true)
+        val sameList = store.addToDefaultList("Other", "Eggs", "6")
+        assertEquals(list, sameList)
+        assertEquals(listOf("Groceries"), store.snapshot().lists.map { it.name })
+        store.close()
+
+        NestShoppingDb(context, file).use { reopened ->
+            val purchased = reopened.snapshot().entries.first { it.id == milk.id }
+            assertTrue(purchased.bought)
+            reopened.setBought(purchased, false)
+            assertEquals(milk, reopened.snapshot().entries.first { it.id == milk.id })
+            assertEquals(2, reopened.snapshot().entries.size)
+        }
+    }
+
+    @Test
+    fun failedFirstQuickEntryDoesNotLeaveAnEmptyList() {
+        val file = "shopping-first-entry-failure-test.db"
+        context.deleteDatabase(file)
+        NestShoppingDb(context, file).use { store ->
+            assertThrows(IllegalArgumentException::class.java) {
+                store.addToDefaultList("Groceries", "   ", "")
+            }
+            assertTrue(store.snapshot().lists.isEmpty())
+        }
+    }
+
+    @Test
     fun clearingAndDeletingOneListDoNotTouchTheOther() {
         val file = "shopping-delete-test.db"
         context.deleteDatabase(file)

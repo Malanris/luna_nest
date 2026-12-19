@@ -46,6 +46,30 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        android:title="@string/nest_shopping"
+        app:iconSpaceReserved="false">
+
+        <ListPreference
+            android:key="@string/nest_key_shopping_bought_position"
+            android:title="@string/nest_shopping_bought_position"
+            android:defaultValue="right"
+            android:entries="@array/nest_shopping_position_labels"
+            android:entryValues="@array/nest_shopping_position_values"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false"
+            app:useSimpleSummaryProvider="true" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preference_material_switch"
+            android:key="@string/nest_key_shopping_swap_columns"
+            android:title="@string/nest_shopping_swap_columns"
+            android:summary="@string/nest_shopping_swap_columns_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/settings_category_title_cards_overview"
         app:iconSpaceReserved="false">
 

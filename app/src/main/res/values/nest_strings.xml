@@ -55,4 +55,31 @@
     <string name="nest_shopping_delete">Delete</string>
     <string name="nest_shopping_delete_item">Delete item</string>
     <string name="nest_shopping_delete_item_confirm">Remove “%1$s” from this list?</string>
+    <string name="nest_shopping_default_list">Shopping list</string>
+    <string name="nest_shopping_quick_name">Item</string>
+    <string name="nest_shopping_quick_quantity">Qty</string>
+    <string name="nest_shopping_show_bought">Bought · %1$d</string>
+    <string name="nest_shopping_to_buy_count">To buy · %1$d</string>
+    <string name="nest_shopping_close_bought">Close bought items</string>
+    <string name="nest_shopping_keep_buying">Tap a bought item to put it back on the list.</string>
+    <string name="nest_shopping_none_bought">No bought items yet.</string>
+    <string name="nest_shopping_all_bought">Everything is bought.</string>
+    <string name="nest_shopping_first_item">Add your first item above.</string>
+    <string name="nest_shopping_bought_position">Bought items on narrow screens</string>
+    <string name="nest_shopping_position_left">Slide in from the left</string>
+    <string name="nest_shopping_position_right">Slide in from the right</string>
+    <string name="nest_shopping_position_bottom">Show below the main list</string>
+    <string name="nest_shopping_swap_columns">Swap lists on wide screens</string>
+    <string name="nest_shopping_swap_columns_summary">Bought on the left, to buy on the right</string>
+    <string name="nest_key_shopping_bought_position" translatable="false">nest_shopping_bought_position</string>
+    <string name="nest_key_shopping_swap_columns" translatable="false">nest_shopping_swap_columns</string>
+    <string-array name="nest_shopping_position_values" translatable="false">
+        <item>left</item><item>right</item><item>bottom</item>
+    </string-array>
+    <string-array name="nest_shopping_position_labels">
+        <item>@string/nest_shopping_position_left</item>
+        <item>@string/nest_shopping_position_right</item>
+        <item>@string/nest_shopping_position_bottom</item>
+    </string-array>
+    <item type="id" name="nest_shopping_compose_page" />
 </resources>

@@ -53,4 +53,20 @@
     <string name="nest_shopping_delete">Удалить</string>
     <string name="nest_shopping_delete_item">Удалить продукт</string>
     <string name="nest_shopping_delete_item_confirm">Убрать «%1$s» из списка?</string>
+    <string name="nest_shopping_default_list">Список покупок</string>
+    <string name="nest_shopping_quick_name">Товар</string>
+    <string name="nest_shopping_quick_quantity">Кол-во</string>
+    <string name="nest_shopping_show_bought">Куплено · %1$d</string>
+    <string name="nest_shopping_to_buy_count">Купить · %1$d</string>
+    <string name="nest_shopping_close_bought">Закрыть купленные товары</string>
+    <string name="nest_shopping_keep_buying">Нажми на купленный товар, чтобы вернуть его в список.</string>
+    <string name="nest_shopping_none_bought">Пока ничего не куплено.</string>
+    <string name="nest_shopping_all_bought">Всё куплено.</string>
+    <string name="nest_shopping_first_item">Добавь первый товар в поле сверху.</string>
+    <string name="nest_shopping_bought_position">Купленные товары на узком экране</string>
+    <string name="nest_shopping_position_left">Выдвигать слева</string>
+    <string name="nest_shopping_position_right">Выдвигать справа</string>
+    <string name="nest_shopping_position_bottom">Показывать под списком покупок</string>
+    <string name="nest_shopping_swap_columns">Поменять списки местами на широком экране</string>
+    <string name="nest_shopping_swap_columns_summary">Слева купленные, справа то, что нужно купить</string>
 </resources>

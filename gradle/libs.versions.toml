@@ -26,6 +26,7 @@ com-android-tools-desugar_jdk_libs = { group = "com.android.tools", name = "desu
 
 # Compose
 androidx-activity-activity = { group = "androidx.activity", name = "activity", version = "1.13.0" }
+androidx-window-window = { group = "androidx.window", name = "window", version = "1.4.0" }
 androidx-activity-activity-compose = { group = "androidx.activity", name = "activity-compose", version = "1.13.0" }
 androidx-compose-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "compose" }
 androidx-compose-foundation-foundation = { group = "androidx.compose.foundation", name = "foundation" }

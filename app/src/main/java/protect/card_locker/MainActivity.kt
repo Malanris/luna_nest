@@ -15,10 +15,12 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModelProvider
 import protect.card_locker.shopping.NestShoppingModel
 import protect.card_locker.shopping.NestShoppingScreen
@@ -40,6 +42,8 @@ import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayout.OnTabSelectedListener
@@ -277,7 +281,20 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
         binding = MainActivityBinding.inflate(layoutInflater)
         setContentView(binding.getRoot())
-        Utils.applyWindowInsets(binding.getRoot())
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
+            val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            val insets = windowInsets.getInsets(
+                if (nestSection == NestSection.SHOPPING) bars or WindowInsetsCompat.Type.ime() else bars
+            )
+            val margins = view.layoutParams as ViewGroup.MarginLayoutParams
+            if (margins.leftMargin != insets.left || margins.topMargin != insets.top ||
+                margins.rightMargin != insets.right || margins.bottomMargin != insets.bottom
+            ) {
+                margins.setMargins(insets.left, insets.top, insets.right, insets.bottom)
+                view.layoutParams = margins
+            }
+            WindowInsetsCompat.CONSUMED
+        }
         setSupportActionBar(binding.toolbar)
         setupNestPages(inputSavedInstanceState)
         groupsTabLayout = binding.groups
@@ -381,6 +398,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
     private fun nestPage(section: NestSection): View = nestPages.getOrPut(section) {
         ComposeView(this).apply {
+            if (section == NestSection.SHOPPING) id = R.id.nest_shopping_compose_page
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             )
@@ -393,7 +411,16 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                         nestCardCount,
                         shoppingCount = shopping.pendingCount.takeUnless { shopping.loading || shopping.error },
                         onSelect = ::selectNestSection,
-                        shoppingContent = { modifier -> NestShoppingScreen(shopping, nestShoppingModel, modifier) }
+                        shoppingContent = { modifier ->
+                            val windowInfo = remember {
+                                WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)
+                            }
+                            val info by windowInfo.collectAsState(initial = null)
+                            val hinge = info?.displayFeatures?.filterIsInstance<FoldingFeature>()
+                                ?.firstOrNull { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL }
+                                ?.bounds
+                            NestShoppingScreen(shopping, nestShoppingModel, nestSection == NestSection.SHOPPING, hinge, modifier)
+                        }
                     ) {
                         mSettingsLauncher.launch(Intent(this@MainActivity, SettingsActivity::class.java))
                     }
@@ -406,17 +433,20 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private fun selectNestSection(target: NestSection) {
         val previous = nestSection
         if (previous == target) return
-        if (previous == NestSection.CARDS) {
+        if (previous == NestSection.CARDS || previous == NestSection.SHOPPING) {
             currentFocus?.clearFocus()
             ViewCompat.getWindowInsetsController(binding.root)?.hide(WindowInsetsCompat.Type.ime())
-            mCurrentActionMode?.finish()
         }
+        if (previous == NestSection.CARDS) mCurrentActionMode?.finish()
         val direction = nestSlideDirection(
             previous.ordinal, target.ordinal,
             binding.nestPageFrame.layoutDirection == View.LAYOUT_DIRECTION_RTL,
             Settings(this).getNestDisableTabAnimation()
         )
         nestSection = target
+        if (previous == NestSection.SHOPPING || target == NestSection.SHOPPING) {
+            ViewCompat.requestApplyInsets(binding.root)
+        }
         nestPageSwitcher.show(nestPage(target), direction)
         if (target == NestSection.CARDS) mWearSyncPermissionRequester.synchronize()
     }

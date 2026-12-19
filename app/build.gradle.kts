@@ -19,8 +19,8 @@ android {
         applicationId = "dev.luna.nest"
         minSdk = 23
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "0.1.5"
 
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
@@ -138,6 +138,7 @@ dependencies {
     implementation(libs.androidx.exifinterface.exifinterface)
     implementation(libs.androidx.palette.palette)
     implementation(libs.androidx.preference.preference)
+    implementation(libs.androidx.window.window)
     implementation(libs.com.google.android.material.material)
     coreLibraryDesugaring(libs.com.android.tools.desugar.jdk.libs)
 

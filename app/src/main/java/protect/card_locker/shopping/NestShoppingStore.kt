@@ -5,7 +5,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import androidx.core.database.sqlite.transaction
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -76,6 +78,15 @@ internal class NestShoppingDb(context: Context, name: String = "nest-shopping.db
             put("list_id", listId)
         })
 
+    fun addToDefaultList(defaultName: String, name: String, quantity: String): Long =
+        writableDatabase.transaction {
+            val listId = rawQuery("SELECT id FROM lists ORDER BY id LIMIT 1", null).use {
+                if (it.moveToFirst()) it.getLong(0) else null
+            } ?: createList(defaultName)
+            addItem(listId, name, quantity, "")
+            listId
+        }
+
     fun editItem(item: ShoppingEntry, name: String, quantity: String, category: String) {
         writableDatabase.update("items", itemValues(name, quantity, category),
             "id = ? AND list_id = ?", itemArgs(item))
@@ -128,10 +139,11 @@ internal data class NestShoppingState(
     val pendingCount get() = data.entries.count { !it.bought }
 }
 
-internal class NestShoppingModel(application: Application) : AndroidViewModel(application) {
+internal class NestShoppingModel(application: Application, private val savedState: SavedStateHandle) :
+    AndroidViewModel(application) {
     private val db = NestShoppingDb.get(application)
     private val serial = Mutex()
-    private val mutableState = MutableStateFlow(NestShoppingState())
+    private val mutableState = MutableStateFlow(NestShoppingState(selectedId = savedState[SELECTED_LIST]))
     val state = mutableState.asStateFlow()
 
     init { refresh() }
@@ -142,20 +154,26 @@ internal class NestShoppingModel(application: Application) : AndroidViewModel(ap
         mutableState.update { state ->
             if (state.data.lists.any { it.id == id }) state.copy(selectedId = id) else state
         }
+        savedState[SELECTED_LIST] = mutableState.value.selectedId
     }
 
     fun addList(name: String) = mutate { createList(name) }
     fun rename(id: Long, name: String) = mutate { renameList(id, name); null }
     fun removeList(id: Long) = mutate { deleteList(id); null }
-    fun add(listId: Long, name: String, quantity: String, category: String) =
-        mutate { addItem(listId, name, quantity, category); null }
+    fun addQuick(listId: Long?, defaultName: String, name: String, quantity: String, onFinished: (Boolean) -> Unit) =
+        mutate(onFinished) {
+            if (listId == null) addToDefaultList(defaultName, name, quantity)
+            else { addItem(listId, name, quantity, ""); null }
+        }
     fun edit(item: ShoppingEntry, name: String, quantity: String, category: String) =
         mutate { editItem(item, name, quantity, category); null }
     fun mark(item: ShoppingEntry, bought: Boolean) = mutate { setBought(item, bought); null }
     fun remove(item: ShoppingEntry) = mutate { deleteItem(item); null }
     fun removeBought(listId: Long) = mutate { clearBought(listId); null }
 
-    private fun mutate(action: NestShoppingDb.() -> Long?) {
+    private fun mutate(action: NestShoppingDb.() -> Long?) = mutate({}, action)
+
+    private fun mutate(onFinished: (Boolean) -> Unit, action: NestShoppingDb.() -> Long?) {
         viewModelScope.launch {
             serial.withLock {
                 try {
@@ -169,12 +187,19 @@ internal class NestShoppingModel(application: Application) : AndroidViewModel(ap
                             loading = false
                         )
                     }
+                    savedState[SELECTED_LIST] = mutableState.value.selectedId
+                    onFinished(true)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: android.database.SQLException) {
                     mutableState.update { it.copy(loading = false, error = true) }
+                    onFinished(false)
                 }
             }
         }
+    }
+
+    private companion object {
+        const val SELECTED_LIST = "shopping_selected_list"
     }
 }

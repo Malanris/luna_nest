@@ -44,7 +44,7 @@ class NestHomeActivityTest {
                 assertEquals(0f, home.findViewById<View>(R.id.nestCardsPage).translationX, 0f)
             }
             rule.onNodeWithTag("nest_nav_SHOPPING").performClick()
-            rule.onNodeWithText(home.getString(R.string.nest_not_ready)).assertIsDisplayed()
+            rule.onNodeWithText(home.getString(R.string.nest_shopping_quick_name)).assertIsDisplayed()
             rule.runOnIdle {
                 assertEquals(View.GONE, home.findViewById<View>(R.id.nestCardsPage).visibility)
             }

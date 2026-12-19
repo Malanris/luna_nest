@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.1.5
+- Add items from a persistent inline name/quantity bar with Enter, keyboard Done or +.
+- Tap any item to mark it bought; tap it again to reuse it without duplicating it or losing its details.
+- Wide and foldable windows show two columns with an optional swap; narrow windows can slide Bought in from either side or show it beneath the main list.
+- Existing shopping lists are unchanged. Layout preferences live under Settings → Shopping.
+
 ## 0.1.4
 - Local shopping lists, including quantities, optional categories and purchased marks.
 - Dashboard shows the number of items still to buy. No account or sync.

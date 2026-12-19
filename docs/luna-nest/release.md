@@ -19,3 +19,11 @@ one QR, one EAN-13 and a photo), export, import into a co-installed Nest, and
 check counts, groups, photos, scanner, favorites and search. Export from Nest
 and re-import in a separate test profile. On a phone and watch test pairing,
 updates, widget shortcuts, and folding/resizing with a card open.
+
+
+For Shopping, exercise Enter/Done from both fields and repeated additions,
+then tap an item into Bought and back without recreating the list. Switch
+between two lists to check isolation. Try both slide directions and stacked
+mode under Settings → Shopping. On a foldable, open Shopping on the cover
+display, type an unfinished entry, unfold, and check both columns, the draft,
+and Swap columns. Verify a hinged device does not lay rows under its hinge.
