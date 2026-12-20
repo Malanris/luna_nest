@@ -97,7 +97,8 @@ private enum class ShoppingDialog { CREATE_LIST, RENAME_LIST, DELETE_LIST, EDIT_
 
 @Composable
 internal fun NestShoppingScreen(
-    state: NestShoppingState, model: NestShoppingModel, active: Boolean, hinge: Rect?, modifier: Modifier = Modifier
+    state: NestShoppingState, model: NestShoppingActions, active: Boolean, hinge: Rect?,
+    modifier: Modifier = Modifier, canEdit: Boolean = true
 ) {
     var menu by remember { mutableStateOf(false) }
     var listsMenu by remember { mutableStateOf(false) }
@@ -140,13 +141,13 @@ internal fun NestShoppingScreen(
                             listsMenu = false
                         })
                     }
-                    DropdownMenuItem(text = { Text(stringResource(R.string.nest_shopping_create)) }, onClick = {
+                    if (canEdit) DropdownMenuItem(text = { Text(stringResource(R.string.nest_shopping_create)) }, onClick = {
                         listsMenu = false
                         open(ShoppingDialog.CREATE_LIST)
                     })
                 }
             }
-            if (list != null) {
+            if (list != null && canEdit) {
                 Box {
                     IconButton(onClick = { menu = true }) {
                         Icon(Icons.Filled.MoreVert, stringResource(R.string.nest_shopping_manage))
@@ -170,7 +171,7 @@ internal fun NestShoppingScreen(
             }
         }
 
-        ShoppingQuickInput(enabled = !state.loading && !state.error) { name, quantity, onFinished ->
+        if (canEdit) ShoppingQuickInput(enabled = !state.loading && !state.error) { name, quantity, onFinished ->
             model.addQuick(list?.id, defaultName, name, quantity, onFinished)
         }
 
@@ -211,7 +212,7 @@ internal fun NestShoppingScreen(
                             pending, boughtPane = false, nothingPurchased = bought.isEmpty(),
                             scroll = pendingScroll, modifier = paneModifier,
                             boughtCountAction = if (side) bought.size else null, onOpenBought = openDrawer,
-                            onToggle = { model.mark(it, true) }, onEdit = { open(ShoppingDialog.EDIT_ITEM, it) }
+                            onToggle = { if (canEdit) model.mark(it, true) }, onEdit = { if (canEdit) open(ShoppingDialog.EDIT_ITEM, it) }
                         )
                     }
                     val boughtPane: @Composable (Modifier, Boolean) -> Unit = { paneModifier, close ->
@@ -219,7 +220,7 @@ internal fun NestShoppingScreen(
                             bought, boughtPane = true, nothingPurchased = bought.isEmpty(),
                             scroll = boughtScroll, modifier = paneModifier,
                             onClose = if (close) ({ drawer = false }) else null,
-                            onToggle = { model.mark(it, false) }, onEdit = { open(ShoppingDialog.EDIT_ITEM, it) }
+                            onToggle = { if (canEdit) model.mark(it, false) }, onEdit = { if (canEdit) open(ShoppingDialog.EDIT_ITEM, it) }
                         )
                     }
                     // Measure against the window only here. The pane split aligns with a physical hinge.

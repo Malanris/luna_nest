@@ -93,7 +93,14 @@ import protect.card_locker.databinding.LoyaltyCardEditActivityBinding;
 import protect.card_locker.shared.ForegroundColorHelper;
 import protect.card_locker.viewmodels.LoyaltyCardEditActivityViewModel;
 
+import protect.card_locker.familyrecords.cards.FamilyCardBridge;
+import protect.card_locker.familyrecords.cards.FamilyCardEditActivity;
+
 public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements BarcodeImageWriterResultCallback, ColorPickerDialogListener {
+    private FamilyCardBridge familyCards;
+    private FamilyCardBridge.Snapshot familySnapshot;
+    private boolean familySaving;
+
     private static final int TAB_CARD = 0;
     private static final int TAB_BARCODE = 1;
     private static final int TAB_QR = 2;
@@ -332,9 +339,20 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         setSupportActionBar(toolbar);
         enableToolbarBackButton();
 
-        mDatabase = new DBHelper(this).getWritableDatabase();
+        if (this instanceof FamilyCardEditActivity) {
+            familyCards = new FamilyCardBridge(this);
+            binding.getRoot().setSaveFromParentEnabled(false);
+            binding.nestEditorScroll.setVisibility(View.INVISIBLE);
+            binding.fabSave.setVisibility(View.INVISIBLE);
+            binding.tabs.removeTabAt(TAB_PHOTOS);
+            binding.tabs.removeTabAt(TAB_OPTIONS);
+            binding.thumbnailEditIcon.setVisibility(View.GONE);
+            binding.cardPart.addView(familyHint());
+        } else {
+            mDatabase = new DBHelper(this).getWritableDatabase();
+        }
 
-        if (!viewModel.getInitialized()) {
+        if (familyCards == null && !viewModel.getInitialized()) {
             if (!extractIntentFields(getIntent())) {
                 return;
             }
@@ -856,11 +874,78 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         return requestedImageType == Utils.CARD_IMAGE_FROM_CAMERA_ICON || requestedImageType == Utils.CARD_IMAGE_FROM_FILE_ICON;
     }
 
-    @SuppressLint("DefaultLocale")
+    private void saveFamilyCard(LoyaltyCard card, boolean confirmedNumericQr) {
+        if (familySaving || isFinishing() || familySnapshot == null) return;
+        familySaving = true;
+        binding.fabSave.setEnabled(false);
+        familyCards.save(card, familySnapshot, confirmedNumericQr, ok -> {
+            familySaving = false;
+            binding.fabSave.setEnabled(true);
+            if (ok) finish();
+            else new MaterialAlertDialogBuilder(this)
+                    .setMessage(R.string.nest_family_card_unavailable)
+                    .setPositiveButton(android.R.string.ok, null).show();
+        });
+    }
+
+    private void setupFamilyQrRestore() {
+        if (familySnapshot.getVersion() <= 0 || familySnapshot.getCard().qrValue() != null) return;
+        com.google.android.material.button.MaterialButton button = new com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        button.setText(R.string.nest_family_restore_local_qr);
+        button.setOnClickListener(v -> {
+            if (viewModel.getLoyaltyCard().qrValue() != null) return;
+            button.setEnabled(false);
+            familyCards.restoreLocalQr(familySnapshot, (qr, showFirst) -> {
+                button.setEnabled(true);
+                if (qr == null) {
+                    Toast.makeText(this, R.string.nest_family_local_qr_not_found, Toast.LENGTH_LONG).show();
+                } else if (viewModel.getLoyaltyCard().qrValue() == null) {
+                    binding.nestQrValue.setText(qr);
+                    binding.nestQrFirst.setChecked(showFirst);
+                    button.setVisibility(View.GONE);
+                }
+            });
+        });
+        binding.nestQrPart.addView(button);
+    }
+
+    private TextView familyHint() {
+        TextView hint = new TextView(this);
+        hint.setText(R.string.nest_family_card_editor_notice);
+        hint.setPadding(0, 0, 0, (int) (16 * getResources().getDisplayMetrics().density));
+        return hint;
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (familyCards == null) {
+            bindEditorFields();
+        } else if (familySnapshot != null) {
+            bindEditorFields();
+        } else {
+            familyCards.load(snapshot -> {
+                if (snapshot == null) {
+                    Toast.makeText(this, R.string.nest_family_card_unavailable, Toast.LENGTH_LONG).show();
+                    finish();
+                    return;
+                }
+                familySnapshot = snapshot;
+                if (!viewModel.getInitialized()) {
+                    viewModel.setLoyaltyCard(snapshot.getCard());
+                    viewModel.setUpdateLoyaltyCard(snapshot.getVersion() > 0);
+                    viewModel.setInitialized(true);
+                }
+                bindEditorFields();
+                setupFamilyQrRestore();
+                binding.nestEditorScroll.setVisibility(View.VISIBLE);
+                binding.fabSave.setVisibility(View.VISIBLE);
+            });
+        }
+    }
 
+    @SuppressLint("DefaultLocale")
+    private void bindEditorFields() {
         Log.i(TAG, "To view card: " + viewModel.getLoyaltyCardId());
 
         onResuming = true;
@@ -897,7 +982,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         validBalance = true;
         Log.d(TAG, "Setting balance to " + balance);
 
-        if (groupsChips.getChildCount() == 0) {
+        if (familyCards == null && groupsChips.getChildCount() == 0) {
             List<Group> existingGroups = DBHelper.getGroups(mDatabase);
 
             List<Group> loyaltyCardGroups = DBHelper.getLoyaltyCardGroups(mDatabase, viewModel.getLoyaltyCardId());
@@ -966,7 +1051,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
         Integer headerColor = viewModel.getLoyaltyCard().headerColor;
         if (headerColor != null) {
-            thumbnail.setOnClickListener(new ChooseCardImage());
+            if (familyCards == null) thumbnail.setOnClickListener(new ChooseCardImage());
             thumbnailEditIcon.setBackgroundColor(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE);
             thumbnailEditIcon.setColorFilter(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.WHITE : Color.BLACK);
         }
@@ -1532,7 +1617,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     }
 
     private void doSave() {
-        if (isFinishing()) {
+        if (isFinishing() || familySaving || (familyCards != null && familySnapshot == null)) {
             // If we are done saving, ignore any queued up save button presses
             return;
         }
@@ -1554,11 +1639,11 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             hasError = true;
         }
 
-        if (viewModel.getLoyaltyCard().cardId.isEmpty() && viewModel.getLoyaltyCard().nestQr != null
+        if (familyCards == null && viewModel.getLoyaltyCard().cardId.isEmpty() && viewModel.getLoyaltyCard().nestQr != null
                 && viewModel.getLoyaltyCard().barcodeType == null) {
             viewModel.getLoyaltyCard().setCardId(viewModel.getLoyaltyCard().nestQr);
         }
-        if (viewModel.getLoyaltyCard().cardId.isEmpty()) {
+        if (familyCards == null && viewModel.getLoyaltyCard().cardId.isEmpty()) {
             cardIdFieldView.setError(getString(R.string.field_must_not_be_empty));
 
             // Focus element if first error element
@@ -1596,6 +1681,26 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             }
         }
         if (hasError) {
+            return;
+        }
+
+        if (familyCards != null) {
+            if (!familyCards.valid(codeCard, familySnapshot)) {
+                new MaterialAlertDialogBuilder(this)
+                        .setMessage(R.string.nest_family_card_invalid)
+                        .setPositiveButton(android.R.string.ok, null).show();
+                return;
+            }
+            if (familyCards.requiresNumericQrConfirmation(codeCard, familySnapshot)) {
+                new MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.nest_family_numeric_qr_title)
+                        .setMessage(R.string.nest_family_numeric_qr_notice)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.nest_family_confirm_loyalty_qr, (dialog, which) -> saveFamilyCard(codeCard, true))
+                        .show();
+            } else {
+                saveFamilyCard(codeCard, false);
+            }
             return;
         }
 

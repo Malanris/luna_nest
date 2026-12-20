@@ -152,6 +152,25 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         }
     }
 
+    /** The settings screen can update the stored session while the main activity is paused. */
+    suspend fun restoreStoredSession() = withContext(Dispatchers.IO) {
+        lock.withLock {
+            try {
+                session = protectedStorage { secrets.loadSession()?.let(Session::read) }
+                if (session == null) mutable.value = NestFamilyAccountState(busy = false)
+                else {
+                    publish()
+                    mutable.update { it.copy(busy = false, problem = null) }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                session = null
+                mutable.value = NestFamilyAccountState(busy = false, problem = error.problem())
+            }
+        }
+    }
+
     /** Available offline, without refreshing or using any network credential. */
     suspend fun localScope(): NestFamilyLocalScope? = withContext(Dispatchers.IO) {
         lock.withLock { familyScope() }

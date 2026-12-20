@@ -116,8 +116,9 @@ internal fun planDateLabel(day: LocalDate, style: FormatStyle = FormatStyle.FULL
 
 @Composable
 internal fun NestPlansScreen(
-    state: NestPlansState, model: NestPlansModel, today: LocalDate,
-    jumpTo: LocalDate?, onJumpHandled: () -> Unit, modifier: Modifier = Modifier
+    state: NestPlansState, model: NestPlanActions, today: LocalDate,
+    jumpTo: LocalDate?, onJumpHandled: () -> Unit, modifier: Modifier = Modifier,
+    canEdit: Boolean = true, remindersAvailable: Boolean = true
 ) {
     var selectedEpoch by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     LaunchedEffect(jumpTo) {
@@ -157,7 +158,7 @@ internal fun NestPlansScreen(
             TextButton(onClick = { selectedEpoch = today.toEpochDay() }) {
                 Text(stringResource(R.string.nest_plans_today))
             }
-            IconButton(onClick = { open(null) }, enabled = !state.loading,
+            IconButton(onClick = { open(null) }, enabled = canEdit && !state.loading,
                 modifier = Modifier.testTag("nest_plan_add")) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.nest_plans_add),
                     tint = if (state.loading) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
@@ -199,6 +200,7 @@ internal fun NestPlansScreen(
     if (editing && (editingId == 0L || existing != null)) {
         PlanEditor(
             existing, LocalDate.ofEpochDay(editingDay), onDismiss = { editing = false },
+            canEdit = canEdit, remindersAvailable = remindersAvailable,
             onSave = { details, done ->
                 model.save(existing?.id, details) { success ->
                     if (success) {
@@ -349,7 +351,8 @@ private enum class Picker { DATE, START, END }
 @Composable
 private fun PlanEditor(
     event: PlanEvent?, day: LocalDate, onDismiss: () -> Unit,
-    onSave: (PlanDetails, (Boolean) -> Unit) -> Unit, onDelete: ((Boolean) -> Unit) -> Unit
+    onSave: (PlanDetails, (Boolean) -> Unit) -> Unit, onDelete: ((Boolean) -> Unit) -> Unit,
+    canEdit: Boolean = true, remindersAvailable: Boolean = true
 ) {
     val previous = event?.details
     var title by rememberSaveable(event?.id) { mutableStateOf(previous?.title.orEmpty()) }
@@ -421,19 +424,19 @@ private fun PlanEditor(
                     if (end != null && end!! <= start) Text(stringResource(R.string.nest_plans_time_error),
                         color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
-                PlanReminderPicker(allDay, reminder) { reminder = it }
+                if (remindersAvailable && canEdit) PlanReminderPicker(allDay, reminder) { reminder = it }
                 OutlinedTextField(place, { place = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.nest_plans_place)) }, singleLine = true)
                 OutlinedTextField(note, { note = it }, modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.nest_plans_note)) }, minLines = 2, maxLines = 4)
                 if (failed) Text(stringResource(R.string.nest_plans_error), color = MaterialTheme.colorScheme.error)
-                if (event != null) TextButton(enabled = !saving, onClick = { failed = false; confirmDelete = true }) {
+                if (event != null && canEdit) TextButton(enabled = !saving, onClick = { failed = false; confirmDelete = true }) {
                     Text(stringResource(R.string.nest_plans_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
         confirmButton = {
-            Button(enabled = draft.valid && !saving, modifier = Modifier.testTag("nest_plan_save"), onClick = {
+            Button(enabled = canEdit && draft.valid && !saving, modifier = Modifier.testTag("nest_plan_save"), onClick = {
                 saving = true
                 onSave(draft) { saved -> saving = false; failed = !saved }
             }) { Text(stringResource(R.string.nest_shopping_save)) }

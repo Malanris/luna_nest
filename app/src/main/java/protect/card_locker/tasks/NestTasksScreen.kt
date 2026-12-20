@@ -259,7 +259,7 @@ internal fun NestTasksScreen(
                     HorizontalDivider()
                     DropdownMenuItem(text = { Text(stringResource(R.string.nest_shared_tasks_title)) }, onClick = {
                         familyMenu = false
-                        context.startActivity(protect.card_locker.familytasks.NestSharedTasksActivity.intent(context, tasks = true))
+                        context.startActivity(protect.card_locker.familytasks.NestSharedTasksActivity.intent(context))
                     })
                 }
             }

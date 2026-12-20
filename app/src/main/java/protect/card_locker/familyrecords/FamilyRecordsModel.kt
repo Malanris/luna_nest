@@ -42,7 +42,7 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
             try {
                 local = account.localScope()
                 if (local == null) return@withLock clear()
-                project(local, working = true)
+                if (current.value.scope != local.scope()) project(local)
                 var session = account.syncSession() ?: return@withLock project(local, offline = true)
                 check(session.scope() == local.scope())
                 try {
@@ -103,11 +103,27 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Reads only the requested card and never obtains or refreshes an access token. */
+    suspend fun localCard(account: NestFamilyAccountModel, scope: SharedTaskScope, id: String,
+        adding: Boolean): Pair<FamilyRecord?, Boolean>? = withContext(Dispatchers.IO) {
+        val local = account.localScope() ?: return@withContext null
+        if (local.scope() != scope || !isNestUuid(id)) return@withContext null
+        val p = store.projection(scope)
+        val writable = local.family.role in setOf("admin", "editor") && store.activated(scope)
+        val pending = p.queue.firstOrNull { !it.blocked && it.envelope.id == id }
+        val server = p.snapshots.firstOrNull { it.id == id }
+        if (adding) return@withContext if (writable && pending == null && server == null) null to true else null
+        val e = pending?.envelope ?: server ?: return@withContext null
+        if (e.deleted || e.kind != FamilyRecordKind.CARD) return@withContext null
+        val row = FamilyRecord(e.id, e.kind, decode(local.familyKey, scope.familyId, e), e.version, pending != null)
+        if (account.localScope()?.scope() == scope) row to writable else null
+    }
+
     fun submit(account: NestFamilyAccountModel, scope: SharedTaskScope, writes: List<FamilyRecordWrite>,
-        done: (Boolean) -> Unit) {
+        refreshAfter: Boolean = true, done: (Boolean) -> Unit) {
         // Detach UI JSON before IO; never retain an editable reference to a confirmed draft.
         val input = writes.map { it.copy(payload = JSONObject(it.payload.toString())) }
-        mutate(account, scope, done) { local ->
+        mutate(account, scope, done, refreshAfter) { local ->
             require(local.family.role in setOf("editor", "admin"))
             require(input.size in 1..500 && input.map { it.id }.toSet().size == input.size)
             val projection = store.projection(scope)
@@ -156,7 +172,7 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
         mutate(account, scope, {}) { store.discard(scope, operation) }
 
     private fun mutate(account: NestFamilyAccountModel, scope: SharedTaskScope, done: (Boolean) -> Unit,
-        action: suspend (NestFamilyLocalScope) -> Unit) {
+        refreshAfter: Boolean = true, action: suspend (NestFamilyLocalScope) -> Unit) {
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
                 lock.withLock {
@@ -172,7 +188,7 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             done(ok)
-            if (ok) refresh(account)
+            if (ok && refreshAfter) refresh(account)
         }
     }
 
@@ -186,7 +202,8 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
         fun display(e: RecordEnvelope, pending: Boolean) = FamilyRecord(e.id, e.kind, decode(local.familyKey, scope.familyId, e), e.version, pending)
         val visible = rows.values.filterNot { it.deleted }.map { display(it, it.id in waiting) }
         val errors = p.queue.filter { it.blocked }.map { RecordConflict(it.envelope.op, display(it.envelope, true), it.envelope.deleted) }
-        current.value = FamilyRecordsState(scope, visible, errors, waiting.size, working, store.activated(scope), offline, unavailable)
+        val next = FamilyRecordsState(scope, visible, errors, waiting.size, working, store.activated(scope), offline, unavailable)
+        if (!stableFamilyProjection(current.value, next)) current.value = next
     }
 
     private fun decode(key: String, familyId: String, e: RecordEnvelope): JSONObject {
@@ -196,4 +213,17 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
 
     private fun NestFamilyLocalScope.scope() = SharedTaskScope(serverUrl, account.id, family.id)
     private fun NestFamilySyncSession.scope() = SharedTaskScope(serverUrl, account.id, family.id)
+}
+
+/** JSON payloads are reconstructed on each pull; do not recompose an unchanged projection. */
+internal fun stableFamilyProjection(old: FamilyRecordsState, next: FamilyRecordsState): Boolean {
+    if (old.copy(records = emptyList(), conflicts = emptyList()) !=
+        next.copy(records = emptyList(), conflicts = emptyList())) return false
+    fun same(a: FamilyRecord, b: FamilyRecord): Boolean =
+        a.id == b.id && a.kind == b.kind && a.version == b.version &&
+            a.pending == b.pending && a.payload.toString() == b.payload.toString()
+    return old.records.size == next.records.size && old.records.zip(next.records).all { (a, b) -> same(a, b) } &&
+        old.conflicts.size == next.conflicts.size && old.conflicts.zip(next.conflicts).all { (a, b) ->
+            a.operation == b.operation && a.deleted == b.deleted && same(a.record, b.record)
+        }
 }

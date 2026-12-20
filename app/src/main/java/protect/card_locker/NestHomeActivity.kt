@@ -136,6 +136,8 @@ internal fun NestDashboard(
     shoppingContent: @Composable (Modifier) -> Unit,
     plansContent: @Composable (Modifier) -> Unit,
     tasksContent: @Composable (Modifier) -> Unit,
+    cardsContent: (@Composable (Modifier) -> Unit)? = null,
+    familyConnected: Boolean = false,
     onSettings: () -> Unit
 ) {
     val columns = if (LocalConfiguration.current.screenWidthDp >= 650) 4 else 2
@@ -159,6 +161,10 @@ internal fun NestDashboard(
                     Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
                 }
             }
+            if (section == NestSection.CARDS && cardsContent != null) {
+                cardsContent(Modifier.weight(1f))
+                return@Column
+            }
             if (section == NestSection.SHOPPING) {
                 shoppingContent(Modifier.weight(1f))
                 return@Column
@@ -180,7 +186,8 @@ internal fun NestDashboard(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.nest_overview), style = MaterialTheme.typography.headlineMedium)
-                            Text(stringResource(R.string.nest_offline), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(if (familyConnected) R.string.nest_family_space_status else R.string.nest_offline),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     item(key = "home-tiles") {
@@ -206,7 +213,7 @@ internal fun NestDashboard(
                                         } else if (tile == NestSection.TASKS && taskCount != null) {
                                             Text(taskCount.toString(), style = MaterialTheme.typography.headlineMedium)
                                             Text(stringResource(R.string.nest_tasks_to_do))
-                                        } else {
+                                        } else if (!familyConnected) {
                                             Text(stringResource(R.string.nest_local_cards))
                                         }
                                     }

@@ -60,4 +60,5 @@
     <string name="nest_family_error_network">Не удалось безопасно подключиться. Проверь адрес сервера и интернет.</string>
     <string name="nest_family_error_server">Сервер не смог выполнить действие. Попробуй ещё раз.</string>
     <string name="nest_family_error_storage">Не удалось открыть или обновить защищённое хранилище. Учётные данные не сохраняются без шифрования.</string>
+    <string name="nest_family_space_status">Семейное пространство</string>
 </resources>

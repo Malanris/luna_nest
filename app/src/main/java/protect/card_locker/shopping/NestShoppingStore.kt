@@ -139,8 +139,21 @@ internal data class NestShoppingState(
     val pendingCount get() = data.entries.count { !it.bought }
 }
 
+internal interface NestShoppingActions {
+    fun refresh()
+    fun select(id: Long)
+    fun addList(name: String)
+    fun rename(id: Long, name: String)
+    fun removeList(id: Long)
+    fun addQuick(listId: Long?, defaultName: String, name: String, quantity: String, onFinished: (Boolean) -> Unit)
+    fun edit(item: ShoppingEntry, name: String, quantity: String, category: String)
+    fun mark(item: ShoppingEntry, bought: Boolean)
+    fun remove(item: ShoppingEntry)
+    fun removeBought(listId: Long)
+}
+
 internal class NestShoppingModel(application: Application, private val savedState: SavedStateHandle) :
-    AndroidViewModel(application) {
+    AndroidViewModel(application), NestShoppingActions {
     private val db = NestShoppingDb.get(application)
     private val serial = Mutex()
     private val mutableState = MutableStateFlow(NestShoppingState(selectedId = savedState[SELECTED_LIST]))
@@ -148,28 +161,28 @@ internal class NestShoppingModel(application: Application, private val savedStat
 
     init { refresh() }
 
-    fun refresh() = mutate { null }
+    override fun refresh() = mutate { null }
 
-    fun select(id: Long) {
+    override fun select(id: Long) {
         mutableState.update { state ->
             if (state.data.lists.any { it.id == id }) state.copy(selectedId = id) else state
         }
         savedState[SELECTED_LIST] = mutableState.value.selectedId
     }
 
-    fun addList(name: String) = mutate { createList(name) }
-    fun rename(id: Long, name: String) = mutate { renameList(id, name); null }
-    fun removeList(id: Long) = mutate { deleteList(id); null }
-    fun addQuick(listId: Long?, defaultName: String, name: String, quantity: String, onFinished: (Boolean) -> Unit) =
+    override fun addList(name: String) = mutate { createList(name) }
+    override fun rename(id: Long, name: String) = mutate { renameList(id, name); null }
+    override fun removeList(id: Long) = mutate { deleteList(id); null }
+    override fun addQuick(listId: Long?, defaultName: String, name: String, quantity: String, onFinished: (Boolean) -> Unit) =
         mutate(onFinished) {
             if (listId == null) addToDefaultList(defaultName, name, quantity)
             else { addItem(listId, name, quantity, ""); null }
         }
-    fun edit(item: ShoppingEntry, name: String, quantity: String, category: String) =
+    override fun edit(item: ShoppingEntry, name: String, quantity: String, category: String) =
         mutate { editItem(item, name, quantity, category); null }
-    fun mark(item: ShoppingEntry, bought: Boolean) = mutate { setBought(item, bought); null }
-    fun remove(item: ShoppingEntry) = mutate { deleteItem(item); null }
-    fun removeBought(listId: Long) = mutate { clearBought(listId); null }
+    override fun mark(item: ShoppingEntry, bought: Boolean) = mutate { setBought(item, bought); null }
+    override fun remove(item: ShoppingEntry) = mutate { deleteItem(item); null }
+    override fun removeBought(listId: Long) = mutate { clearBought(listId); null }
 
     private fun mutate(action: NestShoppingDb.() -> Long?) = mutate({}, action)
 

@@ -54,6 +54,8 @@ import java.util.List;
 import protect.card_locker.*;
 import protect.card_locker.cardimageview.LoyaltyCardImageViewActivity;
 import protect.card_locker.databinding.LoyaltyCardViewLayoutBinding;
+import protect.card_locker.familyrecords.cards.FamilyCardBridge;
+import protect.card_locker.familyrecords.cards.FamilyCardViewActivity;
 import protect.card_locker.preferences.Settings;
 import protect.card_locker.preferences.SettingsActivity;
 import protect.card_locker.shared.ForegroundColorHelper;
@@ -63,6 +65,10 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     private static final String TAG = "Catima";
 
     private Handler extendScreenOnHandler = null;
+
+    private FamilyCardBridge familyCards;
+    private FamilyCardBridge.Snapshot familySnapshot;
+    private boolean deletingFamilyCard;
 
     int loyaltyCardId;
     ArrayList<Integer> cardList;
@@ -246,7 +252,12 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
         extractIntentFields(getIntent());
 
-        database = new DBHelper(this).getWritableDatabase();
+        if (this instanceof FamilyCardViewActivity) {
+            familyCards = new FamilyCardBridge(this);
+            binding.container.setVisibility(View.INVISIBLE);
+        } else {
+            database = new DBHelper(this).getWritableDatabase();
+        }
         importURIHelper = new ImportURIHelper(this);
         mainImageRenderer = new LoyaltyCardMainImageRenderer(this, this);
 
@@ -265,6 +276,10 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         });
 
         binding.fabEdit.setOnClickListener(v -> {
+            if (familyCards != null) {
+                if (familySnapshot != null && !deletingFamilyCard) familyCards.edit(familySnapshot);
+                return;
+            }
             Intent intent = new Intent(getApplicationContext(), LoyaltyCardEditActivity.class);
             Bundle bundle = new Bundle();
             bundle.putInt(LoyaltyCardEditActivity.BUNDLE_ID, loyaltyCardId);
@@ -298,6 +313,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
             }
         });
         binding.iconContainer.setOnLongClickListener(view -> {
+            if (familyCards != null) return false;
             Intent intent = new Intent(getApplicationContext(), LoyaltyCardEditActivity.class);
             Bundle bundle = new Bundle();
             bundle.putInt(LoyaltyCardEditActivity.BUNDLE_ID, loyaltyCardId);
@@ -358,7 +374,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
                     setScalerWidthGuideline(loyaltyCard.zoomLevelWidth);
                 }
 
-                DBHelper.updateLoyaltyCardZoomLevel(database, loyaltyCardId, loyaltyCard.zoomLevel, loyaltyCard.zoomLevelWidth);
+                if (familyCards == null) {
+                    DBHelper.updateLoyaltyCardZoomLevel(database, loyaltyCardId, loyaltyCard.zoomLevel, loyaltyCard.zoomLevelWidth);
+                }
                 renderCurrentMainImage(true);
             }
             @Override
@@ -460,23 +478,42 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         applyWindowPreferences(window);
         configurePausedNfc(settings.getDisableNfcWhileViewingCard());
 
+        if (familyCards != null) {
+            if (familySnapshot != null) nestRestoredQr = nestShowingQr;
+            familySnapshot = null;
+            invalidateOptionsMenu();
+            familyCards.load(snapshot -> {
+                if (snapshot == null) {
+                    Toast.makeText(this, R.string.nest_family_card_unavailable, Toast.LENGTH_LONG).show();
+                    finish();
+                    return;
+                }
+                familySnapshot = snapshot;
+                loyaltyCard = snapshot.getCard();
+                displayCurrentCard(window);
+                invalidateOptionsMenu();
+            });
+            return;
+        }
+
         if (!loadCurrentCardFromDatabase()) {
             finish();
             return;
         }
 
+        displayCurrentCard(window);
+        DBHelper.updateLoyaltyCardLastUsed(database, loyaltyCard.id);
+        invalidateOptionsMenu();
+        ShortcutHelper.updateShortcuts(this);
+        listWidget.updateAll(LoyaltyCardViewActivity.this);
+    }
+
+    private void displayCurrentCard(Window window) {
         populateStateFromCurrentCard();
         showHideElementsForScreenSize();
         bindCardIdDescriptionInteractions();
         applyCardStyling(window);
         refreshDisplayedCardMedia();
-
-        DBHelper.updateLoyaltyCardLastUsed(database, loyaltyCard.id);
-
-        invalidateOptionsMenu();
-
-        ShortcutHelper.updateShortcuts(this);
-        listWidget.updateAll(LoyaltyCardViewActivity.this);
     }
 
     @Override
@@ -528,7 +565,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         }
 
         // Some users scan cards directly from the lock screen, so keep the historical unlock behavior.
-        if (settings.getDisableLockscreenWhileViewingCard()) {
+        if (familyCards == null && settings.getDisableLockscreenWhileViewingCard()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                 setShowWhenLocked(true);
             } else {
@@ -587,7 +624,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
     private void populateStateFromCurrentCard() {
         setTitle(loyaltyCard.store);
-        loyaltyCardGroups = DBHelper.getLoyaltyCardGroups(database, loyaltyCardId);
+        loyaltyCardGroups = familyCards == null ? DBHelper.getLoyaltyCardGroups(database, loyaltyCardId) : java.util.Collections.emptyList();
         boolean prefersQr = nestRestoredQr != null ? nestRestoredQr : loyaltyCard.nestQrFirst;
         nestRestoredQr = null;
         selectNestCode(prefersQr);
@@ -602,8 +639,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         if (nestShowingQr) {
             format = CatimaBarcode.fromBarcode(com.google.zxing.BarcodeFormat.QR_CODE);
             barcodeIdString = qr;
-            barcodeEncoding = loyaltyCard.nestQr == null && loyaltyCard.hasLegacyQr()
-                    ? loyaltyCard.barcodeEncoding : java.nio.charset.StandardCharsets.UTF_8;
+            barcodeEncoding = familySnapshot != null ? familySnapshot.getQrEncoding()
+                    : loyaltyCard.nestQr == null && loyaltyCard.hasLegacyQr()
+                        ? loyaltyCard.barcodeEncoding : java.nio.charset.StandardCharsets.UTF_8;
         } else {
             format = loyaltyCard.barcodeType;
             barcodeIdString = loyaltyCard.barcodeId;
@@ -785,6 +823,19 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     public boolean onPrepareOptionsMenu(Menu menu) {
         super.onPrepareOptionsMenu(menu);
 
+        if (familyCards != null) {
+            boolean writable = familySnapshot != null && familySnapshot.getEditable() && !deletingFamilyCard;
+            menu.findItem(R.id.action_share).setVisible(false);
+            menu.findItem(R.id.action_star_unstar).setVisible(false);
+            menu.findItem(R.id.action_overflow).setVisible(writable);
+            menu.findItem(R.id.nest_edit_card_action).setVisible(writable);
+            menu.findItem(R.id.action_delete).setVisible(writable);
+            menu.findItem(R.id.action_archive).setVisible(false);
+            menu.findItem(R.id.action_unarchive).setVisible(false);
+            menu.findItem(R.id.action_duplicate).setVisible(false);
+            return true;
+        }
+
         if (loyaltyCard != null) {
             if (loyaltyCard.starStatus == 1) {
                 menu.findItem(R.id.action_star_unstar).setIcon(R.drawable.ic_starred);
@@ -809,6 +860,35 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
+
+        if (familyCards != null && id != android.R.id.home) {
+            if (id == R.id.nest_edit_card_action) {
+                binding.fabEdit.performClick();
+                return true;
+            }
+            if (id == R.id.action_delete && familySnapshot != null && familySnapshot.getEditable() && !deletingFamilyCard) {
+                FamilyCardBridge.Snapshot selected = familySnapshot;
+                new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.shared_cards_delete)
+                    .setMessage(R.string.nest_family_card_delete_notice)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.confirm, (dialog, which) -> {
+                        if (deletingFamilyCard) return;
+                        deletingFamilyCard = true;
+                        invalidateOptionsMenu();
+                        familyCards.delete(selected, ok -> {
+                            deletingFamilyCard = false;
+                            if (ok) finish();
+                            else {
+                                Toast.makeText(this, R.string.shared_cards_error, Toast.LENGTH_LONG).show();
+                                invalidateOptionsMenu();
+                            }
+                        });
+                    }).show();
+                return true;
+            }
+            return super.onOptionsItemSelected(item);
+        }
 
         if (id == android.R.id.home) {
             finish();
@@ -1038,7 +1118,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
             }
 
             binding.bottomAppBar.setVisibility(View.VISIBLE);
-            binding.fabEdit.setVisibility(View.GONE);
+            binding.fabEdit.setVisibility(
+                    familySnapshot != null && familySnapshot.getEditable() ? View.VISIBLE : View.GONE);
             unsetFullscreenMode();
         }
         Log.d("setFullScreen", "Is full screen enabled? " + enabled + " Zoom Level = " + binding.barcodeScaler.getProgress());

@@ -21,6 +21,7 @@ import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModelProvider
 import protect.card_locker.plans.OPEN_PLAN_REMINDER
 import protect.card_locker.plans.PLAN_DAY_EXTRA
@@ -33,6 +34,14 @@ import protect.card_locker.plans.rememberPlansNow
 import protect.card_locker.shopping.NestShoppingModel
 import protect.card_locker.shopping.NestShoppingScreen
 import protect.card_locker.family.NestLocalProfileGuard
+import protect.card_locker.family.NestFamilyAccountModel
+import protect.card_locker.familyrecords.FamilyRecordsModel
+import protect.card_locker.familyrecords.FamilyRecordsScreen
+import protect.card_locker.familyrecords.FamilyRecordKind
+import protect.card_locker.familyrecords.calendar.parseSharedEvent
+import protect.card_locker.familytasks.NestSharedTasksModel
+import protect.card_locker.familytasks.SharedTaskScope
+import protect.card_locker.familytasks.SharedTasksScreen
 import protect.card_locker.familyrecords.SharedSection
 import protect.card_locker.familytasks.NestSharedTasksActivity
 import protect.card_locker.tasks.NestTasksModel
@@ -54,6 +63,8 @@ import androidx.appcompat.widget.SearchView
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
@@ -76,6 +87,10 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
@@ -88,7 +103,11 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private val nestTasksModel by lazy { ViewModelProvider(this)[NestTasksModel::class.java] }
     private var nestJumpToPlanDay by mutableStateOf<LocalDate?>(null)
     private lateinit var nestPageSwitcher: NestPageSwitcher
-    private val nestPages = mutableMapOf<NestSection, View>()
+    private val nestPages = mutableMapOf<Pair<NestSection, Boolean>, View>()
+    private val familyAccount by lazy { ViewModelProvider(this)[NestFamilyAccountModel::class.java] }
+    private val familyRecords by lazy { ViewModelProvider(this)[FamilyRecordsModel::class.java] }
+    private val familyTasks by lazy { ViewModelProvider(this)[NestSharedTasksModel::class.java] }
+    private var openLocalPlanReminder by mutableStateOf(false)
     private lateinit var binding: MainActivityBinding
     private lateinit var contentMainBinding: ContentMainBinding
     private lateinit var mDatabase: SQLiteDatabase
@@ -408,15 +427,38 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         binding.toolbar.setBackgroundColor(Utils.resolveBackgroundColor(this))
         supportActionBar?.setTitle(R.string.nest_brand)
 
-        nestPages[NestSection.CARDS] = binding.nestCardsPage
+        nestUsesFamilyRecords = NestLocalProfileGuard(applicationContext).restrictToPrimary()
+        nestPages[NestSection.CARDS to false] = binding.nestCardsPage
         nestPageSwitcher = NestPageSwitcher(binding.nestPageFrame)
         nestPageSwitcher.show(nestPage(nestSection), 0)
         binding.nestNavigation.setContent {
             NestTheme(this) { NestNavigation(nestSection, ::selectNestSection) }
         }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                if (!nestUsesFamilyRecords) return@repeatOnLifecycle
+                familyAccount.restoreStoredSession()
+                combine(snapshotFlow { if (openLocalPlanReminder) 0 else familySyncGroup(nestSection) },
+                    familyAccount.state) { group, state ->
+                    group to state.activeFamily?.id?.takeIf { state.hasFamilyKey }?.let { familyId ->
+                        state.account?.id?.let { actor -> SharedTaskScope(state.serverUrl.orEmpty(), actor, familyId) }
+                    }
+                }.distinctUntilChanged().collectLatest { (group, scope) ->
+                    if (group == 0 || scope == null) return@collectLatest
+                    while (true) {
+                        if (group != 1) familyRecords.refresh(familyAccount)
+                        if (group != 2) familyTasks.refresh(familyAccount)
+                        delay(if (group == 2) 4_000L else 8_000L)
+                    }
+                }
+            }
+        }
     }
 
-    private fun nestPage(section: NestSection): View = nestPages.getOrPut(section) {
+    private fun openFamilyAccount() = startActivity(NestSharedTasksActivity.intent(this))
+
+    private fun nestPage(section: NestSection): View =
+        nestPages.getOrPut(section to (section == NestSection.CARDS && nestUsesFamilyRecords)) {
         ComposeView(this).apply {
             when (section) {
                 NestSection.SHOPPING -> id = R.id.nest_shopping_compose_page
@@ -438,12 +480,34 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                     } else LocalDateTime.now()
                     val today = now.toLocalDate()
                     val nextPlan = remember(plans.events, now) { plans.events.firstOrNull { it.details.isUpcoming(now) } }
+                    val accountState = if (nestUsesFamilyRecords) familyAccount.state.collectAsState().value else null
+                    val remoteScope = accountState?.let { state ->
+                        state.activeFamily?.let { family ->
+                            state.account?.id?.let { actor -> SharedTaskScope(state.serverUrl.orEmpty(), actor, family.id) }
+                        }
+                    }
+                    val remoteRecords = if (nestUsesFamilyRecords) {
+                        familyRecords.state.collectAsState().value.takeIf {
+                            remoteScope != null && accountState?.hasFamilyKey == true && it.scope == remoteScope
+                        }?.records
+                    } else null
+                    val remoteTasks = if (nestUsesFamilyRecords) {
+                        familyTasks.state.collectAsState().value.takeIf {
+                            remoteScope != null && accountState?.hasFamilyKey == true && it.scope == remoteScope
+                        }
+                    } else null
+                    val remoteEvents = remember(remoteRecords) { remoteRecords?.filter { it.kind == FamilyRecordKind.EVENT }
+                        ?.mapNotNull { parseSharedEvent(it.payload) } }
                     NestDashboard(
                         section,
-                        if (nestUsesFamilyRecords) -1 else nestCardCount,
-                        shoppingCount = shopping.pendingCount.takeUnless { nestUsesFamilyRecords || shopping.loading || shopping.error },
-                        planCount = plans.events.count { it.details.day == today }.takeUnless { nestUsesFamilyRecords || plans.loading || plans.error },
-                        taskCount = tasks.activeCount.takeUnless { tasks.loading || tasks.error },
+                        if (nestUsesFamilyRecords) remoteRecords?.count { it.kind == FamilyRecordKind.CARD } ?: -1 else nestCardCount,
+                        shoppingCount = if (nestUsesFamilyRecords) remoteRecords?.count {
+                            it.kind == FamilyRecordKind.SHOPPING_ITEM && !it.payload.optBoolean("bought")
+                        } else shopping.pendingCount.takeUnless { shopping.loading || shopping.error },
+                        planCount = if (nestUsesFamilyRecords) remoteEvents?.count { it.day == today } else
+                            plans.events.count { it.details.day == today }.takeUnless { plans.loading || plans.error },
+                        taskCount = if (nestUsesFamilyRecords) remoteTasks?.rows?.count { it.envelope.status != "done" } else
+                            tasks.activeCount.takeUnless { tasks.loading || tasks.error },
                         nextPlan = nextPlan.takeUnless { nestUsesFamilyRecords },
                         onUpcomingClick = {
                             nestJumpToPlanDay = nextPlan?.details?.day
@@ -451,17 +515,30 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                         },
                         onSelect = ::selectNestSection,
                         plansContent = { modifier ->
-                            NestPlansScreen(plans, nestPlansModel, today, nestJumpToPlanDay,
+                            if (nestUsesFamilyRecords && !openLocalPlanReminder)
+                                FamilyRecordsScreen(SharedSection.EVENTS, familyAccount, familyRecords, ::openFamilyAccount, modifier)
+                            else NestPlansScreen(plans, nestPlansModel, today, nestJumpToPlanDay,
                                 { nestJumpToPlanDay = null }, modifier)
                         },
                         tasksContent = { modifier ->
-                            NestTasksScreen(tasks, nestTasksModel, today, nestSection == NestSection.TASKS,
+                            if (nestUsesFamilyRecords) SharedTasksScreen(familyAccount, familyTasks,
+                                accountState?.hasFamilyKey == true && remoteScope != null, ::openFamilyAccount, modifier)
+                            else NestTasksScreen(tasks, nestTasksModel, today, nestSection == NestSection.TASKS,
                                 rememberNestVerticalHinge(), modifier)
                         },
                         shoppingContent = { modifier ->
-                            NestShoppingScreen(shopping, nestShoppingModel, nestSection == NestSection.SHOPPING,
+                            if (nestUsesFamilyRecords)
+                                FamilyRecordsScreen(SharedSection.SHOPPING, familyAccount, familyRecords, ::openFamilyAccount, modifier,
+                                    nestSection == NestSection.SHOPPING, rememberNestVerticalHinge())
+                            else NestShoppingScreen(shopping, nestShoppingModel, nestSection == NestSection.SHOPPING,
                                 rememberNestVerticalHinge(), modifier)
-                        }
+                        },
+                        cardsContent = if (section == NestSection.CARDS && nestUsesFamilyRecords) {
+                            { modifier: androidx.compose.ui.Modifier ->
+                                FamilyRecordsScreen(SharedSection.CARDS, familyAccount, familyRecords, ::openFamilyAccount, modifier)
+                            }
+                        } else null,
+                        familyConnected = nestUsesFamilyRecords
                     ) {
                         mSettingsLauncher.launch(Intent(this@MainActivity, SettingsActivity::class.java))
                     }
@@ -483,16 +560,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         section == NestSection.SHOPPING || section == NestSection.TASKS
 
     private fun selectNestSection(target: NestSection) {
-        val family = when (target) {
-            NestSection.CARDS -> SharedSection.CARDS
-            NestSection.SHOPPING -> SharedSection.SHOPPING
-            NestSection.PLANS -> SharedSection.EVENTS
-            else -> null
-        }
-        if (family != null && NestLocalProfileGuard(applicationContext).restrictToPrimary()) {
-            startActivity(NestSharedTasksActivity.sectionIntent(this, family))
-            return
-        }
+        openLocalPlanReminder = false
         selectNestLocalSection(target)
     }
 
@@ -514,7 +582,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             ViewCompat.requestApplyInsets(binding.root)
         }
         nestPageSwitcher.show(nestPage(target), direction)
-        if (target == NestSection.CARDS) mWearSyncPermissionRequester.synchronize()
+        if (target == NestSection.CARDS && !nestUsesFamilyRecords) mWearSyncPermissionRequester.synchronize()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -529,6 +597,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         intent.removeExtra(PLAN_DAY_EXTRA)
         intent.action = null
         nestJumpToPlanDay = LocalDate.ofEpochDay(epoch)
+        openLocalPlanReminder = true
         selectNestLocalSection(NestSection.PLANS)
     }
 
@@ -536,10 +605,11 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         super.onResume()
         PlanReminderScheduler.refresh(this)
         nestTasksModel.refresh()
-        nestUsesFamilyRecords = NestLocalProfileGuard(applicationContext).restrictToPrimary()
-        if (nestUsesFamilyRecords && nestJumpToPlanDay == null &&
-            nestSection in setOf(NestSection.CARDS, NestSection.SHOPPING, NestSection.PLANS)) {
-            selectNestLocalSection(NestSection.HOME)
+        val familyMode = NestLocalProfileGuard(applicationContext).restrictToPrimary()
+        if (nestUsesFamilyRecords != familyMode) {
+            nestUsesFamilyRecords = familyMode
+            nestPageSwitcher.show(nestPage(nestSection), 0)
+            invalidateOptionsMenu()
         }
 
         if (mCurrentActionMode != null) {
@@ -605,7 +675,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             layoutManager.setSpanCount(settings.getPreferredColumnCount())
         }
 
-        if (nestSection == NestSection.CARDS) mWearSyncPermissionRequester.synchronize()
+        if (nestSection == NestSection.CARDS && !nestUsesFamilyRecords) mWearSyncPermissionRequester.synchronize()
     }
 
     private fun displayCardSetupOptions(menu: Menu, shouldShow: Boolean) {

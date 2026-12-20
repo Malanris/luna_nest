@@ -60,4 +60,5 @@
     <string name="nest_family_error_network">Could not reach the server securely. Check its address and your connection.</string>
     <string name="nest_family_error_server">The server did not complete that action. Try again.</string>
     <string name="nest_family_error_storage">Could not read or update protected device storage. No unencrypted credentials are saved.</string>
+    <string name="nest_family_space_status">Family space</string>
 </resources>

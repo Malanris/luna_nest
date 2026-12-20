@@ -156,7 +156,13 @@ internal data class NestPlansState(
     val error: Boolean = false
 )
 
-internal class NestPlansModel(application: Application) : AndroidViewModel(application) {
+internal interface NestPlanActions {
+    fun refresh()
+    fun save(id: Long?, details: PlanDetails, done: (Boolean) -> Unit)
+    fun delete(id: Long, done: (Boolean) -> Unit)
+}
+
+internal class NestPlansModel(application: Application) : AndroidViewModel(application), NestPlanActions {
     private val db = NestPlansDb.get(application)
     private val context = application.applicationContext
     private val mutex = Mutex()
@@ -165,13 +171,13 @@ internal class NestPlansModel(application: Application) : AndroidViewModel(appli
 
     init { refresh() }
 
-    fun refresh() = mutate({}, {})
-    fun save(id: Long?, details: PlanDetails, done: (Boolean) -> Unit) =
+    override fun refresh() = mutate({}, {})
+    override fun save(id: Long?, details: PlanDetails, done: (Boolean) -> Unit) =
         mutate(done) {
             val savedId = save(id, details)
             PlanReminderScheduler.eventChanged(context, savedId)
         }
-    fun delete(id: Long, done: (Boolean) -> Unit) = mutate(done) {
+    override fun delete(id: Long, done: (Boolean) -> Unit) = mutate(done) {
         delete(id)
         PlanReminderScheduler.eventChanged(context, id)
     }

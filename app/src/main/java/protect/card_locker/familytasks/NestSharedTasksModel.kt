@@ -65,7 +65,7 @@ internal class NestSharedTasksModel(app: Application) : AndroidViewModel(app) {
             try {
                 local = account.localScope()
                 if (local == null) return@withLock clearView()
-                show(local, working = true)
+                if (mutable.value.scope != local.scope()) show(local)
                 var session = account.syncSession() ?: return@withLock show(local, offline = true)
                 if (session.scope() != local.scope()) return@withLock clearView()
                 try {

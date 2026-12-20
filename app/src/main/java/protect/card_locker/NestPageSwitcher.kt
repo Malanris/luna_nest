@@ -57,3 +57,10 @@ internal class NestPageSwitcher(private val frame: FrameLayout) {
             .withEndAction { if (generation == token) settle() }.start()
     }
 }
+
+/** Home shows counts from both stores; data pages sync their own store. */
+internal fun familySyncGroup(section: NestSection): Int = when (section) {
+    NestSection.TASKS -> 1
+    NestSection.CARDS, NestSection.SHOPPING, NestSection.PLANS -> 2
+    NestSection.HOME -> 3
+}

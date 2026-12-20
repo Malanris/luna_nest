@@ -10,6 +10,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import protect.card_locker.NestSection
+import protect.card_locker.familySyncGroup
 import protect.card_locker.family.NestFamilyCipher
 import protect.card_locker.familyrecords.calendar.parseSharedEvent
 import protect.card_locker.familyrecords.calendar.shareEventPayload
@@ -26,6 +28,36 @@ class FamilyRecordsTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val scope = SharedTaskScope("https://nest.example", "account", "family")
     private val original = RecordEnvelope("op-1","record",FamilyRecordKind.EVENT,"author",1,false,"protected")
+
+    @Test fun regularBottomTabsReuseTheSameFamilyRecordSyncScope() {
+        val records = familySyncGroup(NestSection.CARDS)
+        assertEquals(records, familySyncGroup(NestSection.SHOPPING))
+        assertEquals(records, familySyncGroup(NestSection.PLANS))
+        assertNotEquals(records, familySyncGroup(NestSection.TASKS))
+        assertNotEquals(records, familySyncGroup(NestSection.HOME))
+    }
+
+    @Test fun quietPollingOnlyPublishesActualChanges() {
+        val id = "735e1b31-1fd8-4c91-a585-b19801d8d7ab"
+        val base = FamilyRecord(id, FamilyRecordKind.CARD, JSONObject().put("name", "Demo"), 1L, false)
+        val state = FamilyRecordsState(scope = scope, records = listOf(base))
+        assertTrue(stableFamilyProjection(state, state.copy(records = listOf(base.copy(payload =
+            JSONObject().put("name", "Demo"))))))
+        assertFalse(stableFamilyProjection(state, state.copy(records = listOf(base.copy(payload =
+            JSONObject().put("name", "Changed"))))))
+        assertFalse(stableFamilyProjection(state, state.copy(offline = true)))
+        assertFalse(stableFamilyProjection(state, state.copy(scope = scope.copy(accountId = "other"))))
+    }
+
+    @Test fun localUiIdsStayStableAcrossRecordOrderAndAvoidCollisions() {
+        val a = "00000000-0000-0000-0000-000000000000"
+        val b = "00000000-0000-0001-0000-000000000001"
+        val c = "00000000-0000-0001-0000-000000000002"
+        val ids = familyUiIds(listOf(a, b, c))
+        assertEquals(ids, familyUiIds(listOf(c, b, a)))
+        assertEquals(3, ids.values.toSet().size)
+        assertFalse(ids.values.any { it == 0L || it == -1L })
+    }
 
     @Test fun offlineOutboxIsAtomicAndRestrictedByAccountAndFamily() {
         val file = "test-family-records-outbox"
