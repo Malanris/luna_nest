@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_shared_shop_empty">No shopping lists</string>
+    <string name="nest_shared_shop_new_list">New list</string>
+    <string name="nest_shared_shop_copy">Copy local list</string>
+    <string name="nest_shared_shop_rename">Rename list</string>
+    <string name="nest_shared_shop_product">Product</string>
+    <string name="nest_shared_shop_qty">Qty</string>
+    <string name="nest_shared_shop_failed">Could not save. Refresh and try again.</string>
+    <string name="nest_shared_shop_bought">Bought</string>
+    <string name="nest_shared_shop_needed">To buy</string>
+    <string name="nest_shared_shop_pending">Waiting to sync</string>
+    <string name="nest_shared_shop_edit">Edit</string>
+    <string name="nest_shared_shop_list_name">List name</string>
+    <string name="nest_shared_shop_category">Category</string>
+    <string name="nest_shared_shop_delete">Delete</string>
+    <string name="nest_shared_shop_delete_list_confirm">Delete the shared list %1$s and hide its products?</string>
+    <string name="nest_shared_shop_delete_item_confirm">Delete %1$s from the shared list?</string>
+    <string name="nest_shared_shop_preview_help">The family gets a new list with these products and their purchase states. The original stays on this device.</string>
+    <string name="nest_shared_shop_copy_limit">This list has more than 499 products and cannot be copied in one batch.</string>
+    <string name="nest_shared_shop_copy_confirm">Copy to family</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shared_cards_add">Add card</string>
+    <string name="shared_cards_copy">Copy a local card</string>
+    <string name="shared_cards_confirm_copy">Share this copy</string>
+    <string name="shared_cards_error">Could not save the card</string>
+    <string name="shared_cards_empty">No cards yet</string>
+    <string name="shared_cards_pending">Pending</string>
+    <string name="shared_cards_delete">Delete shared card?</string>
+    <string name="shared_cards_edit">Edit card</string>
+    <string name="shared_cards_private">Family members will see static loyalty codes. Photos are not copied. Do not share payment or changing codes.</string>
+    <string name="shared_cards_name">Name</string>
+    <string name="shared_cards_barcode">Barcode</string>
+    <string name="shared_cards_qr">QR code</string>
+    <string name="shared_cards_qr_first">Show QR first</string>
+    <string name="shared_cards_invalid">Add a name and a valid loyalty number or static code.</string>
+</resources>

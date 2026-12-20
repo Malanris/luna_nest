@@ -1,4 +1,4 @@
-# Luna Nest privacy · 0.2.0-e2
+# Luna Nest privacy · 0.2.0-e3
 
 Loyalty cards, photos and labels are stored in the app's private storage on this
 device. Local mode has no account requirement, advertising, analytics or crash
@@ -19,8 +19,11 @@ task and operation identifiers, assignees, completion states and timing. It
 receives encrypted task titles/notes. The family key is not uploaded; share
 private invitation and device transfer codes only with the intended recipient.
 
-Existing card, shopping, calendar and local task records are never migrated
-to the server automatically. Explicitly copying a task into the selected
+Cards, shopping and calendar are queued together only after confirming the
+selected family on this device. While signed in, edits made in the family
+collections are synced automatically when the shared view is open. Local
+originals are retained. Card photos and event reminders are not uploaded.
+Local task records are not included in the bulk transfer. Explicitly copying a task into the selected
 family makes its contents visible to that family. Explicitly copying a shared
 task to the device stores the copy in the local task database. The experimental
 build has no payment

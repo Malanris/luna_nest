@@ -32,6 +32,9 @@ import protect.card_locker.plans.NestPlansScreen
 import protect.card_locker.plans.rememberPlansNow
 import protect.card_locker.shopping.NestShoppingModel
 import protect.card_locker.shopping.NestShoppingScreen
+import protect.card_locker.family.NestLocalProfileGuard
+import protect.card_locker.familyrecords.SharedSection
+import protect.card_locker.familytasks.NestSharedTasksActivity
 import protect.card_locker.tasks.NestTasksModel
 import protect.card_locker.tasks.NestTasksScreen
 import androidx.compose.runtime.mutableIntStateOf
@@ -79,6 +82,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     protected open val opensNestHome: Boolean get() = false
     private var nestSection by mutableStateOf(NestSection.CARDS)
     private var nestCardCount by mutableIntStateOf(-1)
+    private var nestUsesFamilyRecords by mutableStateOf(false)
     private val nestShoppingModel by lazy { ViewModelProvider(this)[NestShoppingModel::class.java] }
     private val nestPlansModel by lazy { ViewModelProvider(this)[NestPlansModel::class.java] }
     private val nestTasksModel by lazy { ViewModelProvider(this)[NestTasksModel::class.java] }
@@ -436,11 +440,11 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                     val nextPlan = remember(plans.events, now) { plans.events.firstOrNull { it.details.isUpcoming(now) } }
                     NestDashboard(
                         section,
-                        nestCardCount,
-                        shoppingCount = shopping.pendingCount.takeUnless { shopping.loading || shopping.error },
-                        planCount = plans.events.count { it.details.day == today }.takeUnless { plans.loading || plans.error },
+                        if (nestUsesFamilyRecords) -1 else nestCardCount,
+                        shoppingCount = shopping.pendingCount.takeUnless { nestUsesFamilyRecords || shopping.loading || shopping.error },
+                        planCount = plans.events.count { it.details.day == today }.takeUnless { nestUsesFamilyRecords || plans.loading || plans.error },
                         taskCount = tasks.activeCount.takeUnless { tasks.loading || tasks.error },
-                        nextPlan = nextPlan,
+                        nextPlan = nextPlan.takeUnless { nestUsesFamilyRecords },
                         onUpcomingClick = {
                             nestJumpToPlanDay = nextPlan?.details?.day
                             selectNestSection(NestSection.PLANS)
@@ -479,6 +483,20 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         section == NestSection.SHOPPING || section == NestSection.TASKS
 
     private fun selectNestSection(target: NestSection) {
+        val family = when (target) {
+            NestSection.CARDS -> SharedSection.CARDS
+            NestSection.SHOPPING -> SharedSection.SHOPPING
+            NestSection.PLANS -> SharedSection.EVENTS
+            else -> null
+        }
+        if (family != null && NestLocalProfileGuard(applicationContext).restrictToPrimary()) {
+            startActivity(NestSharedTasksActivity.sectionIntent(this, family))
+            return
+        }
+        selectNestLocalSection(target)
+    }
+
+    private fun selectNestLocalSection(target: NestSection) {
         val previous = nestSection
         if (previous == target) return
         if (previous == NestSection.CARDS || usesNestInlineEditor(previous)) {
@@ -511,13 +529,18 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         intent.removeExtra(PLAN_DAY_EXTRA)
         intent.action = null
         nestJumpToPlanDay = LocalDate.ofEpochDay(epoch)
-        selectNestSection(NestSection.PLANS)
+        selectNestLocalSection(NestSection.PLANS)
     }
 
     override fun onResume() {
         super.onResume()
         PlanReminderScheduler.refresh(this)
         nestTasksModel.refresh()
+        nestUsesFamilyRecords = NestLocalProfileGuard(applicationContext).restrictToPrimary()
+        if (nestUsesFamilyRecords && nestJumpToPlanDay == null &&
+            nestSection in setOf(NestSection.CARDS, NestSection.SHOPPING, NestSection.PLANS)) {
+            selectNestLocalSection(NestSection.HOME)
+        }
 
         if (mCurrentActionMode != null) {
             mAdapter.clearSelections()

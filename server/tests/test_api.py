@@ -48,6 +48,7 @@ def settings():
         pytest.fail("A disposable database ending in _test is required")
     with psycopg.connect(dsn) as conn:
         conn.execute(Path(__file__).parents[1].joinpath("schema.sql").read_text())
+        conn.execute("DROP TABLE IF EXISTS nest_record_change")
         conn.execute("TRUNCATE nest_change,nest_invite,nest_member,nest_family RESTART IDENTITY")
     return Settings(dsn, "http://host-unreachable-in-tests.example", "")
 
@@ -190,3 +191,54 @@ def test_other_family_not_valid_assignee(client):
     assert result.status_code == 400
     forged = operation(owner_id=USERS["stranger"]["id"], assignee_id=None)
     assert client.post(f"/v1/families/{f}/changes", headers=headers("owner"), json=forged).status_code == 403
+
+def test_shared_records_roles_conflicts_and_family_isolation(client, settings):
+    first, second = family(client), family(client)
+    join(client, first)
+    path = f'/v1/families/{first}/records'
+    other = f'/v1/families/{second}/records'
+    rid = str(uuid4())
+    op = dict(op_id=str(uuid4()), record_id=rid, kind='card', deleted=False, ciphertext=opaque('one'), base_version=0)
+    with account(client, 'owner') as owner, account(client, 'worker') as worker, account(client, 'stranger') as stranger:
+        assert stranger('GET', path).status_code == 404
+        assert stranger('POST', path, json=op).status_code == 404
+        assert owner('POST', path, json=dict(op, actor_id=USERS['stranger']['id'])).status_code == 422
+        initial = owner('POST', path, json=op)
+        assert initial.status_code == 200, initial.text
+        row = initial.json()
+        assert row['actor_id'] == USERS['owner']['id'] and row['version'] == 1
+        assert owner('POST', path, json=op).json() == row
+        assert worker('POST', path, json=op).status_code == 409
+        assert worker('GET', other).status_code == 404
+        assert owner('GET', other).json()['changes'] == []
+        assert owner('POST', other, json=op).status_code == 200
+        update = dict(op, op_id=str(uuid4()), base_version=1, ciphertext=opaque('two'))
+        assert worker('POST', path, json=dict(update, kind='event')).status_code == 409
+        assert worker('POST', path, json=update).json()['actor_id'] == USERS['worker']['id']
+        assert owner('POST', path, json=dict(update, op_id=str(uuid4()))).status_code == 409
+        page = worker('GET', f'{path}?limit=1').json()
+        assert page['changes'] == [row] and page['has_more']
+        page2 = worker('GET', f"{path}?cursor={page['cursor']}").json()
+        assert [x['version'] for x in page2['changes']] == [2] and not page2['has_more']
+        with psycopg.connect(settings.database_url) as conn:
+            conn.execute("UPDATE nest_member SET role='viewer' WHERE family_id=%s AND user_id=%s", (first, USERS['worker']['id']))
+        deletion = dict(update, op_id=str(uuid4()), deleted=True, base_version=2)
+        assert worker('GET', path).status_code == 200
+        assert worker('POST', path, json=deletion).status_code == 403
+        assert owner('POST', path, json=deletion).json()['deleted']
+        assert owner('POST', path, json=dict(update, op_id=str(uuid4()), base_version=3)).status_code == 409
+        assert owner('GET', f'/v1/families/{first}/changes').json()['changes'] == []
+
+
+@pytest.mark.parametrize("kind", ["shopping_list", "shopping_item", "event"])
+def test_family_record_kinds_arrive_on_second_member_account(client, kind):
+    f = family(client)
+    join(client, f)
+    path = f"/v1/families/{f}/records"
+    payload = dict(op_id=str(uuid4()), record_id=str(uuid4()), kind=kind, deleted=False,
+                   ciphertext=opaque('test'), base_version=0)
+    saved = client.post(path, headers=headers('owner'), json=payload)
+    assert saved.status_code == 200, saved.text
+    result = client.get(path, headers=headers('worker')).json()['changes']
+    assert result == [saved.json()]
+    assert result[0]['ciphertext'] == payload['ciphertext']

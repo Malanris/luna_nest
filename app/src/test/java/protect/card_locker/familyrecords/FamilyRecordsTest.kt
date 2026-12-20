@@ -1,0 +1,118 @@
+package protect.card_locker.familyrecords
+
+import android.app.Application
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.google.zxing.BarcodeFormat
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import protect.card_locker.family.NestFamilyCipher
+import protect.card_locker.familyrecords.calendar.parseSharedEvent
+import protect.card_locker.familyrecords.calendar.shareEventPayload
+import protect.card_locker.familyrecords.cards.SharedLoyaltyCard
+import protect.card_locker.familyrecords.shopping.shoppingCopyWrites
+import protect.card_locker.familytasks.SharedTaskScope
+import protect.card_locker.plans.PlanDetails
+import protect.card_locker.shopping.ShoppingEntry
+import java.time.LocalDate
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
+class FamilyRecordsTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val scope = SharedTaskScope("https://nest.example", "account", "family")
+    private val original = RecordEnvelope("op-1","record",FamilyRecordKind.EVENT,"author",1,false,"protected")
+
+    @Test fun offlineOutboxIsAtomicAndRestrictedByAccountAndFamily() {
+        val file = "test-family-records-outbox"
+        context.deleteDatabase(file)
+        FamilyRecordStore(context, file).use { db ->
+            val other = original.copy(op = "op-2", id = "second")
+            assertThrows(android.database.SQLException::class.java) { db.enqueue(scope, listOf(original, other, other)) }
+            assertTrue(db.projection(scope).queue.isEmpty())
+            db.enqueue(scope, listOf(original, other))
+        }
+        FamilyRecordStore(context, file).use { db ->
+            assertEquals(2, db.projection(scope).queue.size)
+            assertTrue(db.projection(scope.copy(accountId = "other")).queue.isEmpty())
+            assertTrue(db.projection(scope.copy(familyId = "other")).queue.isEmpty())
+            db.flag(scope, "op-1")
+            assertTrue(db.projection(scope).queue.first().blocked)
+            db.discard(scope, "op-1")
+            assertEquals(1, db.projection(scope).queue.size)
+        }
+    }
+
+    @Test fun enablingWholeFamilyIsAtomicAndSafeToRepeat() {
+        val file = "test-family-records-activation"
+        context.deleteDatabase(file)
+        val unique = original.copy(op = "op-2", id = "second")
+        FamilyRecordStore(context, file).use { db ->
+            assertFalse(db.activated(scope))
+            assertThrows(android.database.SQLException::class.java) {
+                db.activate(scope, listOf(original, unique, unique))
+            }
+            assertFalse(db.activated(scope))
+            assertTrue(db.projection(scope).queue.isEmpty())
+            db.activate(scope, listOf(original, unique))
+        }
+        FamilyRecordStore(context, file).use { db ->
+            assertTrue(db.activated(scope))
+            assertFalse(db.activated(scope.copy(accountId = "other")))
+            db.activate(scope, listOf(original.copy(op = "op-3", id = "third")))
+            assertEquals(2, db.projection(scope).queue.size)
+        }
+    }
+
+    @Test fun repeatedPageDoesNotOverwriteNewerAcknowledgmentOrUndoDeletion() {
+        val file = "test-family-records-cursor"
+        context.deleteDatabase(file)
+        FamilyRecordStore(context, file).use { db ->
+            val a = original.copy(sequence = 1)
+            val b = a.copy(op = "op-2", version = 2, sequence = 4, deleted = true)
+            db.applyPage(scope, listOf(a), 1)
+            db.acknowledge(scope, b)
+            db.applyPage(scope, listOf(a, b), 4)
+            assertEquals(listOf(b), db.projection(scope).snapshots)
+            assertEquals(4L, db.cursor(scope))
+            assertThrows(IllegalStateException::class.java) {
+                db.applyPage(scope, listOf(b.copy(op = "op-3", version = 3, sequence = 5, deleted = false)), 5)
+            }
+            assertEquals(4L, db.cursor(scope))
+        }
+    }
+
+    @Test fun standardEnvelopeValidatesFamilyKindAndActor() {
+        val key = NestFamilyCipher.generateKey()
+        val body = """{"name":"Private test value"}""".toByteArray()
+        val wire = NestFamilyCipher.encrypt(key, body, original.aad(scope.familyId))
+        assertArrayEquals(body, NestFamilyCipher.decrypt(key, wire, original.aad(scope.familyId)))
+        for (different in listOf(original.copy(actor = "different"), original.copy(kind = FamilyRecordKind.CARD))) {
+            assertTrue(runCatching { NestFamilyCipher.decrypt(key, wire, different.aad(scope.familyId)) }.isFailure)
+        }
+        assertTrue(runCatching { NestFamilyCipher.decrypt(key, wire, original.aad("other family")) }.isFailure)
+    }
+
+    @Test fun codesAndShoppingAndEventsRoundTripWithoutPrivateFields() {
+        val card = SharedLoyaltyCard("Test shop", "123456", BarcodeFormat.CODE_128, "Карта 123456", qrFirst = true)
+        assertTrue(card.allowed())
+        assertEquals(card, SharedLoyaltyCard.read(card.payload()))
+        assertNotNull(card.matrix(false))
+        assertNotNull(card.matrix(true))
+        assertFalse(SharedLoyaltyCard("Test", qr = "ofqr.synthetic-expiring-example").allowed())
+        val source = ShoppingEntry(1, 2, "Milk", "2", "Dairy", true)
+        val writes = shoppingCopyWrites("Food", listOf(source))
+        assertEquals(2, writes.size)
+        assertEquals(writes[0].id, writes[1].payload.getString("list"))
+        assertTrue(writes[1].payload.getBoolean("bought"))
+        assertFalse(writes[1].payload.has("local_id"))
+        val event = PlanDetails("Dinner", LocalDate.of(2028, 2, 29), 960, 1020, "Home", "Invite family")
+        assertEquals(event, parseSharedEvent(event.shareEventPayload()))
+        assertFalse(event.shareEventPayload().has("reminder"))
+        assertNull(parseSharedEvent(event.shareEventPayload().put("end_minute", 959)))
+    }
+}

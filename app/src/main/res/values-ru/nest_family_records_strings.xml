@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="family_records_cards">Семейные карты</string>
+    <string name="family_records_shopping">Семейные покупки</string>
+    <string name="family_records_events">Семейные события</string>
+    <string name="family_records_server">Общие записи недоступны. Проверь доступ к семье и обнови сервер, если он старше 0.2.0-e3.</string>
+    <string name="family_records_conflicts">Не применено изменений: %1$d</string>
+    <string name="family_records_conflict_help">Изменения не приняты из-за конфликта или ограничений сервера. На сервере сохранилась его версия. Перед удалением можешь проверить свою копию.</string>
+    <string name="family_records_delete_conflict">Удаление не применено.</string>
+</resources>

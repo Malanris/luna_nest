@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="family_records_short_cards">Cards</string>
+    <string name="family_records_short_shop">Shopping</string>
+    <string name="family_records_short_events">Events</string>
+    <string name="family_records_intro">Cards, shopping and events use one shared space after connecting to %1$s. Set it up once, not item by item.</string>
+    <string name="family_records_prepare">Sync all from this device</string>
+    <string name="family_records_confirm_title">Connect to %1$s?</string>
+    <string name="family_records_counts">Cards: %1$d · Shopping lists: %2$d · Events: %3$d</string>
+    <string name="family_records_shared_notice">Family members will see these records. New changes in these tabs are synced automatically. Local originals are not deleted; photos and reminders are not uploaded.</string>
+    <string name="family_records_enable">Enable family sync</string>
+    <string name="family_records_skipped">Not supported: %1$d cards, %2$d events. These stay on the device.</string>
+    <string name="family_records_import_limit">This device has too much data for one import. Nothing has been sent.</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="family_records_short_cards">Карты</string>
+    <string name="family_records_short_shop">Покупки</string>
+    <string name="family_records_short_events">События</string>
+    <string name="family_records_intro">Карты, покупки и события будут общими для семьи «%1$s». Подключи их один раз, не поштучно.</string>
+    <string name="family_records_prepare">Синхронизировать всё с устройства</string>
+    <string name="family_records_confirm_title">Подключить к семье «%1$s»?</string>
+    <string name="family_records_counts">Карт: %1$d · Списков: %2$d · Событий: %3$d</string>
+    <string name="family_records_shared_notice">Эти записи увидит вся семья. Дальше изменения в этих вкладках синхронизируются автоматически. Локальные оригиналы не удаляются, фото и напоминания не загружаются.</string>
+    <string name="family_records_enable">Включить семейную синхронизацию</string>
+    <string name="family_records_skipped">Не поддерживаются: карт %1$d, событий %2$d. Они останутся на устройстве.</string>
+    <string name="family_records_import_limit">На устройстве слишком много записей для одного переноса. Ничего не отправлено.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_shared_event_choose_date">Choose date</string>
+    <string name="nest_shared_event_all">All dates</string>
+    <string name="nest_shared_event_from_device">From device</string>
+    <string name="nest_shared_event_empty">No shared events yet.</string>
+    <string name="nest_shared_event_pending">Waiting to sync</string>
+    <string name="nest_shared_event_delete">Delete this event for everyone in the family? Local events will not be changed.</string>
+    <string name="nest_shared_event_no_local">No local events available to copy.</string>
+    <string name="nest_shared_event_copy_explanation">The family can see the copy. The local original and reminders stay on this device.</string>
+    <string name="nest_shared_event_copy">Copy to family</string>
+</resources>

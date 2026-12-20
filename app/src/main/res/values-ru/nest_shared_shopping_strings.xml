@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_shared_shop_empty">Нет списков</string>
+    <string name="nest_shared_shop_new_list">Новый список</string>
+    <string name="nest_shared_shop_copy">Скопировать локальный список</string>
+    <string name="nest_shared_shop_rename">Переименовать список</string>
+    <string name="nest_shared_shop_product">Товар</string>
+    <string name="nest_shared_shop_qty">Кол-во</string>
+    <string name="nest_shared_shop_failed">Не удалось сохранить. Обнови список и попробуй снова.</string>
+    <string name="nest_shared_shop_bought">Куплено</string>
+    <string name="nest_shared_shop_needed">К покупкам</string>
+    <string name="nest_shared_shop_pending">Ожидает синхронизации</string>
+    <string name="nest_shared_shop_edit">Изменить</string>
+    <string name="nest_shared_shop_list_name">Название списка</string>
+    <string name="nest_shared_shop_category">Категория</string>
+    <string name="nest_shared_shop_delete">Удалить</string>
+    <string name="nest_shared_shop_delete_list_confirm">Удалить семейный список «%1$s» и скрыть его товары?</string>
+    <string name="nest_shared_shop_delete_item_confirm">Удалить «%1$s» из семейного списка?</string>
+    <string name="nest_shared_shop_preview_help">В семье появится новый список с этими товарами и отметками о покупке. Оригинал останется на устройстве.</string>
+    <string name="nest_shared_shop_copy_limit">В списке больше 499 товаров. Скопировать его целиком пока нельзя.</string>
+    <string name="nest_shared_shop_copy_confirm">Копировать в семью</string>
+</resources>

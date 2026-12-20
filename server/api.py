@@ -22,6 +22,8 @@ Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 Data = Annotated[str, StringConstraints(min_length=38, max_length=87_419, pattern=r"^[a-zA-Z0-9_-]+$")]
 Token = Annotated[str, StringConstraints(min_length=43, max_length=43, pattern=r"^[a-zA-Z0-9_-]+$")]
 CHANGE_FIELDS = "seq,op_id,task_id,owner_id,assignee_id,status,deleted,ciphertext,version"
+RECORD_FIELDS = "seq AS sequence,op_id,record_id,kind,deleted,ciphertext,actor_id,version"
+RECORD_PAYLOAD = ("record_id", "kind", "deleted", "ciphertext")
 OUTBOX_FIELDS = ("task_id", "owner_id", "assignee_id", "status", "deleted", "ciphertext")
 AUTH_RESPONSE_CODE = frozenset((400, 401, 403, 404, 409, 422, 429))
 
@@ -71,6 +73,15 @@ class Operation(APIModel):
     deleted: bool
     ciphertext: Data
     base_version: Annotated[int, Field(ge=0, lt=MAX_SQL_INT)]
+
+class RecordOperation(APIModel):
+    op_id: UUID
+    record_id: UUID
+    kind: Literal["card", "shopping_list", "shopping_item", "event"]
+    deleted: bool
+    ciphertext: Data
+    base_version: Annotated[int, Field(ge=0, lt=MAX_SQL_INT)]
+
 
 def err(status: int, code: str):
     return HTTPException(status, detail=code)
@@ -133,6 +144,10 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     async def lifespan(app: FastAPI):
         config = settings or Settings.from_env()
         app.state.config = config
+        with psycopg.connect(config.database_url, connect_timeout=5,
+                             options="-c statement_timeout=15000") as conn:
+            conn.execute("SELECT pg_advisory_xact_lock(174002)")
+            conn.execute(Path(__file__).with_name("records.sql").read_text(encoding="utf-8"))
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(8.0, connect=3.0),
             follow_redirects=False,
@@ -416,6 +431,52 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                                              ciphertext,actor_id,version)
                     VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {CHANGE_FIELDS}""",
                 [family_id, incoming.op_id, *values, actor.id, version + 1],
+            ).fetchone()
+
+    @app.get("/v1/families/{family_id}/records")
+    def get_records(request: Request, family_id: UUID, actor: Actor,
+                    cursor: Annotated[int, Query(ge=0, le=MAX_SQL_INT)] = 0,
+                    limit: Annotated[int, Query(ge=1, le=100)] = 25):
+        with db(request) as conn:
+            family_access(conn, family_id, actor.id)
+            rows = conn.execute(
+                f"SELECT {RECORD_FIELDS} FROM nest_record_change WHERE family_id=%s AND seq>%s ORDER BY seq LIMIT %s",
+                (family_id, cursor, limit + 1),
+            ).fetchall()
+        page = rows[:limit]
+        return {"changes": page, "cursor": page[-1]["sequence"] if page else cursor, "has_more": len(rows) > limit}
+
+    @app.post("/v1/families/{family_id}/records")
+    def apply_record(request: Request, family_id: UUID, incoming: RecordOperation, actor: Actor):
+        with db(request) as conn:
+            # One writer per family keeps changes visible in sequence order.
+            access = family_access(conn, family_id, actor.id, lock=True)
+            if access["role"] == "viewer":
+                raise err(403, "read_only_member")
+            repeat = conn.execute(
+                f"SELECT {RECORD_FIELDS} FROM nest_record_change WHERE family_id=%s AND op_id=%s",
+                (family_id, incoming.op_id),
+            ).fetchone()
+            if repeat:
+                if (repeat["actor_id"] != actor.id or repeat["version"] != incoming.base_version + 1
+                        or any(repeat[k] != getattr(incoming, k) for k in RECORD_PAYLOAD)):
+                    raise err(409, "operation_id_reused")
+                return repeat
+            old = conn.execute(
+                "SELECT version,kind,deleted FROM nest_record_change WHERE family_id=%s AND record_id=%s ORDER BY version DESC LIMIT 1",
+                (family_id, incoming.record_id),
+            ).fetchone()
+            if (old["version"] if old else 0) != incoming.base_version:
+                raise err(409, "stale_record_version")
+            if old and (old["deleted"] or old["kind"] != incoming.kind):
+                raise err(409, "record_deleted" if old["deleted"] else "record_kind_immutable")
+            if not old and incoming.deleted:
+                raise err(409, "record_not_found")
+            return conn.execute(
+                f"""INSERT INTO nest_record_change(family_id,op_id,record_id,kind,deleted,ciphertext,actor_id,version)
+                    VALUES(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {RECORD_FIELDS}""",
+                (family_id, incoming.op_id, incoming.record_id, incoming.kind, incoming.deleted,
+                 incoming.ciphertext, actor.id, incoming.base_version + 1),
             ).fetchone()
 
     return app

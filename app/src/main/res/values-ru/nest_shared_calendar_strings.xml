@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_shared_event_choose_date">Выбрать дату</string>
+    <string name="nest_shared_event_all">Все даты</string>
+    <string name="nest_shared_event_from_device">С устройства</string>
+    <string name="nest_shared_event_empty">Общих событий пока нет.</string>
+    <string name="nest_shared_event_pending">Ожидает синхронизации</string>
+    <string name="nest_shared_event_delete">Удалить событие для всей семьи? Локальные события не изменятся.</string>
+    <string name="nest_shared_event_no_local">Нет локальных событий, доступных для копирования.</string>
+    <string name="nest_shared_event_copy_explanation">Копию увидят все члены этой семьи. Оригинал и его напоминания останутся на этом устройстве.</string>
+    <string name="nest_shared_event_copy">Копировать в семью</string>
+</resources>

@@ -64,6 +64,8 @@ private enum class FamilyDialog { SERVER, CREATE, INVITE, JOIN, DEVICE, SIGNOUT 
 internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by model.state.collectAsState()
     val context = LocalContext.current
+    val scanPrompt = stringResource(R.string.nest_family_scan)
+    val sharePrompt = stringResource(R.string.nest_family_share_private)
     var selfHost by remember { mutableStateOf(false) }
     var server by remember(state.serverUrl) { mutableStateOf(state.serverUrl.orEmpty()) }
     var email by remember(state.account?.id) { mutableStateOf((state.pendingEmail ?: state.account?.email).orEmpty()) }
@@ -243,7 +245,7 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                             keyboardOptions = KeyboardOptions(keyboardType = keyboard))
                         if (request == FamilyDialog.JOIN) OutlinedButton(onClick = {
                             scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setBeepEnabled(false)
-                                .setPrompt(context.getString(R.string.nest_family_scan)))
+                                .setPrompt(scanPrompt))
                         }, enabled = !state.busy) { Text(stringResource(R.string.nest_family_scan)) }
                     }
                     state.problem?.let { Text(stringResource(it.stringId()), color = MaterialTheme.colorScheme.error) }
@@ -287,7 +289,7 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
             confirmButton = {
                 TextButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, code)
-                    context.startActivity(Intent.createChooser(send, context.getString(R.string.nest_family_share_private)))
+                    context.startActivity(Intent.createChooser(send, sharePrompt))
                 }) { Text(stringResource(R.string.nest_family_share_private)) }
             },
             dismissButton = { TextButton(onClick = { privateCode = null }) { Text(stringResource(R.string.nest_family_close)) } },

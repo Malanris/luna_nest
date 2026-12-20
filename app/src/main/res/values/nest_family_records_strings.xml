@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="family_records_cards">Family cards</string>
+    <string name="family_records_shopping">Family shopping</string>
+    <string name="family_records_events">Family events</string>
+    <string name="family_records_server">Shared records unavailable. Check your family access and update a self-hosted server built before 0.2.0-e3.</string>
+    <string name="family_records_conflicts">Changes not applied: %1$d</string>
+    <string name="family_records_conflict_help">Another change or a server rule prevented these changes. The server version stays in place. Review your copy before discarding it.</string>
+    <string name="family_records_delete_conflict">Local deletion not applied.</string>
+</resources>

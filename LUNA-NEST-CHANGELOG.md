@@ -1,5 +1,10 @@
 # Luna Nest changelog
 
+## 0.2.0-e3
+- Bring local loyalty cards, shopping lists and calendar events into a selected family in one consented import. Signed-in Cards, Shopping and Plans open the family collection; everyday edits sync without sharing records individually. The local originals remain available signed out.
+- Encrypted record streams store each shopping item independently and use a durable offline queue, explicit versions and tombstones. Cards support static barcodes plus QR; photos, reminders and changing payment/loyalty codes are not imported.
+- Self-hosted installations need the new API image; the additive PostgreSQL migration preserves the existing families, accounts and task stream.
+
 ## 0.2.0-e2
 - Copy tasks between a device’s primary local profile and the selected family after reviewing the destination. Copies preserve title, note, date and priority; the source stays unchanged. Family copies start open with an explicitly chosen assignee. Device copies preserve completion; no assignee or review history is impersonated.
 - Keep the local primary profile while a server account is signed in; sign out to switch local profiles or select a different primary. No change to the self-hosted server is required.

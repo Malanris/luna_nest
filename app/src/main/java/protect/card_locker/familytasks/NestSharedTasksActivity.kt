@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -57,6 +58,9 @@ import protect.card_locker.NestTheme
 import protect.card_locker.R
 import protect.card_locker.family.NestFamilyAccountModel
 import protect.card_locker.family.NestFamilyScreen
+import protect.card_locker.familyrecords.FamilyRecordsModel
+import protect.card_locker.familyrecords.FamilyRecordsScreen
+import protect.card_locker.familyrecords.SharedSection
 import protect.card_locker.plans.planDateLabel
 import protect.card_locker.tasks.NestTask
 import java.time.format.FormatStyle
@@ -67,34 +71,48 @@ class NestSharedTasksActivity : CatimaAppCompatActivity() {
         supportActionBar?.hide()
         val account = ViewModelProvider(this)[NestFamilyAccountModel::class.java]
         val tasks = ViewModelProvider(this)[NestSharedTasksModel::class.java]
+        val records = ViewModelProvider(this)[FamilyRecordsModel::class.java]
         setContentView(ComposeView(this).apply {
             setContent {
                 NestTheme(this@NestSharedTasksActivity) {
-                    var showTasks by rememberSaveable { mutableStateOf(intent.getBooleanExtra(OPEN_TASKS, false)) }
+                    var section by rememberSaveable { mutableStateOf(SharedSection.entries.getOrNull(intent.getIntExtra(OPEN_SECTION, -1))
+                        ?: if (intent.getBooleanExtra(OPEN_TASKS, false)) SharedSection.TASKS else SharedSection.ACCOUNT) }
                     val state by account.state.collectAsState()
                     val family = state.activeFamily
                     val deviceReady = state.account != null && family != null && state.hasFamilyKey
-                    LaunchedEffect(showTasks, state.serverUrl, state.account?.id, family?.id, deviceReady) {
+                    val syncGroup = when (section) {
+                        SharedSection.ACCOUNT -> 0
+                        SharedSection.TASKS -> 1
+                        else -> 2
+                    }
+                    LaunchedEffect(syncGroup, state.serverUrl, state.account?.id, family?.id, deviceReady) {
                         tasks.clearView()
-                        if (showTasks && deviceReady) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        records.clear()
+                        if (syncGroup != 0 && deviceReady) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                             while (true) {
-                                tasks.refresh(account)
-                                delay(8_000L)
+                                if (syncGroup == 1) tasks.refresh(account) else records.refresh(account)
+                                delay(if (syncGroup == 1) 8_000L else 4_000L)
                             }
                         }
                     }
-                    BackHandler(showTasks) { showTasks = false }
+                    BackHandler(section != SharedSection.ACCOUNT) { section = SharedSection.ACCOUNT }
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
-                            if (showTasks) {
-                                SharedTasksScreen(account, tasks, family?.name.orEmpty(), deviceReady) { showTasks = false }
-                            } else {
-                                if (state.account != null && family != null) {
-                                    TextButton(onClick = { showTasks = true }, modifier = Modifier.padding(horizontal = 12.dp)) {
-                                        Text(stringResource(R.string.nest_shared_tasks_title))
-                                    }
+                            when (section) {
+                                SharedSection.TASKS -> SharedTasksScreen(account, tasks, family?.name.orEmpty(), deviceReady) {
+                                    section = SharedSection.ACCOUNT
                                 }
-                                NestFamilyScreen(account, onBack = { finish() }, modifier = Modifier.weight(1f))
+                                SharedSection.ACCOUNT -> {
+                                    if (state.account != null && family != null) {
+                                        FlowRow(Modifier.padding(horizontal = 12.dp)) {
+                                            SharedSection.entries.filter { it != SharedSection.ACCOUNT }.forEach { destination ->
+                                                TextButton(onClick = { section = destination }) { Text(stringResource(destination.label)) }
+                                            }
+                                        }
+                                    }
+                                    NestFamilyScreen(account, onBack = { finish() }, modifier = Modifier.weight(1f))
+                                }
+                                else -> FamilyRecordsScreen(section, account, records, { section = it }) { section = SharedSection.ACCOUNT }
                             }
                         }
                     }
@@ -104,6 +122,9 @@ class NestSharedTasksActivity : CatimaAppCompatActivity() {
     }
 
     companion object {
+        private const val OPEN_SECTION = "nest_family_section"
+        internal fun sectionIntent(context: Context, section: SharedSection) =
+            Intent(context, NestSharedTasksActivity::class.java).putExtra(OPEN_SECTION, section.ordinal)
         private const val OPEN_TASKS = "show_family_tasks"
         fun intent(context: Context, tasks: Boolean = false) =
             Intent(context, NestSharedTasksActivity::class.java).putExtra(OPEN_TASKS, tasks)

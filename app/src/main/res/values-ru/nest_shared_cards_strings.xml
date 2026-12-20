@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shared_cards_add">Добавить карту</string>
+    <string name="shared_cards_copy">Скопировать личную карту</string>
+    <string name="shared_cards_confirm_copy">Поделиться копией</string>
+    <string name="shared_cards_error">Не удалось сохранить карту</string>
+    <string name="shared_cards_empty">Пока нет карт</string>
+    <string name="shared_cards_pending">Ожидает отправки</string>
+    <string name="shared_cards_delete">Удалить общую карту?</string>
+    <string name="shared_cards_edit">Изменить карту</string>
+    <string name="shared_cards_private">Постоянные коды карт лояльности увидят члены семьи. Фото не копируются. Не добавляй платёжные и меняющиеся коды.</string>
+    <string name="shared_cards_name">Название</string>
+    <string name="shared_cards_barcode">Штрихкод</string>
+    <string name="shared_cards_qr">QR-код</string>
+    <string name="shared_cards_qr_first">Сначала показывать QR</string>
+    <string name="shared_cards_invalid">Укажи название и номер карты лояльности либо её постоянный код.</string>
+</resources>

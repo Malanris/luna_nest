@@ -77,3 +77,22 @@ and an independently reviewed threat model. Test with two physical Android
 devices, including API 23 if it remains supported, and with an upgraded local
 installation. Never collect OTPs, keys, decrypted task content, or clipboard
 state in logs or diagnostics.
+
+## Records in e3
+
+The records stream uses the same standard authenticated encryption with a
+separate associated-data namespace. Each envelope binds the selected family,
+record kind and ID, operation, authenticated account, version and tombstone.
+The API checks family membership and edit role, assigns the actor itself,
+rejects stale versions and retains tombstones. Cards, each individual shopping
+item and events have separately versioned envelopes; an edit to one item does
+not overwrite another. The family owns the shared records; current admins and
+editors can change them. Affected local drafts remain encrypted on the device
+if the server rejects an edit.
+
+The first family-mode confirmation queues the supported local collection in
+one device-local transaction. Originals are not deleted or silently exported,
+and repeat activation on the same account, device and family does not copy
+them again. The relay may observe record kinds and routing metadata. Local
+copies, device access, family-key recovery, member rotation and malicious
+server limitations remain as above.

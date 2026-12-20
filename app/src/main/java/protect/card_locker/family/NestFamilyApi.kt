@@ -7,6 +7,8 @@ import java.util.UUID
 import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
+import protect.card_locker.familyrecords.RecordEnvelope
+import protect.card_locker.familyrecords.FamilyRecordPage
 
 internal fun normalizeNestServer(value: String): String? {
     val parsed = try { URI(value.trim()) } catch (_: Exception) { return null }
@@ -113,6 +115,16 @@ internal class NestFamilyApi(baseUrl: String) {
                 .put("assignee_id", operation.assigneeId?.let(::requireUuid) ?: JSONObject.NULL)
                 .put("status", operation.status).put("deleted", operation.deleted)
                 .put("ciphertext", operation.ciphertext).put("base_version", operation.baseVersion)).change()
+
+    fun records(token: String, familyId: String, cursor: Long): FamilyRecordPage {
+        require(cursor >= 0)
+        val data = request("GET", "${familyPath(familyId)}/records?cursor=$cursor&limit=25", token)
+        return FamilyRecordPage(data.getJSONArray("changes").objects { RecordEnvelope.read(it) },
+            data.getLong("cursor"), data.getBoolean("has_more"))
+    }
+
+    fun pushRecord(token: String, familyId: String, envelope: RecordEnvelope): RecordEnvelope =
+        RecordEnvelope.read(request("POST", "${familyPath(familyId)}/records", token, envelope.encode()))
 
     private fun familyPath(id: String) = "/v1/families/${requireUuid(id)}"
 
