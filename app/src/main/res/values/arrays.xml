@@ -13,5 +13,6 @@
         <item>@string/sort_by_most_recently_used</item>
         <item>@string/sort_by_valid_from</item>
         <item>@string/sort_by_expiry</item>
+        <item>@string/nest_cards_sort_most_used</item>
     </string-array>
 </resources>

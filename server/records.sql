@@ -21,3 +21,21 @@ BEGIN
    ALTER TABLE nest_invite ALTER COLUMN recipient_email DROP NOT NULL;
  END IF;
 END $$;
+
+-- Pantry v1: keep the existing tables/history and extend their constraints once.
+-- Older record pull clients see only the original core types.
+DO $$
+BEGIN
+ IF NOT EXISTS (
+   SELECT 1 FROM pg_constraint
+   WHERE conrelid = 'nest_record_change'::regclass
+     AND conname = 'nest_record_change_pantry_immutable'
+ ) THEN
+   ALTER TABLE nest_record_change
+     DROP CONSTRAINT nest_record_change_kind_check,
+     ADD CONSTRAINT nest_record_change_kind_check
+       CHECK (kind IN ('card','shopping_list','shopping_item','event','pantry_item','pantry_movement')),
+     ADD CONSTRAINT nest_record_change_pantry_immutable
+       CHECK (kind <> 'pantry_movement' OR (version = 1 AND NOT deleted));
+ END IF;
+END $$;

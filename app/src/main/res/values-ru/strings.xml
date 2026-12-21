@@ -158,7 +158,8 @@
     <string name="sort_by_expiry">Срок действия</string>
     <string name="sort_by">Сортировать по</string>
     <string name="reverse">…в обратном порядке</string>
-    <string name="sort_by_most_recently_used">Частота использования</string>
+    <string name="sort_by_most_recently_used">Последние использованные</string>
+    <string name="nest_cards_sort_most_used">Чаще всего используемые</string>
     <string name="sort_by_name">Название</string>
     <string name="sort">Сортировка</string>
     <string name="credits">Благодарности</string>

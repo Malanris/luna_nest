@@ -69,6 +69,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     private FamilyCardBridge familyCards;
     private FamilyCardBridge.Snapshot familySnapshot;
     private boolean deletingFamilyCard;
+    private boolean nestDisplayCounted;
+    private static final String STATE_NEST_DISPLAY_COUNTED = "nest_display_counted";
 
     int loyaltyCardId;
     ArrayList<Integer> cardList;
@@ -175,7 +177,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
     @Override
     public void onBarcodeImageWriterResult(boolean success) {
-        if (!success) {
+        if (success) {
+            recordNestDisplay();
+        } else {
             // If barcode rendering fails, drop that slot so the user falls back to working content.
             cardNavigator.remove(LoyaltyCardImageType.BARCODE);
 
@@ -188,9 +192,26 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         }
     }
 
+    private void recordNestDisplay() {
+        if (nestDisplayCounted || loyaltyCard == null || isFinishing() || isDestroyed()
+                || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                || cardNavigator.getCurrent() != LoyaltyCardImageType.BARCODE) return;
+        long now = System.currentTimeMillis();
+        if (familyCards != null) {
+            if (familySnapshot == null) return;
+            familyCards.recordDisplay(now);
+        } else {
+            DBHelper.recordNestCardDisplay(database, loyaltyCard.id, now);
+            listWidget.updateAll(this);
+        }
+        nestDisplayCounted = true;
+    }
+
     private void extractIntentFields(Intent intent) {
         final Bundle b = intent.getExtras();
-        loyaltyCardId = b != null ? b.getInt(BUNDLE_ID) : 0;
+        int id = b != null ? b.getInt(BUNDLE_ID) : 0;
+        if (id != loyaltyCardId) nestDisplayCounted = false;
+        loyaltyCardId = id;
         cardList = b != null ? b.getIntegerArrayList(BUNDLE_CARDLIST) : null;
         Log.d(TAG, "View activity: id=" + loyaltyCardId);
     }
@@ -251,6 +272,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         }
 
         extractIntentFields(getIntent());
+        if (savedInstanceState != null) {
+            nestDisplayCounted = savedInstanceState.getBoolean(STATE_NEST_DISPLAY_COUNTED);
+        }
 
         if (this instanceof FamilyCardViewActivity) {
             familyCards = new FamilyCardBridge(this);
@@ -462,6 +486,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     @Override
     public void onSaveInstanceState(Bundle savedInstanceState) {
         savedInstanceState.putInt(STATE_IMAGEINDEX, cardNavigator.getCurrentIndex());
+        savedInstanceState.putBoolean(STATE_NEST_DISPLAY_COUNTED, nestDisplayCounted);
         savedInstanceState.putBoolean("nest_showing_qr", nestShowingQr);
         savedInstanceState.putBoolean(STATE_FULLSCREEN, isFullscreen);
         super.onSaveInstanceState(savedInstanceState);

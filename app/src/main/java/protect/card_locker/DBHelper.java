@@ -30,7 +30,7 @@ import protect.card_locker.contentprovider.CardsContentProvider;
 public class DBHelper extends SQLiteOpenHelper {
     public static final String DATABASE_NAME = "Catima.db";
     public static final int ORIGINAL_DATABASE_VERSION = 1;
-    public static final int DATABASE_VERSION = 21;
+    public static final int DATABASE_VERSION = 22;
 
     // NB: changing these values requires a migration
     public static final int DEFAULT_ZOOM_LEVEL = 100;
@@ -61,6 +61,8 @@ public class DBHelper extends SQLiteOpenHelper {
         public static final String NEST_QR_FIRST = "nest_qr_first";
         public static final String STAR_STATUS = "starstatus";
         public static final String LAST_USED = "lastused";
+        static final String NEST_USE_COUNT = "nest_use_count";
+        static final String NEST_LAST_DISPLAY = "nest_last_display";
         public static final String ZOOM_LEVEL = "zoomlevel";
         public static final String ZOOM_LEVEL_WIDTH = "zoomlevelwidth";
         public static final String ARCHIVE_STATUS = "archive";
@@ -84,7 +86,8 @@ public class DBHelper extends SQLiteOpenHelper {
         LastAdded,
         LastUsed,
         ValidFrom,
-        Expiry
+        Expiry,
+        MostUsed
     }
 
     public enum LoyaltyCardOrderDirection {
@@ -128,6 +131,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 LoyaltyCardDbIds.NEST_QR_FIRST + " INTEGER NOT NULL DEFAULT 0," +
                 LoyaltyCardDbIds.STAR_STATUS + " INTEGER DEFAULT '0'," +
                 LoyaltyCardDbIds.LAST_USED + " INTEGER DEFAULT '0', " +
+                LoyaltyCardDbIds.NEST_USE_COUNT + " INTEGER, " +
+                LoyaltyCardDbIds.NEST_LAST_DISPLAY + " INTEGER, " +
                 LoyaltyCardDbIds.ZOOM_LEVEL + " INTEGER DEFAULT '" + DEFAULT_ZOOM_LEVEL + "', " +
                 LoyaltyCardDbIds.ZOOM_LEVEL_WIDTH + " INTEGER DEFAULT '" + DEFAULT_ZOOM_LEVEL_WIDTH + "', " +
                 LoyaltyCardDbIds.ARCHIVE_STATUS + " INTEGER DEFAULT '0' )");
@@ -507,6 +512,19 @@ public class DBHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE + " ADD COLUMN " + LoyaltyCardDbIds.NEST_QR + " TEXT");
             db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE + " ADD COLUMN " + LoyaltyCardDbIds.NEST_QR_FIRST + " INTEGER NOT NULL DEFAULT 0");
         }
+
+        if (oldVersion < 22 && newVersion >= 22) {
+            db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE + " ADD COLUMN " + LoyaltyCardDbIds.NEST_USE_COUNT + " INTEGER");
+            db.execSQL("ALTER TABLE " + LoyaltyCardDbIds.TABLE + " ADD COLUMN " + LoyaltyCardDbIds.NEST_LAST_DISPLAY + " INTEGER");
+        }
+    }
+
+    /** Device-local: do not copy this history into exported cards or family payloads. */
+    public static void recordNestCardDisplay(SQLiteDatabase db, int id, long displayedAtMillis) {
+        db.execSQL("UPDATE " + LoyaltyCardDbIds.TABLE + " SET "
+                + LoyaltyCardDbIds.NEST_USE_COUNT + "=COALESCE(" + LoyaltyCardDbIds.NEST_USE_COUNT + ", 0)+1, "
+                + LoyaltyCardDbIds.NEST_LAST_DISPLAY + "=? WHERE " + LoyaltyCardDbIds.ID + "=?",
+                new Object[]{displayedAtMillis, id});
     }
 
     public static void setNestCodes(SQLiteDatabase db, int id, String qr, boolean qrFirst) {
@@ -900,6 +918,18 @@ public class DBHelper extends SQLiteOpenHelper {
      * @return Cursor
      */
     public static Cursor getLoyaltyCardCursor(SQLiteDatabase database, String filter, Group group, LoyaltyCardOrder order, LoyaltyCardOrderDirection direction, LoyaltyCardArchiveFilter archiveFilter) {
+        return getLoyaltyCardCursor(database, filter, group, order, direction, archiveFilter, false);
+    }
+
+    static Cursor getShortcutCardCursor(SQLiteDatabase database) {
+        // Preserve the launcher shortcut ranking, including cards made before usage tracking.
+        return getLoyaltyCardCursor(database, "", null, LoyaltyCardOrder.LastUsed,
+                LoyaltyCardOrderDirection.Ascending, LoyaltyCardArchiveFilter.Unarchived, true);
+    }
+
+    private static Cursor getLoyaltyCardCursor(SQLiteDatabase database, String filter, Group group,
+            LoyaltyCardOrder order, LoyaltyCardOrderDirection direction, LoyaltyCardArchiveFilter archiveFilter,
+            boolean useLegacyLastUsed) {
         StringBuilder groupFilter = new StringBuilder();
         String limitString = "";
 
@@ -927,7 +957,7 @@ public class DBHelper extends SQLiteOpenHelper {
             archiveFilterString = " AND " + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ARCHIVE_STATUS + " = " + (archiveFilter.equals(LoyaltyCardArchiveFilter.Unarchived) ? 0 : 1);
         }
 
-        String orderField = getFieldForOrder(order);
+        String orderField = useLegacyLastUsed ? LoyaltyCardDbIds.LAST_USED : getFieldForOrder(order);
 
         return database.rawQuery("SELECT " + LoyaltyCardDbIds.TABLE + ".* FROM " + LoyaltyCardDbIds.TABLE +
                 " JOIN " + LoyaltyCardDbFTS.TABLE +
@@ -938,8 +968,9 @@ public class DBHelper extends SQLiteOpenHelper {
                 " ORDER BY " + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ARCHIVE_STATUS + " ASC, " +
                 LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.STAR_STATUS + " DESC, " +
                 " (CASE WHEN " + LoyaltyCardDbIds.TABLE + "." + orderField + " IS NULL THEN 1 ELSE 0 END), " +
-                LoyaltyCardDbIds.TABLE + "." + orderField + " COLLATE NOCASE " + getDbDirection(order, direction) + ", " +
-                LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.STORE + " COLLATE NOCASE ASC " +
+                LoyaltyCardDbIds.TABLE + "." + orderField + " COLLATE LOCALIZED " + getDbDirection(order, direction) + ", " +
+                LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.STORE + " COLLATE LOCALIZED ASC, " +
+                LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ID + " ASC " +
                 limitString, filter.trim().isEmpty() ? null : new String[]{TextUtils.join("* ", filter.split(" ")) + '*'}, null);
     }
 
@@ -1172,7 +1203,11 @@ public class DBHelper extends SQLiteOpenHelper {
         }
 
         if (order == LoyaltyCardOrder.LastUsed) {
-            return LoyaltyCardDbIds.LAST_USED;
+            return LoyaltyCardDbIds.NEST_LAST_DISPLAY;
+        }
+
+        if (order == LoyaltyCardOrder.MostUsed) {
+            return LoyaltyCardDbIds.NEST_USE_COUNT;
         }
 
         if (order == LoyaltyCardOrder.ValidFrom) {
@@ -1187,8 +1222,8 @@ public class DBHelper extends SQLiteOpenHelper {
     }
 
     private static String getDbDirection(LoyaltyCardOrder order, LoyaltyCardOrderDirection direction) {
-        if (order == LoyaltyCardOrder.LastAdded || order == LoyaltyCardOrder.LastUsed) {
-            // We want the default sorting to put the most recently added/used first
+        if (order == LoyaltyCardOrder.LastAdded || order == LoyaltyCardOrder.LastUsed || order == LoyaltyCardOrder.MostUsed) {
+            // Recency and usage frequency default to highest first.
             return direction == LoyaltyCardOrderDirection.Descending ? "ASC" : "DESC";
         }
 

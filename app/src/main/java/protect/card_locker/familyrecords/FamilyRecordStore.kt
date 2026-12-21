@@ -13,7 +13,7 @@ internal data class FamilyRecordProjection(val snapshots: List<RecordEnvelope>, 
 
 /** Holds ciphertext only. The batch is committed atomically before an offline edit is reported saved. */
 internal class FamilyRecordStore(context: Context, file: String = "nest-family-records.db") :
-    SQLiteOpenHelper(context.applicationContext, file, null, 1) {
+    SQLiteOpenHelper(context.applicationContext, file, null, 2) {
     private val where = "server=? AND account=? AND family=?"
     private val columns = "op_id,record_id,kind,actor_id,version,deleted,ciphertext,sequence"
 
@@ -26,10 +26,21 @@ internal class FamilyRecordStore(context: Context, file: String = "nest-family-r
             "PRIMARY KEY(server,account,family,record_id),UNIQUE(server,account,family,op_id))")
         db.execSQL("CREATE TABLE activated ($scope, PRIMARY KEY(server,account,family))")
         db.execSQL("CREATE TABLE cursors ($scope,cursor INTEGER NOT NULL,PRIMARY KEY(server,account,family))")
+        createPantryCursor(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
-        error("Unsupported records migration: $oldVersion to $newVersion")
+    private fun createPantryCursor(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE pantry_cursors (server TEXT NOT NULL,account TEXT NOT NULL,family TEXT NOT NULL," +
+            "cursor INTEGER NOT NULL,PRIMARY KEY(server,account,family))")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        require(oldVersion == 1 && newVersion == 2)
+        createPantryCursor(db)
+    }
+
+    fun pantryAvailable(scope: SharedTaskScope): Boolean = readableDatabase
+        .rawQuery("SELECT 1 FROM pantry_cursors WHERE $where", scope.args).use { it.moveToFirst() }
 
     fun projection(scope: SharedTaskScope): FamilyRecordProjection = readableDatabase.transaction {
         FamilyRecordProjection(rawQuery("SELECT $columns FROM snapshots WHERE $where", scope.args).use { c ->
@@ -52,7 +63,10 @@ internal class FamilyRecordStore(context: Context, file: String = "nest-family-r
         insertOrThrow("activated", null, scope.content())
     }
 
-    fun cursor(scope: SharedTaskScope): Long = readableDatabase.rawQuery("SELECT cursor FROM cursors WHERE $where", scope.args)
+    private fun cursorTable(pantry: Boolean) = if (pantry) "pantry_cursors" else "cursors"
+
+    fun cursor(scope: SharedTaskScope, pantry: Boolean = false): Long = readableDatabase
+        .rawQuery("SELECT cursor FROM ${cursorTable(pantry)} WHERE $where", scope.args)
         .use { if (it.moveToFirst()) it.getLong(0) else 0L }
 
     fun acknowledge(scope: SharedTaskScope, e: RecordEnvelope) = writableDatabase.transaction {
@@ -60,14 +74,20 @@ internal class FamilyRecordStore(context: Context, file: String = "nest-family-r
         delete("outbox", "$where AND op_id=?", scope.args + e.op)
     }
 
-    fun applyPage(scope: SharedTaskScope, entries: List<RecordEnvelope>, next: Long) = writableDatabase.transaction {
-        require(next >= cursor(scope))
-        entries.forEach { e -> store(scope, e) }
-        insertWithOnConflict("cursors", null, scope.content().apply { put("cursor", next) }, SQLiteDatabase.CONFLICT_REPLACE)
-    }
+    fun applyPage(scope: SharedTaskScope, entries: List<RecordEnvelope>, next: Long, pantry: Boolean = false) =
+        writableDatabase.transaction {
+            require(next >= cursor(scope, pantry) && entries.all { it.kind.isPantry == pantry })
+            entries.forEach { e -> store(scope, e) }
+            insertWithOnConflict(cursorTable(pantry), null, scope.content().apply { put("cursor", next) },
+                SQLiteDatabase.CONFLICT_REPLACE)
+        }
 
     fun flag(scope: SharedTaskScope, op: String) {
         writableDatabase.update("outbox", ContentValues().apply { put("blocked", 1) }, "$where AND op_id=?", scope.args + op)
+    }
+
+    fun dropPending(scope: SharedTaskScope, op: String) {
+        writableDatabase.delete("outbox", "$where AND op_id=?", scope.args + op)
     }
 
     fun discard(scope: SharedTaskScope, op: String) {

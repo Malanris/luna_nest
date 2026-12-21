@@ -1,6 +1,10 @@
 package protect.card_locker.familyrecords.shopping
 
 import android.graphics.Rect
+import java.util.UUID
+import protect.card_locker.pantry.PantryConnection
+import protect.card_locker.pantry.pantrySnapshot
+import protect.card_locker.pantry.toPantryWrite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +24,8 @@ import protect.card_locker.shopping.ShoppingList
 import protect.card_locker.shopping.ShoppingSnapshot
 
 @Composable
-internal fun FamilyShoppingAdapter(records: List<FamilyRecord>, canWrite: Boolean, active: Boolean, hinge: Rect?,
+internal fun FamilyShoppingAdapter(records: List<FamilyRecord>, canWrite: Boolean, active: Boolean, hinge: Rect?, pantryAvailable: Boolean,
+    pantryNeedsUpgrade: Boolean,
     submit: (List<FamilyRecordWrite>, (Boolean) -> Unit) -> Unit) {
     val listKind = FamilyRecordKind.SHOPPING_LIST
     val itemKind = FamilyRecordKind.SHOPPING_ITEM
@@ -36,7 +41,8 @@ internal fun FamilyShoppingAdapter(records: List<FamilyRecord>, canWrite: Boolea
                 val parent = row.payload.optString("list")
                 if (parent !in remoteLists) null else ShoppingEntry(ids.getValue(row.id), ids.getValue(parent),
                     row.payload.optString("name"), row.payload.optString("quantity"),
-                    row.payload.optString("category"), row.payload.optBoolean("bought"))
+                    row.payload.optString("category"), row.payload.optBoolean("bought"),
+                    if (row.payload.optBoolean("bought")) "family:${row.id}:${row.payload.optString("purchase_cycle", "legacy")}" else null)
             }
         )
     }
@@ -60,8 +66,12 @@ internal fun FamilyShoppingAdapter(records: List<FamilyRecord>, canWrite: Boolea
     fun update(item: ShoppingEntry, product: Product) {
         val row = byUi[item.id]?.takeIf { it.kind == itemKind && !it.pending } ?: return
         val parent = byUi[item.listId]?.takeIf { it.kind == listKind && !it.pending } ?: return
+        val cycle = if (!product.bought) null
+            else if (!row.payload.optBoolean("bought")) UUID.randomUUID().toString()
+            else row.payload.optString("purchase_cycle").takeIf { it.isNotBlank() }
         write(listOf(FamilyRecordWrite(itemKind,
-            product.copy(name = product.name.take(160), qty = product.qty.take(40), category = product.category.take(80)).json(parent.id),
+            product.copy(name = product.name.take(160), qty = product.qty.take(40),
+                category = product.category.take(80), purchaseCycle = cycle).json(parent.id),
             row.id, row.version)))
     }
     val actions = object : NestShoppingActions {
@@ -107,6 +117,11 @@ internal fun FamilyShoppingAdapter(records: List<FamilyRecord>, canWrite: Boolea
             write(rows.map(::delete))
         }
     }
+    val pantry = remember(records) { pantrySnapshot(records) }
     NestShoppingScreen(NestShoppingState(snapshot, listId, loading = false, error = failed),
-        actions, active, hinge, canEdit = canWrite)
+        actions, active, hinge, canEdit = canWrite,
+        familyPantry = PantryConnection(pantry, available = pantryAvailable, loading = false,
+            needsUpgrade = pantryNeedsUpgrade) { item, movement, done ->
+            write(listOfNotNull(item?.toPantryWrite(), movement?.toPantryWrite()), done)
+        })
 }

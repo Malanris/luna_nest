@@ -18,11 +18,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 internal data class ShoppingList(val id: Long, val name: String)
 internal data class ShoppingEntry(
     val id: Long, val listId: Long, val name: String,
-    val quantity: String, val category: String, val bought: Boolean
+    val quantity: String, val category: String, val bought: Boolean,
+    val purchaseSource: String? = null
 )
 internal data class ShoppingSnapshot(
     val lists: List<ShoppingList> = emptyList(),
@@ -30,7 +32,7 @@ internal data class ShoppingSnapshot(
 )
 
 internal class NestShoppingDb(context: Context, name: String = "nest-shopping.db") :
-    SQLiteOpenHelper(context.applicationContext, name, null, 1) {
+    SQLiteOpenHelper(context.applicationContext, name, null, 2) {
 
     override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
 
@@ -39,12 +41,15 @@ internal class NestShoppingDb(context: Context, name: String = "nest-shopping.db
         db.execSQL(
             "CREATE TABLE items (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE," +
-                "name TEXT NOT NULL, quantity TEXT NOT NULL, category TEXT NOT NULL, bought INTEGER NOT NULL DEFAULT 0)"
+                "name TEXT NOT NULL, quantity TEXT NOT NULL, category TEXT NOT NULL, bought INTEGER NOT NULL DEFAULT 0, purchase_cycle TEXT)"
         )
         db.execSQL("CREATE INDEX items_by_list ON items(list_id)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        require(oldVersion == 1 && newVersion == 2)
+        db.execSQL("ALTER TABLE items ADD COLUMN purchase_cycle TEXT")
+    }
 
     fun snapshot(): ShoppingSnapshot {
         val db = readableDatabase
@@ -52,12 +57,13 @@ internal class NestShoppingDb(context: Context, name: String = "nest-shopping.db
             buildList { while (cursor.moveToNext()) add(ShoppingList(cursor.getLong(0), cursor.getString(1))) }
         }
         val entries = db.rawQuery(
-            "SELECT id, list_id, name, quantity, category, bought FROM items ORDER BY id", null
+            "SELECT id, list_id, name, quantity, category, bought, purchase_cycle FROM items ORDER BY id", null
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) add(ShoppingEntry(
                     cursor.getLong(0), cursor.getLong(1), cursor.getString(2),
-                    cursor.getString(3), cursor.getString(4), cursor.getInt(5) != 0
+                    cursor.getString(3), cursor.getString(4), cursor.getInt(5) != 0,
+                    if (cursor.getInt(5) != 0) "local:${cursor.getLong(0)}:${cursor.getString(6) ?: "legacy"}" else null
                 ))
             }
         }
@@ -93,8 +99,10 @@ internal class NestShoppingDb(context: Context, name: String = "nest-shopping.db
     }
 
     fun setBought(item: ShoppingEntry, bought: Boolean) {
-        writableDatabase.update("items", ContentValues().apply { put("bought", if (bought) 1 else 0) },
-            "id = ? AND list_id = ?", itemArgs(item))
+        writableDatabase.update("items", ContentValues().apply {
+            put("bought", if (bought) 1 else 0)
+            if (bought) put("purchase_cycle", UUID.randomUUID().toString()) else putNull("purchase_cycle")
+        }, "id = ? AND list_id = ? AND bought <> ?", itemArgs(item) + if (bought) "1" else "0")
     }
 
     fun deleteItem(item: ShoppingEntry) {

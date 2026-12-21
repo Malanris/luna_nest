@@ -1,6 +1,7 @@
 package protect.card_locker.familyrecords.cards
 
 import androidx.compose.foundation.layout.*
+import android.content.SharedPreferences
 import android.view.LayoutInflater
 import android.view.View
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -15,11 +16,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import protect.card_locker.LoyaltyCard
 import protect.card_locker.R
 import protect.card_locker.Utils
+import protect.card_locker.showCardSortDialog
 import protect.card_locker.databinding.LoyaltyCardLayoutBinding
 import protect.card_locker.preferences.Settings
 import protect.card_locker.familyrecords.*
@@ -33,9 +36,18 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
     val columns = Settings(context).preferredColumnCount.coerceAtLeast(1)
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    val matches = remember(rows, query) {
-        rows.filter { it.payload.optString("name").contains(query.trim(), ignoreCase = true) }
-            .sortedBy { it.payload.optString("name").lowercase(java.util.Locale.ROOT) }
+    val usage = remember(context, scope) { FamilyCardUsage(context, scope) }
+    var revision by remember(usage) { mutableIntStateOf(0) }
+    DisposableEffect(usage) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (usage.ownsKey(key)) revision++
+        }
+        usage.preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { usage.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val matches = remember(rows, query, revision) {
+        val filtered = rows.filter { it.payload.optString("name").contains(query.trim(), ignoreCase = true) }
+        orderFamilyCards(filtered, usage.getOrder(), usage.getDirection(), usage::stats)
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -47,6 +59,15 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                     searching = !searching
                     if (!searching) query = ""
                 }) { Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.action_search)) }
+                if (rows.isNotEmpty()) IconButton(onClick = {
+                    showCardSortDialog(context, familySortOptions, arrayOf(
+                        context.getText(R.string.sort_by_name),
+                        context.getText(R.string.nest_cards_sort_most_used),
+                        context.getText(R.string.sort_by_most_recently_used),
+                    ), usage.getOrder(), usage.getDirection(), usage::setOrder)
+                }) {
+                    Icon(painterResource(R.drawable.ic_baseline_sort_24), contentDescription = stringResource(R.string.sort))
+                }
             }
             if (matches.isEmpty()) {
                 Text(stringResource(if (query.isBlank()) R.string.shared_cards_empty else R.string.noMatchingGiftCards))

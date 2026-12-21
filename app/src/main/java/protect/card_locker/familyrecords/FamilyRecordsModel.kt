@@ -19,13 +19,16 @@ import protect.card_locker.family.NestFamilyLocalScope
 import protect.card_locker.family.NestFamilySyncSession
 import protect.card_locker.family.isNestUuid
 import protect.card_locker.familytasks.SharedTaskScope
+import protect.card_locker.pantry.pantryAmount
+import protect.card_locker.pantry.pantryIdentity
 import java.util.UUID
 
 internal data class RecordConflict(val operation: String, val record: FamilyRecord, val deleted: Boolean)
 internal data class FamilyRecordsState(
     val scope: SharedTaskScope? = null, val records: List<FamilyRecord> = emptyList(),
     val conflicts: List<RecordConflict> = emptyList(), val waiting: Int = 0, val working: Boolean = false,
-    val activated: Boolean = false, val offline: Boolean = false, val serverUnavailable: Boolean = false, val error: Boolean = false
+    val activated: Boolean = false, val offline: Boolean = false, val serverUnavailable: Boolean = false, val error: Boolean = false,
+    val pantryAvailable: Boolean = false, val pantryNeedsUpgrade: Boolean = false
 )
 
 internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
@@ -45,7 +48,7 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
                 if (current.value.scope != local.scope()) project(local)
                 var session = account.syncSession() ?: return@withLock project(local, offline = true)
                 check(session.scope() == local.scope())
-                try {
+                val pantryAvailable = try {
                     exchange(session)
                 } catch (e: NestFamilyApiException) {
                     if (e.status != 401) throw e
@@ -53,7 +56,7 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
                     check(session.scope() == local.scope())
                     exchange(session)
                 }
-                if (account.localScope()?.scope() == local.scope()) project(local) else clear()
+                if (account.localScope()?.scope() == local.scope()) project(local, pantryOverride = pantryAvailable) else clear()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -70,37 +73,80 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun exchange(session: NestFamilySyncSession) {
+    private fun exchange(session: NestFamilySyncSession): Boolean? {
         val scope = session.scope()
         // Check the route and catch up before sending any local changes; e2 servers have no records endpoint.
         pull(session, scope, 6)
-        store.projection(scope).queue.filterNot { it.blocked }.take(40).forEach { q ->
+        val pantry = pullPantry(session, scope, 6)
+        store.projection(scope).queue.filterNot { it.blocked || (it.envelope.kind.isPantry && pantry != true) }
+            .take(40).forEach { q ->
             val sent = q.envelope
             try {
                 val response = session.api.pushRecord(session.accessToken, scope.familyId, sent)
                 check(response.copy(sequence = 0) == sent)
                 store.acknowledge(scope, response)
             } catch (e: NestFamilyApiException) {
-                if (e.status in setOf(400, 403, 409, 422)) store.flag(scope, sent.op) else throw e
+                if (sent.kind == FamilyRecordKind.PANTRY_MOVEMENT && e.status == 409) {
+                    // Another device may already have sent the same purchase occurrence. Drop only
+                    // that redundant pending event once the authenticated snapshot matches.
+                    pullPantry(session, scope, 6)
+                    val projection = store.projection(scope)
+                    val duplicate = projection.snapshots.firstOrNull {
+                        it.id == sent.id && it.kind == sent.kind && !it.deleted
+                    }
+                    val prior = duplicate?.let { decode(session.familyKey, scope.familyId, it) }
+                    val proposed = decode(session.familyKey, scope.familyId, sent)
+                    val purchase = proposed.optString("purchase_source")
+                    val delta = pantryAmount(proposed.optString("delta"))
+                    fun product(id: String): Pair<String, String>? =
+                        (projection.snapshots + projection.queue.filterNot { it.blocked }.map { it.envelope })
+                            .firstOrNull { it.id == id && it.kind == FamilyRecordKind.PANTRY_ITEM && !it.deleted }
+                            ?.let { decode(session.familyKey, scope.familyId, it) }
+                            ?.let { pantryIdentity(it.optString("name"), it.optString("unit")) }
+                    val newProduct = product(proposed.optString("parent_id"))
+                    if (purchase.isNotBlank() && prior != null && prior.optString("purchase_source") == purchase &&
+                        delta != null && pantryAmount(prior.optString("delta"))?.compareTo(delta) == 0 &&
+                        newProduct != null && product(prior.optString("parent_id")) == newProduct) {
+                        store.dropPending(scope, sent.op)
+                    } else store.flag(scope, sent.op)
+                } else if (e.status in setOf(400, 403, 409, 422)) store.flag(scope, sent.op) else throw e
             }
         }
         pull(session, scope, 4)
+        return if (pantry == true) pullPantry(session, scope, 4) else pantry
     }
 
-    private fun pull(session: NestFamilySyncSession, scope: SharedTaskScope, pages: Int) {
+    // True: supported; false: an answered request returned the old envelope;
+    // null: unknown (transient failure, malformed data or no response).
+    private fun pullPantry(session: NestFamilySyncSession, scope: SharedTaskScope, pages: Int): Boolean? = try {
+        pull(session, scope, pages, pantry = true)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: NestFamilyApiException) {
+        if (e.status == 401) throw e
+        null
+    } catch (_: Exception) {
+        // Pantry capability failure or an invalid pantry page must not block the core stream.
+        null
+    }
+
+    private fun pull(session: NestFamilySyncSession, scope: SharedTaskScope, pages: Int,
+        pantry: Boolean = false): Boolean {
         repeat(pages) {
-            val cursor = store.cursor(scope)
-            val page = session.api.records(session.accessToken, scope.familyId, cursor)
+            val cursor = store.cursor(scope, pantry)
+            val page = if (pantry) session.api.pantryRecords(session.accessToken, scope.familyId, cursor) ?: return false
+                else session.api.records(session.accessToken, scope.familyId, cursor)
             var seen = cursor
             page.records.forEach { row ->
-                check(row.sequence > seen)
+                check(row.sequence > seen && row.kind.isPantry == pantry)
                 decode(session.familyKey, scope.familyId, row)
                 seen = row.sequence
             }
             check(page.cursor == seen && (!page.more || seen > cursor))
-            store.applyPage(scope, page.records, page.cursor)
-            if (!page.more) return
+            store.applyPage(scope, page.records, page.cursor, pantry)
+            if (!page.more) return true
         }
+        return true
     }
 
     /** Reads only the requested card and never obtains or refreshes an access token. */
@@ -126,6 +172,11 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
         mutate(account, scope, done, refreshAfter) { local ->
             require(local.family.role in setOf("editor", "admin"))
             require(input.size in 1..500 && input.map { it.id }.toSet().size == input.size)
+            if (input.any { it.kind.isPantry }) {
+                require(current.value.scope == scope && current.value.pantryAvailable)
+                require(input.filter { it.kind == FamilyRecordKind.PANTRY_MOVEMENT }
+                    .all { it.expectedVersion == 0L && !it.deleted })
+            }
             val projection = store.projection(scope)
             val prior = projection.snapshots.associateBy { it.id }
             val outstanding = projection.queue.map { it.envelope.id }.toSet()
@@ -181,7 +232,14 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
                         check(local.scope() == scope)
                         action(local)
                         if (account.localScope()?.scope() == scope)
-                            project(local, offline = current.value.offline, unavailable = current.value.serverUnavailable)
+                            project(local, offline = current.value.offline, unavailable = current.value.serverUnavailable,
+                                pantryOverride = current.value.takeIf { it.scope == scope }?.let {
+                                    when {
+                                        it.pantryAvailable -> true
+                                        it.pantryNeedsUpgrade -> false
+                                        else -> null
+                                    }
+                                })
                         true
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (_: Exception) { current.value = current.value.copy(error = true); false }
@@ -193,7 +251,7 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun project(local: NestFamilyLocalScope, working: Boolean = false, offline: Boolean = false,
-        unavailable: Boolean = false) {
+        unavailable: Boolean = false, pantryOverride: Boolean? = null) {
         val scope = local.scope()
         val p = store.projection(scope)
         val rows = p.snapshots.associateBy { it.id }.toMutableMap()
@@ -202,7 +260,11 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
         fun display(e: RecordEnvelope, pending: Boolean) = FamilyRecord(e.id, e.kind, decode(local.familyKey, scope.familyId, e), e.version, pending)
         val visible = rows.values.filterNot { it.deleted }.map { display(it, it.id in waiting) }
         val errors = p.queue.filter { it.blocked }.map { RecordConflict(it.envelope.op, display(it.envelope, true), it.envelope.deleted) }
-        val next = FamilyRecordsState(scope, visible, errors, waiting.size, working, store.activated(scope), offline, unavailable)
+        val previous = current.value.takeIf { it.scope == scope }
+        val pantryNeedsUpgrade = pantryOverride?.let { !it } ?: (previous?.pantryNeedsUpgrade == true)
+        val pantryAvailable = !pantryNeedsUpgrade && (pantryOverride ?: store.pantryAvailable(scope))
+        val next = FamilyRecordsState(scope, visible, errors, waiting.size, working, store.activated(scope), offline,
+            unavailable, pantryAvailable = pantryAvailable, pantryNeedsUpgrade = pantryNeedsUpgrade)
         if (!stableFamilyProjection(current.value, next)) current.value = next
     }
 

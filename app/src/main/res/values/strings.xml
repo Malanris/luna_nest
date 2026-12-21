@@ -222,6 +222,7 @@
     <string name="sort_by_name">Name</string>
     <string name="sort_by_most_recently_added">Most recently added</string>
     <string name="sort_by_most_recently_used">Most recently used</string>
+    <string name="nest_cards_sort_most_used">Most frequently used</string>
     <string name="sort_by_valid_from">Valid from</string>
     <string name="sort_by_expiry">Expiry</string>
     <!-- \"Reversed order\" is also OK. This is an option in the card sorting list -->

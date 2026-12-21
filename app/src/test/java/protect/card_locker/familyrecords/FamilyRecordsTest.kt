@@ -118,6 +118,40 @@ class FamilyRecordsTest {
         }
     }
 
+    @Test fun oldServerCoreResponseCannotBeTakenForPantryCapability() {
+        val old = JSONObject().put("changes", org.json.JSONArray().put("not a pantry envelope"))
+            .put("cursor", 46).put("has_more", true)
+        assertNull(readPantryRecordPage(old))
+        val pantry = JSONObject().put("record_group", "pantry").put("changes", org.json.JSONArray())
+            .put("cursor", 0).put("has_more", false)
+        val decoded = requireNotNull(readPantryRecordPage(pantry))
+        assertEquals(0L, decoded.cursor)
+        assertTrue(decoded.records.isEmpty())
+    }
+
+    @Test fun pantryCursorDoesNotAdvanceTheV1CoreCursor() {
+        val file = "test-family-pantry-cursor"
+        context.deleteDatabase(file)
+        FamilyRecordStore(context, file).use { db ->
+            db.applyPage(scope, listOf(original.copy(sequence = 46)), 46)
+            assertFalse(db.pantryAvailable(scope))
+            assertEquals(0L, db.cursor(scope, pantry = true))
+            val move = original.copy(kind = FamilyRecordKind.PANTRY_MOVEMENT, id = "movement", sequence = 2)
+            db.applyPage(scope, listOf(move), 2, pantry = true)
+            assertTrue(db.pantryAvailable(scope))
+            assertFalse(db.pantryAvailable(scope.copy(accountId = "other")))
+            assertEquals(46L, db.cursor(scope))
+            assertEquals(2L, db.cursor(scope, pantry = true))
+            assertThrows(IllegalArgumentException::class.java) {
+                db.applyPage(scope, listOf(move.copy(sequence = 47)), 47)
+            }
+        }
+        FamilyRecordStore(context, file).use { db ->
+            assertEquals(setOf(FamilyRecordKind.EVENT, FamilyRecordKind.PANTRY_MOVEMENT),
+                db.projection(scope).snapshots.map { it.kind }.toSet())
+        }
+    }
+
     @Test fun standardEnvelopeValidatesFamilyKindAndActor() {
         val key = NestFamilyCipher.generateKey()
         val body = """{"name":"Private test value"}""".toByteArray()

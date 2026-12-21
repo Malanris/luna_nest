@@ -1,5 +1,15 @@
 # Luna Nest changelog
 
+## 0.2.0 (test build)
+
+Private test build; two-phone validation is pending.
+- Add a new At home tab inside Shopping: record product, amount and unit; adjust stock; copy purchased entries explicitly and add a replacement to the shopping list.
+- Local inventory needs no account. Family inventory uses encrypted movements and a separate sync cursor; offline changes are added rather than overwriting the total. A negative total is visible and can be corrected by adding stock.
+- Shared stock requires the matching backend update. e7/e8 core sync remains compatible on the new server. This source snapshot does not deploy the backend or publish an APK. The optional private QA build uses `-PlunaTestNoShrink=true`; ordinary release builds still run R8.
+
+## 0.2.0-e8 (experimental)
+- Sort both personal and family cards by name, frequency or last use. Usage means the card viewer successfully displayed its QR or barcode, once per opening; this is not a purchase record. History starts after updating and stays on this device. No server update is required.
+
 ## 0.2.0-e7
 - Family admins can display a one-use QR invite without knowing the recipient’s email. The recipient signs into their own account on the same server and scans the code. Codes expire after five minutes; generating another replaces the previous unredeemed QR.
 - Update the self-hosted API to create QR invitations. Existing accounts, data, and email-bound legacy invitations remain compatible.

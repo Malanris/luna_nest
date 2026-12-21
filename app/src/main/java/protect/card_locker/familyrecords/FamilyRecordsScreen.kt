@@ -113,7 +113,8 @@ internal fun FamilyRecordsScreen(section: SharedSection, account: NestFamilyAcco
             key(recordScope, section) {
                 when (section) {
                     SharedSection.CARDS -> SharedCardsContent(current.records, writable, recordScope)
-                    SharedSection.SHOPPING -> FamilyShoppingAdapter(current.records, writable, active, hinge, save)
+                    SharedSection.SHOPPING -> FamilyShoppingAdapter(current.records, writable, active, hinge,
+                        current.pantryAvailable, current.pantryNeedsUpgrade, save)
                     SharedSection.EVENTS -> FamilyPlansAdapter(current.records, writable, save)
                     else -> Unit
                 }

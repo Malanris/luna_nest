@@ -75,6 +75,12 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
             SharedLoyaltyCard.charsetOrUtf8(data.qrEncoding), data)
     }
 
+    fun recordDisplay(nowMillis: Long) {
+        val scope = scope ?: return
+        val id = id ?: return
+        if (!editing) FamilyCardUsage(activity, scope).record(id, nowMillis)
+    }
+
     fun edit(snapshot: Snapshot) {
         val scope = scope ?: return
         val id = id ?: return

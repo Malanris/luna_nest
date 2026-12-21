@@ -24,6 +24,8 @@ Token = Annotated[str, StringConstraints(min_length=43, max_length=43, pattern=r
 CHANGE_FIELDS = "seq,op_id,task_id,owner_id,assignee_id,status,deleted,ciphertext,version"
 RECORD_FIELDS = "seq AS sequence,op_id,record_id,kind,deleted,ciphertext,actor_id,version"
 RECORD_PAYLOAD = ("record_id", "kind", "deleted", "ciphertext")
+CORE_RECORD_KINDS = ("card", "shopping_list", "shopping_item", "event")
+PANTRY_RECORD_KINDS = ("pantry_item", "pantry_movement")
 OUTBOX_FIELDS = ("task_id", "owner_id", "assignee_id", "status", "deleted", "ciphertext")
 AUTH_RESPONSE_CODE = frozenset((400, 401, 403, 404, 409, 422, 429))
 
@@ -80,7 +82,7 @@ class Operation(APIModel):
 class RecordOperation(APIModel):
     op_id: UUID
     record_id: UUID
-    kind: Literal["card", "shopping_list", "shopping_item", "event"]
+    kind: Literal["card", "shopping_list", "shopping_item", "event", "pantry_item", "pantry_movement"]
     deleted: bool
     ciphertext: Data
     base_version: Annotated[int, Field(ge=0, lt=MAX_SQL_INT)]
@@ -444,15 +446,23 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     @app.get("/v1/families/{family_id}/records")
     def get_records(request: Request, family_id: UUID, actor: Actor,
                     cursor: Annotated[int, Query(ge=0, le=MAX_SQL_INT)] = 0,
-                    limit: Annotated[int, Query(ge=1, le=100)] = 25):
+                    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+                    record_group: Literal["core", "pantry"] = "core"):
+        pantry = record_group == "pantry"
+        kinds = PANTRY_RECORD_KINDS if pantry else CORE_RECORD_KINDS
         with db(request) as conn:
             family_access(conn, family_id, actor.id)
             rows = conn.execute(
-                f"SELECT {RECORD_FIELDS} FROM nest_record_change WHERE family_id=%s AND seq>%s ORDER BY seq LIMIT %s",
-                (family_id, cursor, limit + 1),
+                f"""SELECT {RECORD_FIELDS} FROM nest_record_change
+                    WHERE family_id=%s AND seq>%s AND kind=ANY(%s) ORDER BY seq LIMIT %s""",
+                (family_id, cursor, list(kinds), limit + 1),
             ).fetchall()
         page = rows[:limit]
-        return {"changes": page, "cursor": page[-1]["sequence"] if page else cursor, "has_more": len(rows) > limit}
+        result = {"changes": page, "cursor": page[-1]["sequence"] if page else cursor, "has_more": len(rows) > limit}
+        if pantry:
+            # Older servers silently ignore this query argument; clients must verify the marker.
+            result["record_group"] = "pantry"
+        return result
 
     @app.post("/v1/families/{family_id}/records")
     def apply_record(request: Request, family_id: UUID, incoming: RecordOperation, actor: Actor):
@@ -474,6 +484,9 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                 "SELECT version,kind,deleted FROM nest_record_change WHERE family_id=%s AND record_id=%s ORDER BY version DESC LIMIT 1",
                 (family_id, incoming.record_id),
             ).fetchone()
+            if incoming.kind == "pantry_movement" and (old or incoming.deleted or incoming.base_version != 0):
+                # Correct or undo a movement via a new movement, never by rewriting the old one.
+                raise err(409, "pantry_movement_immutable")
             if (old["version"] if old else 0) != incoming.base_version:
                 raise err(409, "stale_record_version")
             if old and (old["deleted"] or old["kind"] != incoming.kind):

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_pantry_shopping_tab">Lists</string>
+    <string name="nest_pantry_tab">At home</string>
+    <string name="nest_pantry_add">Add stock</string>
+    <string name="nest_pantry_from_bought">From purchased</string>
+    <string name="nest_pantry_empty">No stock recorded yet.</string>
+    <string name="nest_pantry_refill">Add to shopping list</string>
+    <string name="nest_pantry_refill_done">Added to the selected shopping list.</string>
+    <string name="nest_pantry_balance">%1$s %2$s</string>
+    <string name="nest_pantry_name">Product</string>
+    <string name="nest_pantry_quantity">Amount</string>
+    <string name="nest_pantry_unit">Unit</string>
+    <string name="nest_pantry_default_unit">pcs</string>
+    <string name="nest_pantry_consume">Use one unit of %1$s</string>
+    <string name="nest_pantry_restock">Add one unit of %1$s</string>
+    <string name="nest_pantry_discrepancy">The stock is below zero. Check the actual amount and add the difference.</string>
+    <string name="nest_pantry_already_copied">This purchase was already added.</string>
+    <string name="nest_pantry_server">Family stock needs a server update. Other sections still sync.</string>
+    <string name="nest_pantry_unavailable">Could not load family stock. Try again when the server is reachable.</string>
+</resources>

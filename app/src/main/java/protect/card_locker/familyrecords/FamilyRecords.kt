@@ -6,7 +6,9 @@ import java.util.UUID
 import protect.card_locker.family.isNestUuid
 
 internal enum class FamilyRecordKind(val wire: String) {
-    CARD("card"), SHOPPING_LIST("shopping_list"), SHOPPING_ITEM("shopping_item"), EVENT("event");
+    CARD("card"), SHOPPING_LIST("shopping_list"), SHOPPING_ITEM("shopping_item"), EVENT("event"),
+    PANTRY_ITEM("pantry_item"), PANTRY_MOVEMENT("pantry_movement");
+    val isPantry get() = this == PANTRY_ITEM || this == PANTRY_MOVEMENT
     companion object { fun read(value: String) = entries.single { it.wire == value } }
 }
 
@@ -41,3 +43,11 @@ internal data class RecordEnvelope(
 }
 
 internal data class FamilyRecordPage(val records: List<RecordEnvelope>, val cursor: Long, val more: Boolean)
+
+/** An e7 endpoint ignores the optional query and returns its unmarked core stream. */
+internal fun readPantryRecordPage(data: JSONObject): FamilyRecordPage? {
+    if (data.optString("record_group") != "pantry") return null
+    val entries = data.getJSONArray("changes")
+    return FamilyRecordPage(List(entries.length()) { RecordEnvelope.read(entries.getJSONObject(it)) },
+        data.getLong("cursor"), data.getBoolean("has_more"))
+}

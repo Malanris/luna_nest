@@ -74,6 +74,33 @@ class NestShoppingStoreTest {
     }
 
     @Test
+    fun v1PurchasedItemsSurviveAndEachNewPurchaseGetsExactlyOneCycle() {
+        val file = "shopping-purchase-cycle-migration.db"
+        context.deleteDatabase(file)
+        context.openOrCreateDatabase(file, Context.MODE_PRIVATE, null).use { old ->
+            old.execSQL("CREATE TABLE lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)")
+            old.execSQL("CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, list_id INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,name TEXT NOT NULL,quantity TEXT NOT NULL,category TEXT NOT NULL,bought INTEGER NOT NULL DEFAULT 0)")
+            old.execSQL("INSERT INTO lists VALUES (1,'List')")
+            old.execSQL("INSERT INTO items VALUES (7,1,'Milk','2 l','Dairy',1)")
+            old.version = 1
+        }
+        NestShoppingDb(context, file).use { store ->
+            val old = store.snapshot().entries.single()
+            assertEquals("2 l", old.quantity)
+            assertEquals("Dairy", old.category)
+            assertEquals("local:7:legacy", old.purchaseSource)
+            store.setBought(old, false)
+            assertNull(store.snapshot().entries.single().purchaseSource)
+            store.setBought(old, true)
+            val cycle = store.snapshot().entries.single().purchaseSource
+            assertNotNull(cycle)
+            assertNotEquals(old.purchaseSource, cycle)
+            store.setBought(old, true)
+            assertEquals(cycle, store.snapshot().entries.single().purchaseSource)
+        }
+    }
+
+    @Test
     fun failedFirstQuickEntryDoesNotLeaveAnEmptyList() {
         val file = "shopping-first-entry-failure-test.db"
         context.deleteDatabase(file)

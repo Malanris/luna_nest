@@ -9,6 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import protect.card_locker.familyrecords.RecordEnvelope
 import protect.card_locker.familyrecords.FamilyRecordPage
+import protect.card_locker.familyrecords.readPantryRecordPage
 
 internal fun normalizeNestServer(value: String): String? {
     val parsed = try { URI(value.trim()) } catch (_: Exception) { return null }
@@ -121,6 +122,13 @@ internal class NestFamilyApi(baseUrl: String) {
         val data = request("GET", "${familyPath(familyId)}/records?cursor=$cursor&limit=25", token)
         return FamilyRecordPage(data.getJSONArray("changes").objects { RecordEnvelope.read(it) },
             data.getLong("cursor"), data.getBoolean("has_more"))
+    }
+
+    /** Older backends ignore record_group; require the explicit reply marker before parsing anything. */
+    fun pantryRecords(token: String, familyId: String, cursor: Long): FamilyRecordPage? {
+        require(cursor >= 0)
+        val data = request("GET", "${familyPath(familyId)}/records?record_group=pantry&cursor=$cursor&limit=25", token)
+        return readPantryRecordPage(data)
     }
 
     fun pushRecord(token: String, familyId: String, envelope: RecordEnvelope): RecordEnvelope =

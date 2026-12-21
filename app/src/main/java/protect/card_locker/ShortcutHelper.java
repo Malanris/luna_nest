@@ -51,14 +51,7 @@ public class ShortcutHelper {
         LinkedList<ShortcutInfoCompat> finalList = new LinkedList<>();
         DBHelper dbHelper = new DBHelper(context);
         SQLiteDatabase database = dbHelper.getReadableDatabase();
-        try (Cursor loyaltyCardCursor = DBHelper.getLoyaltyCardCursor(
-                database,
-                "",
-                null,
-                DBHelper.LoyaltyCardOrder.LastUsed,
-                DBHelper.LoyaltyCardOrderDirection.Ascending,
-                DBHelper.LoyaltyCardArchiveFilter.Unarchived
-        )) {
+        try (Cursor loyaltyCardCursor = DBHelper.getShortcutCardCursor(database)) {
             int rank = 0;
 
             while (rank < maxShortcuts && loyaltyCardCursor.moveToNext()) {

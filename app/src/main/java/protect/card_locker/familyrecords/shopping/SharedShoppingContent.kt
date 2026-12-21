@@ -19,9 +19,11 @@ import protect.card_locker.shopping.ShoppingEntry
 private val listKind = FamilyRecordKind.SHOPPING_LIST
 private val itemKind = FamilyRecordKind.SHOPPING_ITEM
 
-internal data class Product(val name: String, val qty: String = "", val category: String = "", val bought: Boolean = false) {
+internal data class Product(val name: String, val qty: String = "", val category: String = "", val bought: Boolean = false,
+    val purchaseCycle: String? = null) {
     fun json(list: String) = JSONObject().put("list", list).put("name", name.trim())
         .put("quantity", qty.trim()).put("category", category.trim()).put("bought", bought)
+        .apply { if (bought && purchaseCycle != null) put("purchase_cycle", purchaseCycle) }
 }
 private fun FamilyRecord.product() = Product(payload.optString("name"), payload.optString("quantity"),
     payload.optString("category"), payload.optBoolean("bought"))

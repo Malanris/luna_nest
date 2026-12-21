@@ -48,6 +48,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -92,11 +94,44 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import protect.card_locker.R
+import protect.card_locker.pantry.PantryConnection
+import protect.card_locker.pantry.PantryScreen
+import protect.card_locker.pantry.rememberLocalPantry
 
 private enum class ShoppingDialog { CREATE_LIST, RENAME_LIST, DELETE_LIST, EDIT_ITEM, CLEAR_BOUGHT }
 
 @Composable
 internal fun NestShoppingScreen(
+    state: NestShoppingState, model: NestShoppingActions, active: Boolean, hinge: Rect?,
+    modifier: Modifier = Modifier, canEdit: Boolean = true, familyPantry: PantryConnection? = null
+) {
+    var pantryOpen by rememberSaveable { mutableStateOf(false) }
+    val defaultName = stringResource(R.string.nest_shopping_default_list)
+    Column(modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = if (pantryOpen) 1 else 0) {
+            Tab(selected = !pantryOpen, onClick = { pantryOpen = false },
+                text = { Text(stringResource(R.string.nest_pantry_shopping_tab)) })
+            Tab(selected = pantryOpen, onClick = { pantryOpen = true },
+                text = { Text(stringResource(R.string.nest_pantry_tab)) })
+        }
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (pantryOpen) {
+                BackHandler(enabled = active) { pantryOpen = false }
+                val pantry = familyPantry ?: rememberLocalPantry()
+                PantryScreen(pantry, canEdit, state.selectedEntries.filter { it.bought }, familyPantry != null,
+                    refill = { item, done ->
+                        val quantity = "1 ${item.unit}"
+                        if (state.selectedEntries.any {
+                            !it.bought && it.name.equals(item.name, ignoreCase = true) && it.quantity == quantity
+                        }) done(true) else model.addQuick(state.selectedId, defaultName, item.name, quantity, done)
+                    })
+            } else NestShoppingListContent(state, model, active, hinge, canEdit = canEdit)
+        }
+    }
+}
+
+@Composable
+private fun NestShoppingListContent(
     state: NestShoppingState, model: NestShoppingActions, active: Boolean, hinge: Rect?,
     modifier: Modifier = Modifier, canEdit: Boolean = true
 ) {

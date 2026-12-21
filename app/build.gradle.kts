@@ -19,8 +19,8 @@ android {
         applicationId = "dev.luna.nest"
         minSdk = 23
         targetSdk = 37
-        versionCode = 20
-        versionName = "0.2.0-e7"
+        versionCode = 22
+        versionName = "0.2.0"
 
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true
@@ -32,7 +32,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            // Private QA APKs can skip R8; published release builds keep normal shrinking.
+            isMinifyEnabled = providers.gradleProperty("lunaTestNoShrink").orNull != "true"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

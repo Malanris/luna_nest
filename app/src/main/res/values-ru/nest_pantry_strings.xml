@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_pantry_shopping_tab">Списки</string>
+    <string name="nest_pantry_tab">Дома</string>
+    <string name="nest_pantry_add">Пополнить запасы</string>
+    <string name="nest_pantry_from_bought">Из купленного</string>
+    <string name="nest_pantry_empty">Пока ничего не записано.</string>
+    <string name="nest_pantry_refill">В список покупок</string>
+    <string name="nest_pantry_refill_done">Добавлено в выбранный список покупок.</string>
+    <string name="nest_pantry_balance">%1$s %2$s</string>
+    <string name="nest_pantry_name">Товар</string>
+    <string name="nest_pantry_quantity">Количество</string>
+    <string name="nest_pantry_unit">Единица измерения</string>
+    <string name="nest_pantry_default_unit">шт.</string>
+    <string name="nest_pantry_consume">Списать одну единицу: %1$s</string>
+    <string name="nest_pantry_restock">Добавить одну единицу: %1$s</string>
+    <string name="nest_pantry_discrepancy">Остаток ниже нуля. Проверьте фактический запас и добавьте разницу.</string>
+    <string name="nest_pantry_already_copied">Эта покупка уже добавлена.</string>
+    <string name="nest_pantry_server">Для семейных запасов нужно обновить сервер. Остальные разделы синхронизируются как раньше.</string>
+    <string name="nest_pantry_unavailable">Семейные запасы пока недоступны. Проверьте подключение к серверу.</string>
+</resources>
