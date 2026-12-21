@@ -169,7 +169,7 @@ class FamilyRecordsTest {
         assertEquals(card, SharedLoyaltyCard.read(card.payload()))
         assertNotNull(card.matrix(false))
         assertNotNull(card.matrix(true))
-        assertFalse(SharedLoyaltyCard("Test", qr = "ofqr.synthetic-expiring-example").allowed())
+        assertFalse(SharedLoyaltyCard("Test", qr = "x".repeat(2954)).allowed())
         val source = ShoppingEntry(1, 2, "Milk", "2", "Dairy", true)
         val writes = shoppingCopyWrites("Food", listOf(source))
         assertEquals(2, writes.size)

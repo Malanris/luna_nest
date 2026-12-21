@@ -57,35 +57,44 @@ class FamilyCardScreensTest {
         assertEquals("UTF-8", SharedLoyaltyCard.fromEditor(card, original).qrEncoding)
     }
 
-    @Test fun qrOnlyDoesNotBecomeASeparateBarcodeAndPaymentCodesAreRejected() {
+    @Test fun editorSavesOpaqueQrExactlyWithoutAddingASeparateBarcode() {
         val original = SharedLoyaltyCard(name = "Demo", qr = "MEMBERSHIP")
         val card = original.toLoyaltyCard()
         assertFalse(card.hasSeparateBarcode())
         assertEquals("MEMBERSHIP", card.qrValue())
-        assertTrue(original.allowed())
-        card.nestQr = "OFQR.demo"
-        assertFalse(SharedLoyaltyCard.fromEditor(card, original).allowed())
+        // A nonfunctional synthetic fixture with a date-like segment.
+        val text = "  OFQR.loyalty-demo;20300102030405;not-a-real-code\r\n второй ряд  "
+        card.nestQr = text
+        val updated = SharedLoyaltyCard.fromEditor(card, original)
+        assertTrue(updated.allowed())
+        assertEquals(text, SharedLoyaltyCard.read(updated.payload()).qr)
+        assertNotNull(updated.matrix(true))
+        assertFalse(SharedLoyaltyCard("Demo", number = "1111111111111117").allowed())
+        assertFalse(SharedLoyaltyCard("Demo", code = "OFQR.non-qr-field").allowed())
     }
 
-    @Test fun numericLoyaltyQrIsAvailableOnlyWithExplicitConfirmation() {
-        // A synthetic loyalty ID that can be mistaken for a bank number.
+    @Test fun copyingRetainsOpaqueQrAndSeparateBarcodeWhileRejectingOversizePayloads() {
         val local = SharedLoyaltyCard(name = "Demo", code = "LOYALTY-001",
             qr = "1111111111111117", qrFirst = true).toLoyaltyCard()
-        val normal = SharedLoyaltyCard.copy(local)
-        assertEquals("", normal.qr)
-        assertEquals("LOYALTY-001", normal.code)
-        val confirmed = SharedLoyaltyCard.copy(local, confirmNumericQr = true)
-        assertEquals(local.nestQr, confirmed.qr)
-        assertTrue(confirmed.qrFirst)
-        assertFalse(confirmed.allowed())
-        assertTrue(confirmed.allowed(confirmNumericQr = true))
-        local.nestQr = "OFQR.example"
-        assertEquals("", SharedLoyaltyCard.copy(local, confirmNumericQr = true).qr)
+        val copied = SharedLoyaltyCard.copy(local)
+        assertEquals(local.nestQr, copied.qr)
+        assertEquals("LOYALTY-001", copied.code)
+        assertTrue(copied.qrFirst)
+        assertTrue(copied.allowed())
+
+        val whitespace = "  \n  "
+        local.nestQr = whitespace
+        assertEquals(whitespace, SharedLoyaltyCard.copy(local).qr)
+        val oversized = copied.copy(qr = "x".repeat(2954))
+        assertFalse(oversized.allowed())
+        assertEquals("", SharedLoyaltyCard.read(oversized.payload()).qr)
+        local.nestQr = oversized.qr
+        assertEquals("", SharedLoyaltyCard.copy(local).qr)
     }
 
     @Test fun existingFamilyCardCanRestoreOnlyAUniqueMatchingQrWithoutOverwritingBarcode() {
         val existing = SharedLoyaltyCard("Demo", "LOYALTY-001", number = "member-7")
-        val match = existing.copy(qr = "PERMANENT-QR", qrFirst = true)
+        val match = existing.copy(qr = "  OFQR.demo-not-a-real-code\n ", qrFirst = true)
         val otherCard = match.copy(code = "OTHER")
         assertEquals(match, matchingLocalQr(existing, sequenceOf(match, otherCard)))
         assertNull(matchingLocalQr(existing, sequenceOf(match, match.copy(qr = "DIFFERENT"))))
@@ -93,7 +102,8 @@ class FamilyCardScreensTest {
     }
 
     @Test fun restoredCardKeepsBothCodesAfterEncryptedRecordRoundTrip() {
-        val source = SharedLoyaltyCard("Demo", "LOYALTY-001", qr = "PERMANENT-QR", qrFirst = true)
+        val source = SharedLoyaltyCard("Demo", "LOYALTY-001",
+            qr = "  OFQR.loyalty-demo;20300102030405;fixture\r\n Пример  ", qrFirst = true)
         val key = NestFamilyCipher.generateKey()
         val header = RecordEnvelope("00000000-0000-4000-8000-000000000001", id,
             FamilyRecordKind.CARD, "00000000-0000-4000-8000-000000000002", 2L, false, "")
@@ -103,7 +113,10 @@ class FamilyCardScreensTest {
         assertEquals(source, SharedLoyaltyCard.read(onOtherDevice))
     }
 
-    @Test fun firstImportReadsBothActualDatabaseColumnsAndReportsExcludedQr() {
+    @Test fun firstImportKeepsExactQrTextFromActualDatabaseAndSkipsOnlyInvalidQr() {
+        val ordinary = "  PERMANENT-QR  "
+        val numeric = "1111111111111117"
+        val dated = "  OFQR.loyalty-demo;20300102030405;fixture\n второй ряд "
         DBHelper(context).use { db ->
             val sqlite = db.writableDatabase
             fun insert(name: String, qr: String) {
@@ -112,24 +125,21 @@ class FamilyCardScreensTest {
                     CatimaBarcode.fromBarcode(BarcodeFormat.CODE_128), Charsets.UTF_8, null, 0, null, 0)
                 DBHelper.setNestCodes(sqlite, row.toInt(), qr, true)
             }
-            insert("Ordinary static", "PERMANENT-QR")
-            insert("Numeric static", "1111111111111117")
-            insert("Changing", "OFQR.example")
+            insert("Ordinary", ordinary)
+            insert("Numeric", numeric)
+            insert("Date-like", dated)
+            insert("Oversize", "x".repeat(2954))
         }
         val preview = readFamilyImport(context)
-        fun cards(p: FamilyImport) = p.writes.filter { it.kind == FamilyRecordKind.CARD }
+        val cards = preview.writes.filter { it.kind == FamilyRecordKind.CARD }
             .associate { it.payload.getString("name") to SharedLoyaltyCard.read(it.payload) }
-        val initial = cards(preview)
-        assertEquals("PERMANENT-QR", initial.getValue("Ordinary static").qr)
-        assertEquals("LOYALTY-001", initial.getValue("Ordinary static").code)
-        assertEquals("", initial.getValue("Numeric static").qr)
-        assertEquals("", initial.getValue("Changing").qr)
-        assertEquals(2, preview.lostQr)
-        assertEquals(1, preview.numericQrs)
-        val accepted = preview.withNumericQr()
-        assertEquals("1111111111111117", cards(accepted).getValue("Numeric static").qr)
-        assertEquals("", cards(accepted).getValue("Changing").qr)
-        assertEquals(1, accepted.lostQr)
+        assertEquals(ordinary, cards.getValue("Ordinary").qr)
+        assertEquals("LOYALTY-001", cards.getValue("Ordinary").code)
+        assertEquals(numeric, cards.getValue("Numeric").qr)
+        assertEquals(dated, cards.getValue("Date-like").qr)
+        assertEquals("", cards.getValue("Oversize").qr)
+        assertEquals(1, preview.lostQr)
+        assertEquals(0, preview.skippedCards)
     }
 
     @Test fun familyEntryPointsAreExplicitPrivateAndDoNotIncludePayload() {

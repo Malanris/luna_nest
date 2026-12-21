@@ -3,6 +3,8 @@
 ## 0.2.0 (test build)
 
 Private test build; two-phone validation is pending.
+
+- Preserve the exact QR text when saving or copying a loyalty card, including spacing and line breaks. Existing code validity at the merchant is unaffected.
 - Add a new At home tab inside Shopping: record product, amount and unit; adjust stock; copy purchased entries explicitly and add a replacement to the shopping list.
 - Local inventory needs no account. Family inventory uses encrypted movements and a separate sync cursor; offline changes are added rather than overwriting the total. A negative total is visible and can be corrected by adding stock.
 - Shared stock requires the matching backend update. e7/e8 core sync remains compatible on the new server. This source snapshot does not deploy the backend or publish an APK. The optional private QA build uses `-PlunaTestNoShrink=true`; ordinary release builds still run R8.

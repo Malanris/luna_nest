@@ -8,21 +8,21 @@
     <string name="shared_cards_pending">Ожидает отправки</string>
     <string name="shared_cards_delete">Удалить общую карту?</string>
     <string name="shared_cards_edit">Изменить карту</string>
-    <string name="shared_cards_private">Постоянные коды карт лояльности увидят члены семьи. Фото не копируются. Не добавляй платёжные и меняющиеся коды.</string>
+    <string name="shared_cards_private">Участники семьи увидят общие коды. Фото не копируются.</string>
     <string name="shared_cards_name">Название</string>
     <string name="shared_cards_barcode">Штрихкод</string>
     <string name="shared_cards_qr">QR-код</string>
     <string name="shared_cards_qr_first">Сначала показывать QR</string>
-    <string name="shared_cards_invalid">Укажи название и номер карты лояльности либо её постоянный код.</string>
+    <string name="shared_cards_invalid">Укажи название и номер карты лояльности либо её код.</string>
     <string name="nest_family_card_unavailable">Карта недоступна или уже изменилась. Вернись в «Карты» и открой её снова.</string>
     <string name="nest_family_card_delete_notice">Карта исчезнет у всей семьи. Если есть локальная копия, она останется.</string>
-    <string name="nest_family_card_editor_notice">Семейная карта. Добавляй только постоянные коды лояльности. Фото остаются на устройстве.</string>
-    <string name="nest_family_card_invalid">Укажи название и действительный номер карты или постоянный код. Платёжные и меняющиеся коды здесь не сохраняются.</string>
+    <string name="nest_family_card_editor_notice">Семейная карта. Фото остаются на устройстве.</string>
+    <string name="nest_family_card_invalid">Укажи название и действительный номер карты или код.</string>
     <string name="nest_family_qrs_not_copied">QR без копии: %1$d. Оригиналы останутся на этом устройстве.</string>
-    <string name="nest_family_include_numeric_qr">Добавить числовые QR (%1$d). Отмечай только если это коды лояльности, а не номера банковских карт.</string>
-    <string name="nest_family_numeric_qr_title">Подтверди QR карты лояльности</string>
-    <string name="nest_family_numeric_qr_notice">Этот номер похож на номер банковской карты. Добавляй его только если это постоянный код лояльности.</string>
-    <string name="nest_family_confirm_loyalty_qr">Это код лояльности</string>
+
+
+
+
     <string name="nest_family_restore_local_qr">Взять QR из личной карты</string>
-    <string name="nest_family_local_qr_not_found">Не нашла совпадающую личную карту с постоянным QR.</string>
+    <string name="nest_family_local_qr_not_found">Не нашла совпадающую личную карту с QR.</string>
 </resources>

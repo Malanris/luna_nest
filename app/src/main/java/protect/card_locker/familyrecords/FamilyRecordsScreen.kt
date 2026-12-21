@@ -77,9 +77,7 @@ internal fun FamilyRecordsScreen(section: SharedSection, account: NestFamilyAcco
                 }
             }) { Text(stringResource(R.string.family_records_prepare)) }
             if (importError) Text(stringResource(R.string.nest_task_error), color = MaterialTheme.colorScheme.error)
-            preview?.let { all ->
-                var includeNumericQr by remember(all) { mutableStateOf(false) }
-                val selected = remember(all, includeNumericQr) { if (includeNumericQr) all.withNumericQr() else all }
+            preview?.let { selected ->
                 AlertDialog(onDismissRequest = { if (!preparing) preview = null },
                     title = { Text(stringResource(R.string.family_records_confirm_title, family.name)) },
                     text = { Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -87,10 +85,6 @@ internal fun FamilyRecordsScreen(section: SharedSection, account: NestFamilyAcco
                         Text(stringResource(R.string.family_records_shared_notice))
                         if (selected.skippedCards + selected.skippedEvents > 0) Text(stringResource(R.string.family_records_skipped, selected.skippedCards, selected.skippedEvents))
                         if (selected.lostQr > 0) Text(stringResource(R.string.nest_family_qrs_not_copied, selected.lostQr))
-                        if (all.numericQrs > 0) Row {
-                            Checkbox(includeNumericQr, { includeNumericQr = it }, enabled = !preparing)
-                            Text(stringResource(R.string.nest_family_include_numeric_qr, all.numericQrs))
-                        }
                         if (selected.writes.size > 10_000) Text(stringResource(R.string.family_records_import_limit))
                         if (importError) Text(stringResource(R.string.nest_task_error), color = MaterialTheme.colorScheme.error)
                     } },

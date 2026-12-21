@@ -874,11 +874,11 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         return requestedImageType == Utils.CARD_IMAGE_FROM_CAMERA_ICON || requestedImageType == Utils.CARD_IMAGE_FROM_FILE_ICON;
     }
 
-    private void saveFamilyCard(LoyaltyCard card, boolean confirmedNumericQr) {
+    private void saveFamilyCard(LoyaltyCard card) {
         if (familySaving || isFinishing() || familySnapshot == null) return;
         familySaving = true;
         binding.fabSave.setEnabled(false);
-        familyCards.save(card, familySnapshot, confirmedNumericQr, ok -> {
+        familyCards.save(card, familySnapshot, ok -> {
             familySaving = false;
             binding.fabSave.setEnabled(true);
             if (ok) finish();
@@ -1691,16 +1691,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
                         .setPositiveButton(android.R.string.ok, null).show();
                 return;
             }
-            if (familyCards.requiresNumericQrConfirmation(codeCard, familySnapshot)) {
-                new MaterialAlertDialogBuilder(this)
-                        .setTitle(R.string.nest_family_numeric_qr_title)
-                        .setMessage(R.string.nest_family_numeric_qr_notice)
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.nest_family_confirm_loyalty_qr, (dialog, which) -> saveFamilyCard(codeCard, true))
-                        .show();
-            } else {
-                saveFamilyCard(codeCard, false);
-            }
+            saveFamilyCard(codeCard);
             return;
         }
 

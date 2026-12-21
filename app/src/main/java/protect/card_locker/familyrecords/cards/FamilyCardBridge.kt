@@ -90,7 +90,7 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
 
     fun restoreLocalQr(snapshot: Snapshot, done: LocalQr) {
         val target = snapshot.raw
-        if (!editing || !snapshot.editable || target == null || target.qr.isNotBlank()) {
+        if (!editing || !snapshot.editable || target == null || target.qr.isNotEmpty()) {
             done.accept(null, false)
             return
         }
@@ -102,7 +102,7 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
                             val rows = sequence {
                                 while (cursor.moveToNext()) {
                                     val source = LoyaltyCard.fromCursor(activity.applicationContext, cursor)
-                                    yield(SharedLoyaltyCard.copy(source, confirmNumericQr = true))
+                                    yield(SharedLoyaltyCard.copy(source))
                                 }
                             }
                             matchingLocalQr(target, rows)
@@ -122,15 +122,11 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
         SharedLoyaltyCard.fromEditor(card, snapshot.raw, copiedQr)
 
     fun valid(card: LoyaltyCard, snapshot: Snapshot): Boolean =
-        draft(card, snapshot).allowed(confirmNumericQr = true)
+        draft(card, snapshot).allowed()
 
-    fun requiresNumericQrConfirmation(card: LoyaltyCard, snapshot: Snapshot): Boolean =
-        draft(card, snapshot).let { it.qr != snapshot.raw?.qr && SharedLoyaltyCard.numericQrNeedsConfirmation(it.qr) }
-
-    fun save(card: LoyaltyCard, snapshot: Snapshot, confirmedNumericQr: Boolean, done: Saved) {
+    fun save(card: LoyaltyCard, snapshot: Snapshot, done: Saved) {
         val value = draft(card, snapshot)
-        val accepted = confirmedNumericQr || value.qr == snapshot.raw?.qr
-        if (!editing || !value.allowed(confirmNumericQr = accepted)) { done.accept(false); return }
+        if (!editing || !value.allowed()) { done.accept(false); return }
         submit(snapshot, value.payload(), false, done)
     }
 

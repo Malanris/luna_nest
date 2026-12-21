@@ -8,21 +8,21 @@
     <string name="shared_cards_pending">Pending</string>
     <string name="shared_cards_delete">Delete shared card?</string>
     <string name="shared_cards_edit">Edit card</string>
-    <string name="shared_cards_private">Family members will see static loyalty codes. Photos are not copied. Do not share payment or changing codes.</string>
+    <string name="shared_cards_private">Family members can see codes shared with the family. Photos are not copied.</string>
     <string name="shared_cards_name">Name</string>
     <string name="shared_cards_barcode">Barcode</string>
     <string name="shared_cards_qr">QR code</string>
     <string name="shared_cards_qr_first">Show QR first</string>
-    <string name="shared_cards_invalid">Add a name and a valid loyalty number or static code.</string>
+    <string name="shared_cards_invalid">Add a name and a valid loyalty number or code.</string>
     <string name="nest_family_card_unavailable">The card is unavailable or has changed. Go back to Cards and open it again.</string>
     <string name="nest_family_card_delete_notice">This will remove the card for the whole family. Any local copy is kept.</string>
-    <string name="nest_family_card_editor_notice">Family card. Use permanent loyalty codes only. Photos stay on your device.</string>
-    <string name="nest_family_card_invalid">Enter a name and a valid loyalty number or static code. Payment and changing codes cannot be saved here.</string>
+    <string name="nest_family_card_editor_notice">Family card. Photos stay on this device.</string>
+    <string name="nest_family_card_invalid">Enter a name and a valid loyalty number or code.</string>
     <string name="nest_family_qrs_not_copied">QR codes not copied: %1$d. The originals stay on this device.</string>
-    <string name="nest_family_include_numeric_qr">Include %1$d numeric QR codes. Select only if they are loyalty codes, not bank card numbers.</string>
-    <string name="nest_family_numeric_qr_title">Confirm loyalty QR</string>
-    <string name="nest_family_numeric_qr_notice">This number looks like a bank card number. Share it only if it is a permanent loyalty code.</string>
-    <string name="nest_family_confirm_loyalty_qr">It is a loyalty code</string>
+
+
+
+
     <string name="nest_family_restore_local_qr">Copy QR from my local card</string>
-    <string name="nest_family_local_qr_not_found">No matching local card with a supported permanent QR was found.</string>
+    <string name="nest_family_local_qr_not_found">No matching personal card with a QR code found.</string>
 </resources>
