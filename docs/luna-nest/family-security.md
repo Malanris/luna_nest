@@ -38,8 +38,14 @@ upload local data. Do not put sensitive data on a preview deployment.
 ## Invitation and key recovery
 
 - The server-side invitation token is separate from the family key. It is
-  short-lived, single-use, and bound to the invitee's verified email. Only this
-  token should be sent to the server's acceptance endpoint.
+  single-use and short-lived. A QR is not bound to a specific person: the first
+  new member with a confirmed account on the same server can accept it within
+  five minutes. Legacy invitations remain bound to the invitee's verified email.
+  Only the token is sent to the server's acceptance endpoint.
+- An invite QR includes the read key. Show it in person to a trusted person;
+  an expiry or later QR prevents joining with the old token but does not erase
+  a copied family key. Screenshot capture and system sharing are not offered
+  from the QR invitation dialog.
 - Share the invite/recovery material in person or over a trusted private
   channel. A sharing target can retain anything you explicitly send it. Do not
   use public links, link-shortening services, issue trackers, or email logs for

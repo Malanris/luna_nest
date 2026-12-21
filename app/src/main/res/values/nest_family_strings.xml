@@ -30,8 +30,8 @@
     <string name="nest_family_create_help">The server stores the family name. Do not include private information in it.</string>
     <string name="nest_family_join">Use an invite or device code</string>
     <string name="nest_family_join_help">Sign in on the same server first. Paste a private code from someone you trust or scan it from their screen.</string>
-    <string name="nest_family_invite">Invite someone</string>
-    <string name="nest_family_invite_help">Enter the email the person will sign in with. Luna Nest does not send them anything until you share the private code yourself.</string>
+    <string name="nest_family_invite">Invite by QR</string>
+    <string name="nest_family_invite_help">Show the QR code to the person you want to add. They need to sign in to their own Luna Nest account on the same server. No email address is needed for the invitation.</string>
     <string name="nest_family_transfer">Connect my second device</string>
     <string name="nest_family_transfer_help">On the new device, sign in with the same account on this server. Then use the private code shown here to unlock this family. The code contains the encryption key; keep it private.</string>
     <string name="nest_family_missing_key">This device does not have the family key. Import a private code from a device you already trust to open encrypted tasks.</string>
@@ -40,7 +40,6 @@
     <string name="nest_family_confirm_server">Trust this server?</string>
     <string name="nest_family_confirm_server_help">Your email and sign-in code will be sent to %1$s. Continue only if this is the server you intended to use.</string>
     <string name="nest_family_name">Family name</string>
-    <string name="nest_family_invitee">Invitee email</string>
     <string name="nest_family_private_code">Private family code</string>
     <string name="nest_family_scan">Scan a private Luna Nest QR</string>
     <string name="nest_family_signout_help">Sync will stop on this device. Your local lists will remain, and family keys stay in protected device storage for the same account.</string>
@@ -61,4 +60,9 @@
     <string name="nest_family_error_server">The server did not complete that action. Try again.</string>
     <string name="nest_family_error_storage">Could not read or update protected device storage. No unencrypted credentials are saved.</string>
     <string name="nest_family_space_status">Family space</string>
+    <string name="nest_family_create_qr">Create QR code</string>
+    <string name="nest_family_invite_share_warning">The code is valid for 5 minutes and adds one member. A new code cancels the previous one. The QR contains the family data key: show it only to someone you trust.</string>
+    <string name="nest_family_qr_error">Could not show the QR code. Close this window and create a new code.</string>
+    <string name="nest_family_error_qr_version">This server does not yet support QR invitations. Update Luna Nest Server.</string>
+    <string name="nest_family_error_already_member">You are already in this family. To add a device, use a device transfer code instead.</string>
 </resources>

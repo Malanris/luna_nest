@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## 0.2.0-e7
+- Family admins can display a one-use QR invite without knowing the recipient’s email. The recipient signs into their own account on the same server and scans the code. Codes expire after five minutes; generating another replaces the previous unredeemed QR.
+- Update the self-hosted API to create QR invitations. Existing accounts, data, and email-bound legacy invitations remain compatible.
+
 ## 0.2.0-e3
 - Bring local loyalty cards, shopping lists and calendar events into a selected family in one consented import. Signed-in Cards, Shopping and Plans open the family collection; everyday edits sync without sharing records individually. The local originals remain available signed out.
 - Encrypted record streams store each shopping item independently and use a durable offline queue, explicit versions and tombstones. Cards support static barcodes plus QR; photos, reminders and changing payment/loyalty codes are not imported.

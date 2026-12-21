@@ -30,8 +30,8 @@
     <string name="nest_family_create_help">Название семьи хранится на сервере. Не включай в него личные данные.</string>
     <string name="nest_family_join">Ввести код приглашения или устройства</string>
     <string name="nest_family_join_help">Войди на тот же сервер. Вставь приватный код от человека, которому доверяешь, или отсканируй код с его экрана.</string>
-    <string name="nest_family_invite">Пригласить в семью</string>
-    <string name="nest_family_invite_help">Укажи почту, с которой человек войдёт на сервер. Приложение само ничего не отправит: приватным кодом делишься ты.</string>
+    <string name="nest_family_invite">Пригласить по QR</string>
+    <string name="nest_family_invite_help">Покажи QR-код человеку, которого хочешь добавить. Он должен войти в свой аккаунт Luna Nest на том же сервере. Почту для приглашения вводить не нужно.</string>
     <string name="nest_family_transfer">Подключить моё второе устройство</string>
     <string name="nest_family_transfer_help">На новом устройстве войди в тот же аккаунт на этом сервере. Затем введи этот приватный код, чтобы открыть семейные дела. В коде есть ключ шифрования: держи его в секрете.</string>
     <string name="nest_family_missing_key">На этом устройстве нет ключа семьи. Чтобы открыть зашифрованные дела, введи приватный код с доверенного устройства.</string>
@@ -40,7 +40,6 @@
     <string name="nest_family_confirm_server">Доверяешь этому серверу?</string>
     <string name="nest_family_confirm_server_help">Твоя почта и код для входа будут отправлены на %1$s. Продолжай, только если это нужный тебе сервер.</string>
     <string name="nest_family_name">Название семьи</string>
-    <string name="nest_family_invitee">Почта приглашённого</string>
     <string name="nest_family_private_code">Приватный семейный код</string>
     <string name="nest_family_scan">Сканировать приватный QR Luna Nest</string>
     <string name="nest_family_signout_help">Синхронизация на этом устройстве остановится. Локальные списки останутся, а ключи семьи сохранятся в защищённом хранилище для того же аккаунта.</string>
@@ -61,4 +60,9 @@
     <string name="nest_family_error_server">Сервер не смог выполнить действие. Попробуй ещё раз.</string>
     <string name="nest_family_error_storage">Не удалось открыть или обновить защищённое хранилище. Учётные данные не сохраняются без шифрования.</string>
     <string name="nest_family_space_status">Семейное пространство</string>
+    <string name="nest_family_create_qr">Создать QR-код</string>
+    <string name="nest_family_invite_share_warning">Код действует 5 минут и добавляет одного участника. Новый код отменяет предыдущий. В QR есть ключ семейных данных: покажи его только тому, кому доверяешь.</string>
+    <string name="nest_family_qr_error">Не удалось показать QR-код. Закрой окно и создай новый код.</string>
+    <string name="nest_family_error_qr_version">На сервере пока нет приглашений по QR. Обнови сервер Luna Nest.</string>
+    <string name="nest_family_error_already_member">Ты уже в этой семье. Для нового устройства используй код переноса, а не приглашение.</string>
 </resources>

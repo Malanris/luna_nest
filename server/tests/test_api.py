@@ -242,3 +242,72 @@ def test_family_record_kinds_arrive_on_second_member_account(client, kind):
     result = client.get(path, headers=headers('worker')).json()['changes']
     assert result == [saved.json()]
     assert result[0]['ciphertext'] == payload['ciphertext']
+
+
+def test_qr_invitation_is_unbound_short_lived_and_single_use(client, settings):
+    f = family(client)
+    path = f"/v1/families/{f}/invites"
+
+    def mint():
+        result = client.post(path, headers=headers("owner"), json={"mode": "qr"})
+        assert result.status_code == 200, result.text
+        return result.json()["token"]
+
+    def redeem(who, token):
+        return client.post("/v1/join", headers=headers(who), json={"token": token})
+
+    assert client.post(path, headers=headers("owner"), json={}).status_code == 422
+    assert client.post(path, headers=headers("owner"),
+                       json={"mode": "qr", "email": "worker@example.net"}).status_code == 422
+    legacy = invite(client, f)
+    replaced = mint()
+    token = mint()
+    with psycopg.connect(settings.database_url) as conn:
+        rows = conn.execute(
+            """SELECT recipient_email, extract(epoch FROM expires_at-created_at)
+               FROM nest_invite ORDER BY recipient_email NULLS FIRST"""
+        ).fetchall()
+        assert rows == [(None, 300), ("worker@example.net", 86400)]
+    assert redeem("worker", replaced).status_code == 404
+    assert redeem("unknown", token).status_code == 401
+    assert redeem("unverified", token).status_code == 401
+    assert redeem("owner", token).status_code == 409
+    assert redeem("stranger", legacy).status_code == 404
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = dict(zip(("worker", "stranger"),
+                            pool.map(lambda who: redeem(who, token), ("worker", "stranger"))))
+    assert sorted(result.status_code for result in outcomes.values()) == [200, 404]
+    winner = next(who for who, result in outcomes.items() if result.status_code == 200)
+    assert outcomes[winner].json() == {"id": f, "name": "Synthetic family", "role": "editor"}
+    assert redeem(winner, token).status_code == 200
+    assert client.post(path, headers=headers(winner), json={"mode": "qr"}).status_code == 403
+
+    expired = mint()
+    with psycopg.connect(settings.database_url) as conn:
+        conn.execute("UPDATE nest_invite SET expires_at=now()-INTERVAL '1 second' WHERE recipient_email IS NULL AND accepted_by IS NULL")
+    loser = "worker" if winner == "stranger" else "stranger"
+    assert redeem(loser, expired).status_code == 404
+
+
+def test_qr_migration_keeps_legacy_invites_and_is_idempotent(settings):
+    # Recreate an e6-compatible database state before starting the API.
+    with psycopg.connect(settings.database_url) as conn:
+        conn.execute("ALTER TABLE nest_invite ALTER COLUMN recipient_email SET NOT NULL")
+        family_id = uuid4()
+        conn.execute("INSERT INTO nest_family(id,name) VALUES(%s,'Legacy family')", (family_id,))
+        conn.execute(
+            """INSERT INTO nest_invite(token_digest,family_id,recipient_email,expires_at)
+               VALUES(%s,%s,%s,now()+INTERVAL '1 hour')""", (b"legacy-digest", family_id, "legacy@example.net")
+        )
+    for _ in range(2):
+        with TestClient(create_app(settings, httpx.MockTransport(auth))) as client:
+            assert client.get("/healthz").json() == {"ok": True}
+    with psycopg.connect(settings.database_url) as conn:
+        assert conn.execute("SELECT recipient_email FROM nest_invite WHERE family_id=%s", (family_id,)).fetchall() == [
+            ("legacy@example.net",)
+        ]
+        assert conn.execute(
+            """SELECT is_nullable FROM information_schema.columns WHERE
+               table_schema=current_schema() AND table_name='nest_invite' AND column_name='recipient_email'"""
+        ).fetchone() == ("YES",)

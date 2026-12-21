@@ -94,9 +94,9 @@ internal class NestFamilyApi(baseUrl: String) {
             NestFamilyMember(it.uuid("id"), it.getString("role"), it.optString("display_name", ""))
         }
 
-    fun invite(accessToken: String, familyId: String, email: String): String =
+    fun inviteByQr(accessToken: String, familyId: String): String =
         request("POST", "${familyPath(familyId)}/invites", accessToken,
-            JSONObject().put("email", email)).getString("token")
+            JSONObject().put("mode", "qr")).getString("token")
 
     fun join(accessToken: String, token: String): NestFamilyRecord =
         request("POST", "/v1/join", accessToken, JSONObject().put("token", token)).family()

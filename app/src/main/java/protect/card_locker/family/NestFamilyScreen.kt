@@ -56,6 +56,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.delay
 import protect.card_locker.R
 
 private enum class FamilyDialog { SERVER, CREATE, INVITE, JOIN, DEVICE, SIGNOUT }
@@ -74,6 +75,7 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
     var form by remember { mutableStateOf("") }
     var dialog by remember { mutableStateOf<FamilyDialog?>(null) }
     var privateCode by remember { mutableStateOf<String?>(null) }
+    var inviteCode by remember { mutableStateOf(false) }
     var invalidServer by remember { mutableStateOf(false) }
     val scanner = rememberLauncherForActivityResult(ScanContract()) {
         val scanned = it.contents
@@ -226,19 +228,16 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (request == FamilyDialog.SERVER) stringResource(help, normalizeNestServer(server).orEmpty())
                         else stringResource(help))
-                    if (request in setOf(FamilyDialog.CREATE, FamilyDialog.INVITE, FamilyDialog.JOIN)) {
+                    if (request in setOf(FamilyDialog.CREATE, FamilyDialog.JOIN)) {
                         val label = when (request) {
                             FamilyDialog.CREATE -> R.string.nest_family_name
-                            FamilyDialog.INVITE -> R.string.nest_family_invitee
                             else -> R.string.nest_family_private_code
                         }
                         val keyboard = when (request) {
-                            FamilyDialog.INVITE -> KeyboardType.Email
                             FamilyDialog.JOIN -> KeyboardType.Password
                             else -> KeyboardType.Text
                         }
-                        OutlinedTextField(form, { form = it.take(if (request == FamilyDialog.JOIN) 2048 else
-                            if (request == FamilyDialog.INVITE) 254 else 60) }, Modifier.fillMaxWidth(),
+                        OutlinedTextField(form, { form = it.take(if (request == FamilyDialog.JOIN) 2048 else 60) }, Modifier.fillMaxWidth(),
                             enabled = !state.busy, singleLine = true, label = { Text(stringResource(label)) },
                             visualTransformation = if (request == FamilyDialog.JOIN) PasswordVisualTransformation()
                                 else androidx.compose.ui.text.input.VisualTransformation.None,
@@ -252,17 +251,21 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                 }
             },
             confirmButton = {
-                val needsForm = request in setOf(FamilyDialog.CREATE, FamilyDialog.INVITE, FamilyDialog.JOIN)
+                val needsForm = request in setOf(FamilyDialog.CREATE, FamilyDialog.JOIN)
                 TextButton(enabled = !state.busy && (!needsForm || form.isNotBlank()), onClick = {
                     when (request) {
                         FamilyDialog.SERVER -> { dialog = null; model.requestCode(server, email, displayName) }
                         FamilyDialog.CREATE -> model.createFamily(form) { dialog = null; form = "" }
                         FamilyDialog.JOIN -> model.acceptCode(form) { dialog = null; form = "" }
-                        FamilyDialog.INVITE -> model.createInvite(form) { dialog = null; form = ""; privateCode = it }
-                        FamilyDialog.DEVICE -> model.exportDeviceCode { dialog = null; privateCode = it }
+                        FamilyDialog.INVITE -> model.createQrInvite { dialog = null; inviteCode = true; privateCode = it }
+                        FamilyDialog.DEVICE -> model.exportDeviceCode { dialog = null; inviteCode = false; privateCode = it }
                         FamilyDialog.SIGNOUT -> { dialog = null; selfHost = false; model.signOut() }
                     }
-                }) { Text(stringResource(if (request == FamilyDialog.SIGNOUT) R.string.nest_family_signout else R.string.nest_family_continue)) }
+                }) { Text(stringResource(when (request) {
+                    FamilyDialog.SIGNOUT -> R.string.nest_family_signout
+                    FamilyDialog.INVITE -> R.string.nest_family_create_qr
+                    else -> R.string.nest_family_continue
+                })) }
             },
             dismissButton = {
                 TextButton(onClick = { dialog = null; form = "" }, enabled = !state.busy) {
@@ -273,21 +276,30 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
         )
     }
 
+    LaunchedEffect(privateCode, inviteCode) {
+        if (privateCode != null && inviteCode) {
+            delay(300_000)
+            privateCode = null
+        }
+    }
+
     privateCode?.let { code ->
         val bitmap = remember(code) { codeBitmap(code) }
         AlertDialog(
             onDismissRequest = { privateCode = null },
-            title = { Text(stringResource(R.string.nest_family_private_code)) },
+            title = { Text(stringResource(if (inviteCode) R.string.nest_family_invite else R.string.nest_family_private_code)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(stringResource(R.string.nest_family_share_warning))
+                    Text(stringResource(if (inviteCode) R.string.nest_family_invite_share_warning
+                        else R.string.nest_family_share_warning))
                     if (bitmap != null) Image(bitmap, stringResource(R.string.nest_family_private_qr),
                         Modifier.fillMaxWidth().aspectRatio(1f))
-                    else SelectionContainer { Text(code) }
+                    else if (!inviteCode) SelectionContainer { Text(code) }
+                    else Text(stringResource(R.string.nest_family_qr_error))
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                if (!inviteCode) TextButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, code)
                     context.startActivity(Intent.createChooser(send, sharePrompt))
                 }) { Text(stringResource(R.string.nest_family_share_private)) }
@@ -310,9 +322,12 @@ private fun FamilyPanel(title: Int, help: Int?, body: @Composable () -> Unit = {
     }
 }
 
+internal fun familyPrivateCodeMatrix(code: String, size: Int) =
+    QRCodeWriter().encode(code, BarcodeFormat.QR_CODE, size, size)
+
 private fun codeBitmap(code: String): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
     val size = 440
-    val matrix = QRCodeWriter().encode(code, BarcodeFormat.QR_CODE, size, size)
+    val matrix = familyPrivateCodeMatrix(code, size)
     val pixels = IntArray(size * size)
     for (y in 0 until size) for (x in 0 until size) {
         pixels[y * size + x] = if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
@@ -339,6 +354,8 @@ private fun NestFamilyProblem.stringId(): Int = when (this) {
     NestFamilyProblem.AUTH -> R.string.nest_family_error_auth
     NestFamilyProblem.PERMISSION -> R.string.nest_family_error_permission
     NestFamilyProblem.NETWORK -> R.string.nest_family_error_network
+    NestFamilyProblem.QR_SERVER_VERSION -> R.string.nest_family_error_qr_version
+    NestFamilyProblem.ALREADY_MEMBER -> R.string.nest_family_error_already_member
     NestFamilyProblem.SERVER -> R.string.nest_family_error_server
     NestFamilyProblem.STORAGE -> R.string.nest_family_error_storage
 }

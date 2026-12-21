@@ -2,6 +2,11 @@ package protect.card_locker.family
 
 import android.app.Application
 import android.util.Base64
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -64,4 +69,22 @@ class NestFamilyAccountTest {
         assertEquals(host, envelope.getString("origin"))
         assertEquals(family, envelope.getString("family"))
     }
+    @Test
+    fun qrDisplayedOnFamilyScreenDecodesToJoinCodeWithoutEmail() {
+        val token = "z".repeat(43)
+        val key = NestFamilyCipher.generateKey()
+        val code = NestFamilyPrivateCode(host, family, key, token, null).encode()
+        val size = 440
+        val matrix = familyPrivateCodeMatrix(code, size)
+        val pixels = IntArray(size * size) { n -> if (matrix.get(n % size, n / size)) 0 else 0xffffff }
+        val bitmap = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(size, size, pixels)))
+        val scanned = QRCodeReader().decode(bitmap, mapOf(DecodeHintType.PURE_BARCODE to true)).text
+        assertEquals(code, scanned)
+        val invite = requireNotNull(NestFamilyPrivateCode.parse(scanned))
+        assertEquals(token, invite.inviteToken)
+        assertEquals(key, invite.key)
+        assertEquals(host, invite.serverUrl)
+        assertNull(invite.deviceAccountId)
+    }
+
 }

@@ -61,6 +61,9 @@ class FamilyInput(APIModel):
 class InviteInput(APIModel):
     email: EmailStr
 
+class QrInviteInput(APIModel):
+    mode: Literal["qr"]
+
 class JoinInput(APIModel):
     token: Token
 
@@ -339,9 +342,9 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
         return {"members": rows}
 
     @app.post("/v1/families/{family_id}/invites")
-    def create_invite(request: Request, family_id: UUID, incoming: InviteInput, actor: Actor):
-        email = normalize_email(incoming.email)
-        if len(email) > 254:
+    def create_invite(request: Request, family_id: UUID, incoming: InviteInput | QrInviteInput, actor: Actor):
+        email = normalize_email(incoming.email) if isinstance(incoming, InviteInput) else None
+        if email is not None and len(email) > 254:
             raise err(400, "invalid_email")
         token = secrets.token_urlsafe(32)
         with db(request) as conn:
@@ -351,10 +354,11 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             conn.execute(
                 """DELETE FROM nest_invite WHERE family_id=%s AND
                    (expires_at <= now() - INTERVAL '2 days' OR
-                    (recipient_email=%s AND accepted_by IS NULL))""", (family_id, email))
+                    (recipient_email IS NOT DISTINCT FROM %s AND accepted_by IS NULL))""", (family_id, email))
             conn.execute(
                 """INSERT INTO nest_invite(token_digest,family_id,recipient_email,expires_at)
-                   VALUES(%s,%s,%s,now()+INTERVAL '24 hours')""", (token_digest(token), family_id, email))
+                   VALUES(%s,%s,%s,now()+%s*INTERVAL '1 second')""",
+                (token_digest(token), family_id, email, 300 if email is None else 86400))
         return {"token": token}
 
     @app.post("/v1/join")
@@ -369,12 +373,16 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             found = conn.execute(
                 """SELECT recipient_email,accepted_by,(expires_at>now()) AS active
                    FROM nest_invite WHERE token_digest=%s FOR UPDATE""", (digest,)).fetchone()
-            if not found or found["recipient_email"] != actor.email:
+            if not found or (found["recipient_email"] is not None and found["recipient_email"] != actor.email):
                 raise err(404, "invite_invalid")
             if found["accepted_by"] == actor.id:
                 return family_access(conn, family_id, actor.id)
             if found["accepted_by"] is not None or not found["active"]:
                 raise err(404, "invite_invalid")
+            if found["recipient_email"] is None and conn.execute(
+                "SELECT 1 FROM nest_member WHERE family_id=%s AND user_id=%s", (family_id, actor.id)
+            ).fetchone():
+                raise err(409, "already_family_member")
             member_insert(conn, family_id, actor, "editor")
             conn.execute("UPDATE nest_invite SET accepted_by=%s WHERE token_digest=%s", (actor.id, digest))
             return family_access(conn, family_id, actor.id)

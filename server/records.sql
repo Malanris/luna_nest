@@ -8,3 +8,16 @@ CREATE TABLE IF NOT EXISTS nest_record_change (
  UNIQUE (family_id, op_id), UNIQUE (family_id, record_id, version)
 );
 CREATE INDEX IF NOT EXISTS nest_record_change_cursor ON nest_record_change(family_id, seq);
+
+-- e7: NULL designates an unbound QR; legacy email invites keep their exact recipient.
+-- Schema startup runs under the API's migration lock.
+DO $$
+BEGIN
+ IF EXISTS (
+   SELECT 1 FROM information_schema.columns
+   WHERE table_schema = current_schema() AND table_name = 'nest_invite'
+     AND column_name = 'recipient_email' AND is_nullable = 'NO'
+ ) THEN
+   ALTER TABLE nest_invite ALTER COLUMN recipient_email DROP NOT NULL;
+ END IF;
+END $$;

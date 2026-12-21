@@ -19,7 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class NestFamilyProblem { INVALID_SERVER, INVALID_CODE, WRONG_SCOPE, NEED_KEY, ALREADY_HAS_KEY, RATE_LIMIT, AUTH, PERMISSION,
-    NETWORK, SERVER, STORAGE }
+    NETWORK, SERVER, STORAGE, QR_SERVER_VERSION, ALREADY_MEMBER }
 
 internal data class NestFamilyAccountState(
     val serverUrl: String? = null,
@@ -265,12 +265,15 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         pendingCreation = null
     }
 
-    fun createInvite(rawEmail: String, onCode: (String) -> Unit) = actionWithResult(onCode) {
-        val email = rawEmail.trim()
-        if (!validEmail(email)) throw FamilyActionError(NestFamilyProblem.AUTH)
+    fun createQrInvite(onCode: (String) -> Unit) = actionWithResult(onCode) {
         val scope = familyScope() ?: throw FamilyActionError(NestFamilyProblem.NEED_KEY)
         if (scope.family.role !in setOf("admin", "owner")) throw FamilyActionError(NestFamilyProblem.PERMISSION)
-        val remoteToken = authorized { api, token -> api.invite(token, scope.family.id, email) }
+        val remoteToken = try {
+            authorized { api, token -> api.inviteByQr(token, scope.family.id) }
+        } catch (error: NestFamilyApiException) {
+            if (error.status == 422) throw FamilyActionError(NestFamilyProblem.QR_SERVER_VERSION)
+            throw error
+        }
         NestFamilyPrivateCode(scope.serverUrl, scope.family.id, scope.familyKey, remoteToken, null).encode()
     }
 
@@ -288,7 +291,15 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         val oldKey = protectedStorage { secrets.loadFamilyKey(saved.server, saved.account.id, code.familyId) }
         if (oldKey != null && oldKey != code.key) throw FamilyActionError(NestFamilyProblem.ALREADY_HAS_KEY)
         val family = if (code.inviteToken != null) {
-            authorized { api, token -> api.join(token, code.inviteToken) }
+            try {
+                authorized { api, token -> api.join(token, code.inviteToken) }
+            } catch (error: NestFamilyApiException) {
+                when (error.status) {
+                    404, 410 -> throw FamilyActionError(NestFamilyProblem.INVALID_CODE)
+                    409 -> throw FamilyActionError(NestFamilyProblem.ALREADY_MEMBER)
+                    else -> throw error
+                }
+            }
         } else {
             authorized { api, token -> api.families(token) }.firstOrNull { it.id == code.familyId }
                 ?: throw FamilyActionError(NestFamilyProblem.PERMISSION)
