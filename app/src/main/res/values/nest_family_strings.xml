@@ -29,9 +29,9 @@
     <string name="nest_family_create">Create a family</string>
     <string name="nest_family_create_help">The server stores the family name. Do not include private information in it.</string>
     <string name="nest_family_join">Use an invite or device code</string>
-    <string name="nest_family_join_help">Sign in on the same server first. Paste a private code from someone you trust or scan it from their screen.</string>
-    <string name="nest_family_invite">Invite by QR</string>
-    <string name="nest_family_invite_help">Show the QR code to the person you want to add. They need to sign in to their own Luna Nest account on the same server. No email address is needed for the invitation.</string>
+    <string name="nest_family_join_help">Sign in on the same server first. Paste the full invitation or device code, then Continue. Scanning starts verification automatically.</string>
+    <string name="nest_family_invite">Invite by QR or code</string>
+    <string name="nest_family_invite_help">Show the QR or privately send the full invite code. The recipient must sign in to their own account on the same server. No email address is needed for the invitation.</string>
     <string name="nest_family_transfer">Connect my second device</string>
     <string name="nest_family_transfer_help">On the new device, sign in with the same account on this server. Then use the private code shown here to unlock this family. The code contains the encryption key; keep it private.</string>
     <string name="nest_family_missing_key">This device does not have the family key. Import a private code from a device you already trust to open encrypted tasks.</string>
@@ -61,8 +61,12 @@
     <string name="nest_family_error_storage">Could not read or update protected device storage. No unencrypted credentials are saved.</string>
     <string name="nest_family_space_status">Family space</string>
     <string name="nest_family_create_qr">Create QR code</string>
-    <string name="nest_family_invite_share_warning">The code is valid for 5 minutes and adds one member. A new code cancels the previous one. The QR contains the family data key: show it only to someone you trust.</string>
+    <string name="nest_family_invite_share_warning">The invite is valid for 5 minutes and adds one member. A new invite cancels the previous one. The QR and text both contain the family data key. Share only with someone you trust.</string>
     <string name="nest_family_qr_error">Could not show the QR code. Close this window and create a new code.</string>
     <string name="nest_family_error_qr_version">This server does not yet support QR invitations. Update Luna Nest Server.</string>
     <string name="nest_family_error_already_member">You are already in this family. To add a device, use a device transfer code instead.</string>
+    <string name="nest_family_show_code">Show code</string>
+    <string name="nest_family_copy_code">Copy code</string>
+    <string name="nest_family_code_copied">Private code copied</string>
+    <string name="nest_family_code_accepted">Family connected</string>
 </resources>

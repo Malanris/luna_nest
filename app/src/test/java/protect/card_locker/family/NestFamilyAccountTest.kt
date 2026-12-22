@@ -87,4 +87,24 @@ class NestFamilyAccountTest {
         assertNull(invite.deviceAccountId)
     }
 
+    @Test
+    fun inviteClipboardAndScannerUseTheSameCode() {
+        val key = NestFamilyCipher.generateKey()
+        val token = "q".repeat(43)
+        val code = NestFamilyPrivateCode(host, family, key, token, null).encode()
+        val clip = privateInvitationClip(code)
+        assertEquals(code, clip.getItemAt(0).text.toString())
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            assertTrue(clip.description.extras!!.getBoolean("android.content.extra.IS_SENSITIVE"))
+        }
+        val scanned = requireNotNull(privateCodeFromScan(code))
+        assertEquals(code, scanned)
+        assertEquals(token, NestFamilyPrivateCode.parse(scanned)!!.inviteToken)
+        assertNull(privateCodeFromScan(null))
+        assertNull(privateCodeFromScan("  "))
+        val tooLong = privateCodeFromScan("LUNANEST1." + "a".repeat(3000))!!
+        assertEquals(2049, tooLong.length)
+        assertNull(NestFamilyPrivateCode.parse(tooLong))
+    }
+
 }

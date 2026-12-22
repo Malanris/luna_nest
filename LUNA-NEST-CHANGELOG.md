@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## 0.2.2 (test build)
+
+- Scanning a family invitation or device QR restores the join dialog and submits once the account is ready. Show or copy the same private invitation text on demand. No backend changes.
+
 ## 0.2.1 (test release)
 
 - Preserve the exact QR text when saving or copying a loyalty card, including spacing and line breaks. Existing code validity at the merchant is unaffected.

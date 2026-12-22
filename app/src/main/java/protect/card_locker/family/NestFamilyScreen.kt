@@ -1,6 +1,12 @@
 package protect.card_locker.family
 
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
+import android.widget.Toast
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
@@ -77,9 +83,32 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
     var privateCode by remember { mutableStateOf<String?>(null) }
     var inviteCode by remember { mutableStateOf(false) }
     var invalidServer by remember { mutableStateOf(false) }
+    var pendingScan by remember { mutableStateOf<String?>(null) }
+    val joinedText = stringResource(R.string.nest_family_code_accepted)
+    val copiedText = stringResource(R.string.nest_family_code_copied)
     val scanner = rememberLauncherForActivityResult(ScanContract()) {
-        val scanned = it.contents
-        if (!scanned.isNullOrBlank() && scanned.length <= 2048) form = scanned
+        val scanned = privateCodeFromScan(it.contents)
+        if (scanned != null) {
+            // Scanner results can arrive after this dialog was recreated. Restore the
+            // join dialog and queue submission until the account model is ready.
+            form = scanned
+            dialog = FamilyDialog.JOIN
+            pendingScan = form
+        }
+    }
+    fun submitPrivateCode(value: String) {
+        model.acceptCode(value) {
+            dialog = null
+            form = ""
+            Toast.makeText(context, joinedText, Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(pendingScan, state.busy) {
+        val value = pendingScan
+        if (value != null && !state.busy) {
+            pendingScan = null
+            submitPrivateCode(value)
+        }
     }
     val hasAccount = state.account != null
     val inLogin = selfHost || state.relogin || state.codeSent
@@ -256,7 +285,7 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                     when (request) {
                         FamilyDialog.SERVER -> { dialog = null; model.requestCode(server, email, displayName) }
                         FamilyDialog.CREATE -> model.createFamily(form) { dialog = null; form = "" }
-                        FamilyDialog.JOIN -> model.acceptCode(form) { dialog = null; form = "" }
+                        FamilyDialog.JOIN -> submitPrivateCode(form)
                         FamilyDialog.INVITE -> model.createQrInvite { dialog = null; inviteCode = true; privateCode = it }
                         FamilyDialog.DEVICE -> model.exportDeviceCode { dialog = null; inviteCode = false; privateCode = it }
                         FamilyDialog.SIGNOUT -> { dialog = null; selfHost = false; model.signOut() }
@@ -285,6 +314,7 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
 
     privateCode?.let { code ->
         val bitmap = remember(code) { codeBitmap(code) }
+        var showCode by remember(code) { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { privateCode = null },
             title = { Text(stringResource(if (inviteCode) R.string.nest_family_invite else R.string.nest_family_private_code)) },
@@ -294,8 +324,15 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                         else R.string.nest_family_share_warning))
                     if (bitmap != null) Image(bitmap, stringResource(R.string.nest_family_private_qr),
                         Modifier.fillMaxWidth().aspectRatio(1f))
-                    else if (!inviteCode) SelectionContainer { Text(code) }
                     else Text(stringResource(R.string.nest_family_qr_error))
+                    if (showCode || bitmap == null) SelectionContainer { Text(code) }
+                    if (!showCode && bitmap != null) OutlinedButton(onClick = { showCode = true },
+                        modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.nest_family_show_code)) }
+                    OutlinedButton(onClick = {
+                        val clip = privateInvitationClip(code)
+                        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+                        Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.nest_family_copy_code)) }
                 }
             },
             confirmButton = {
@@ -319,6 +356,15 @@ private fun FamilyPanel(title: Int, help: Int?, body: @Composable () -> Unit = {
             if (help != null) Text(stringResource(help), style = MaterialTheme.typography.bodyMedium)
             body()
         }
+    }
+}
+
+// Do not truncate to a valid-looking maximum: oversized scans must still fail validation.
+internal fun privateCodeFromScan(contents: String?): String? = contents?.takeUnless { it.isBlank() }?.take(2049)
+
+internal fun privateInvitationClip(code: String): ClipData = ClipData.newPlainText("Luna Nest", code).apply {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
     }
 }
 
