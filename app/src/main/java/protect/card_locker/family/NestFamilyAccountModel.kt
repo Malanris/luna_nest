@@ -19,7 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class NestFamilyProblem { INVALID_SERVER, INVALID_CODE, WRONG_SCOPE, NEED_KEY, ALREADY_HAS_KEY, RATE_LIMIT, AUTH, PERMISSION,
-    NETWORK, SERVER, STORAGE, QR_SERVER_VERSION, ALREADY_MEMBER }
+    NETWORK, SERVER, STORAGE, QR_SERVER_VERSION, ALREADY_MEMBER, FAMILY_FULL, MEMBER_MANAGEMENT_VERSION }
 
 internal data class NestFamilyAccountState(
     val serverUrl: String? = null,
@@ -27,6 +27,7 @@ internal data class NestFamilyAccountState(
     val families: List<NestFamilyRecord> = emptyList(),
     val activeFamily: NestFamilyRecord? = null,
     val hasFamilyKey: Boolean = false,
+    val membership: NestFamilyMembership? = null,
     val busy: Boolean = true,
     val codeSent: Boolean = false,
     val pendingEmail: String? = null,
@@ -240,7 +241,52 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         }
     }
 
-    fun reload() = action { loadFamilies() }
+    fun reload() = action {
+        loadFamilies()
+        loadMembership()
+    }
+
+    fun refreshMembership() = action { loadMembership() }
+
+    private fun loadMembership() {
+        val active = requireSession().activeId ?: return
+        val roster = try {
+            authorized { api, token -> api.membership(token, active) }
+        } catch (error: NestFamilyApiException) {
+            if (error.status == 404) {
+                loadFamilies()
+                if (requireSession().activeId != active) return
+            }
+            throw error
+        }
+        mutable.update { it.copy(membership = roster) }
+    }
+
+    fun removeMember(familyId: String, memberId: String, onRemoved: () -> Unit) = action(onSuccess = onRemoved) {
+        val saved = requireSession()
+        if (saved.activeId != familyId || saved.account.id == memberId ||
+            saved.families.none { it.id == familyId && it.role == "admin" }) {
+            throw FamilyActionError(NestFamilyProblem.PERMISSION)
+        }
+        val roster = mutable.value.membership
+        if (roster?.capacity?.canManage != true) throw FamilyActionError(NestFamilyProblem.MEMBER_MANAGEMENT_VERSION)
+        if (roster.members.none { it.id == memberId && it.role != "admin" }) {
+            throw FamilyActionError(NestFamilyProblem.PERMISSION)
+        }
+        val updated = authorized { api, token -> api.removeMember(token, familyId, memberId) }
+        check(updated.capacity?.canManage == true && updated.members.none { it.id == memberId })
+        mutable.update { it.copy(membership = updated) }
+    }
+
+    /** A 404 can also mean an old server lacks a route. Only a successful family listing
+     * is authoritative; keep offline data untouched if membership cannot be checked. */
+    suspend fun refreshAfterMissingFamily(local: NestFamilyLocalScope) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val current = session ?: return@withLock
+            if (current.server == local.serverUrl && current.account.id == local.account.id &&
+                current.activeId == local.family.id) loadFamilies()
+        }
+    }
 
     fun chooseFamily(id: String) = action {
         val saved = requireSession()
@@ -267,7 +313,7 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
 
     fun createQrInvite(onCode: (String) -> Unit) = actionWithResult(onCode) {
         val scope = familyScope() ?: throw FamilyActionError(NestFamilyProblem.NEED_KEY)
-        if (scope.family.role !in setOf("admin", "owner")) throw FamilyActionError(NestFamilyProblem.PERMISSION)
+        if (scope.family.role != "admin") throw FamilyActionError(NestFamilyProblem.PERMISSION)
         val remoteToken = try {
             authorized { api, token -> api.inviteByQr(token, scope.family.id) }
         } catch (error: NestFamilyApiException) {
@@ -296,7 +342,8 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
             } catch (error: NestFamilyApiException) {
                 when (error.status) {
                     404, 410 -> throw FamilyActionError(NestFamilyProblem.INVALID_CODE)
-                    409 -> throw FamilyActionError(NestFamilyProblem.ALREADY_MEMBER)
+                    409 -> throw FamilyActionError(if (error.detail == "family_full") NestFamilyProblem.FAMILY_FULL
+                        else NestFamilyProblem.ALREADY_MEMBER)
                     else -> throw error
                 }
             }
@@ -388,7 +435,9 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         }
         mutable.update {
             it.copy(serverUrl = saved.server, account = saved.account, families = saved.families,
-                activeFamily = family, hasFamilyKey = hasKey)
+                activeFamily = family, hasFamilyKey = hasKey,
+                membership = it.membership.takeIf { _ -> it.account?.id == saved.account.id &&
+                    it.serverUrl == saved.server && it.activeFamily?.id == family?.id })
         }
     }
 
@@ -425,6 +474,7 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         is NestFamilyApiException -> when (status) {
             401 -> NestFamilyProblem.AUTH
             403, 404 -> NestFamilyProblem.PERMISSION
+            409 -> if (detail == "family_full") NestFamilyProblem.FAMILY_FULL else NestFamilyProblem.SERVER
             410 -> NestFamilyProblem.INVALID_CODE
             429 -> NestFamilyProblem.RATE_LIMIT
             else -> NestFamilyProblem.SERVER

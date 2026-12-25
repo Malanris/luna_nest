@@ -81,10 +81,15 @@ internal class NestSharedTasksModel(app: Application) : AndroidViewModel(app) {
                 else clearView()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 try {
+                    if (local != null && failure is NestFamilyApiException && failure.status == 404) {
+                        try { account.refreshAfterMissingFamily(local) }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { /* Keep offline data if server cannot confirm access. */ }
+                    }
                     if (local != null && account.localScope()?.scope() == local.scope()) show(local, offline = true)
-                    else mutable.value = SharedTasksState(localError = true)
+                    else clearView()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -106,7 +111,7 @@ internal class NestSharedTasksModel(app: Application) : AndroidViewModel(app) {
                 check(result == e)
                 store.acknowledge(scope, result)
             } catch (failure: NestFamilyApiException) {
-                if (failure.status in setOf(400, 403, 404, 409, 422)) store.block(scope, q.envelope.opId)
+                if (failure.status in setOf(400, 403, 409, 422)) store.block(scope, q.envelope.opId)
                 else throw failure
             }
         }

@@ -34,6 +34,7 @@ class Settings:
     database_url: str
     auth_url: str
     auth_api_key: str = ""
+    family_member_limit: int | None = None
 
     @classmethod
     def from_env(cls):
@@ -44,8 +45,11 @@ class Settings:
             database_url = psycopg.conninfo.make_conninfo(
                 host="db", dbname="nest", user="nest_api", password=db_password
             )
+        limit = int(os.environ.get("NEST_FAMILY_MEMBER_LIMIT", "0"))
+        if not 0 <= limit <= 2**31 - 1:
+            raise ValueError("NEST_FAMILY_MEMBER_LIMIT must be zero (unlimited) or a positive 32-bit integer")
         return cls(database_url, os.environ.get("AUTH_INTERNAL_URL", "http://auth:9999"),
-                   os.environ.get("AUTH_API_KEY", ""))
+                   os.environ.get("AUTH_API_KEY", ""), limit or None)
 
 @dataclass(frozen=True)
 class User:
@@ -220,9 +224,13 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     def family_access(conn, family_id: UUID, user_id: UUID, lock=False):
         # Serialize family writes after membership authentication. A later cursor in the
         # family must never become visible before the commit of an earlier cursor.
+        # Lock first, then query membership in a new statement. A concurrent removal
+        # must not leave the old member visible in the snapshot of a waiting writer.
+        conn.execute("SELECT id FROM nest_family WHERE id=%s " +
+                     ("FOR UPDATE" if lock else "FOR SHARE"), (family_id,))
         found = conn.execute(
             """SELECT f.id,f.name,m.role FROM nest_family f JOIN nest_member m ON f.id=m.family_id
-               WHERE f.id=%s AND m.user_id=%s""" + (" FOR UPDATE OF f" if lock else ""),
+               WHERE f.id=%s AND m.user_id=%s""",
             (family_id, user_id),
         ).fetchone()
         if found is None:
@@ -334,14 +342,44 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                    WHERE m.user_id=%s ORDER BY f.created_at,f.id""", (actor.id,)).fetchall()
         return {"families": rows}
 
+    def membership_snapshot(conn, family_id: UUID, role: str, limit: int | None):
+        rows = conn.execute(
+            """SELECT user_id AS id,role,display_name FROM nest_member
+               WHERE family_id=%s ORDER BY (role='admin') DESC,display_name,user_id""", (family_id,)).fetchall()
+        return {"members": rows, "capacity": {
+            "used": len(rows), "limit": limit,
+            "remaining": None if limit is None else max(0, limit - len(rows)),
+            "can_manage": role == "admin",
+        }}
+
+    def require_room(conn, family_id: UUID, limit: int | None):
+        if limit is not None and conn.execute(
+            "SELECT count(*) FROM nest_member WHERE family_id=%s", (family_id,)
+        ).fetchone()["count"] >= limit:
+            raise err(409, "family_full")
+
     @app.get("/v1/families/{family_id}/members")
     def list_members(request: Request, family_id: UUID, actor: Actor):
         with db(request) as conn:
-            family_access(conn, family_id, actor.id)
-            rows = conn.execute(
-                """SELECT user_id AS id,role,display_name FROM nest_member
-                   WHERE family_id=%s ORDER BY display_name,user_id""", (family_id,)).fetchall()
-        return {"members": rows}
+            access = family_access(conn, family_id, actor.id)
+            return membership_snapshot(conn, family_id, access["role"], request.app.state.config.family_member_limit)
+
+    @app.delete("/v1/families/{family_id}/members/{member_id}")
+    def remove_member(request: Request, family_id: UUID, member_id: UUID, actor: Actor):
+        with db(request) as conn:
+            access = family_access(conn, family_id, actor.id, lock=True)
+            if access["role"] != "admin":
+                raise err(403, "family_admin_required")
+            if member_id == actor.id:
+                raise err(403, "cannot_remove_creator")
+            removed = conn.execute(
+                "DELETE FROM nest_member WHERE family_id=%s AND user_id=%s AND role<>'admin' RETURNING user_id",
+                (family_id, member_id),
+            ).fetchone()
+            if removed:
+                # Any outstanding invitation might already have been copied to that person.
+                conn.execute("DELETE FROM nest_invite WHERE family_id=%s AND accepted_by IS NULL", (family_id,))
+            return membership_snapshot(conn, family_id, access["role"], request.app.state.config.family_member_limit)
 
     @app.post("/v1/families/{family_id}/invites")
     def create_invite(request: Request, family_id: UUID, incoming: InviteInput | QrInviteInput, actor: Actor):
@@ -353,6 +391,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             access = family_access(conn, family_id, actor.id, lock=True)
             if access["role"] != "admin":
                 raise err(403, "family_admin_required")
+            require_room(conn, family_id, request.app.state.config.family_member_limit)
             conn.execute(
                 """DELETE FROM nest_invite WHERE family_id=%s AND
                    (expires_at <= now() - INTERVAL '2 days' OR
@@ -381,11 +420,14 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                 return family_access(conn, family_id, actor.id)
             if found["accepted_by"] is not None or not found["active"]:
                 raise err(404, "invite_invalid")
-            if found["recipient_email"] is None and conn.execute(
+            existing = conn.execute(
                 "SELECT 1 FROM nest_member WHERE family_id=%s AND user_id=%s", (family_id, actor.id)
-            ).fetchone():
+            ).fetchone()
+            if existing and found["recipient_email"] is None:
                 raise err(409, "already_family_member")
-            member_insert(conn, family_id, actor, "editor")
+            if not existing:
+                require_room(conn, family_id, request.app.state.config.family_member_limit)
+                member_insert(conn, family_id, actor, "editor")
             conn.execute("UPDATE nest_invite SET accepted_by=%s WHERE token_digest=%s", (actor.id, digest))
             return family_access(conn, family_id, actor.id)
 
@@ -427,7 +469,10 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             if version != incoming.base_version:
                 raise err(409, "stale_task_version")
             authorize_change(actor.id, access["role"], incoming, prior)
-            if incoming.assignee_id is not None:
+            # A historical assignment may refer to a departed member. Validate new
+            # assignments only, so the task owner can finish/reopen/delete it or
+            # reassign it without changing authenticated historical metadata.
+            if incoming.assignee_id is not None and (prior is None or incoming.assignee_id != prior["assignee_id"]):
                 candidate = conn.execute(
                     "SELECT role FROM nest_member WHERE family_id=%s AND user_id=%s",
                     (family_id, incoming.assignee_id),

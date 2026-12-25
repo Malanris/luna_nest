@@ -28,6 +28,25 @@ internal data class NestFamilyIdentity(val id: String, val email: String)
 internal data class NestFamilyRecord(val id: String, val name: String, val role: String)
 internal data class NestFamilyMember(val id: String, val role: String, val displayName: String)
 
+internal data class NestFamilyCapacity(val used: Int, val limit: Int?, val remaining: Int?, val canManage: Boolean)
+internal data class NestFamilyMembership(val members: List<NestFamilyMember>, val capacity: NestFamilyCapacity?)
+
+internal fun readNestFamilyMembership(json: JSONObject): NestFamilyMembership {
+    val members = json.getJSONArray("members").objects {
+        NestFamilyMember(it.uuid("id"), it.getString("role"), it.optString("display_name", ""))
+    }
+    val capacity = json.optJSONObject("capacity")?.let {
+        val used = it.getInt("used")
+        val limit = if (it.isNull("limit")) null else it.getInt("limit")
+        val remaining = if (it.isNull("remaining")) null else it.getInt("remaining")
+        require(used == members.size && (limit == null || limit > 0) &&
+            remaining == limit?.let { maxOf(0, it - used) })
+        NestFamilyCapacity(used, limit, remaining, it.getBoolean("can_manage"))
+    }
+    return NestFamilyMembership(members, capacity)
+}
+
+
 internal class NestFamilyTokens(
     val accessToken: String,
     val refreshToken: String,
@@ -58,7 +77,7 @@ internal data class NestFamilyChange(
 )
 
 internal data class NestFamilyChanges(val changes: List<NestFamilyChange>, val cursor: Long, val hasMore: Boolean)
-internal class NestFamilyApiException(val status: Int) : IOException("Nest request failed (HTTP $status)")
+internal class NestFamilyApiException(val status: Int, val detail: String? = null) : IOException("Nest request failed (HTTP $status)")
 
 internal class NestFamilyApi(baseUrl: String) {
     val baseUrl = requireNotNull(normalizeNestServer(baseUrl)) { "An HTTPS server origin is required" }
@@ -90,10 +109,14 @@ internal class NestFamilyApi(baseUrl: String) {
         request("POST", "/v1/families", accessToken,
             JSONObject().put("id", requireUuid(id)).put("name", name)).family()
 
+    fun membership(accessToken: String, familyId: String): NestFamilyMembership =
+        readNestFamilyMembership(request("GET", "${familyPath(familyId)}/members", accessToken))
+
     fun members(accessToken: String, familyId: String): List<NestFamilyMember> =
-        request("GET", "${familyPath(familyId)}/members", accessToken).getJSONArray("members").objects {
-            NestFamilyMember(it.uuid("id"), it.getString("role"), it.optString("display_name", ""))
-        }
+        membership(accessToken, familyId).members
+
+    fun removeMember(accessToken: String, familyId: String, memberId: String): NestFamilyMembership =
+        readNestFamilyMembership(request("DELETE", "${familyPath(familyId)}/members/${requireUuid(memberId)}", accessToken))
 
     fun inviteByQr(accessToken: String, familyId: String): String =
         request("POST", "${familyPath(familyId)}/invites", accessToken,
@@ -154,7 +177,21 @@ internal class NestFamilyApi(baseUrl: String) {
                 connection.outputStream.use { it.write(bytes) }
             }
             val status = connection.responseCode
-            if (status !in 200..299) throw NestFamilyApiException(status)
+            if (status !in 200..299) {
+                val detail = if (status == 409 || status == 404) runCatching {
+                    connection.errorStream?.use { input ->
+                        val bytes = ByteArray(1024)
+                        var size = 0
+                        while (size < bytes.size) {
+                            val count = input.read(bytes, size, bytes.size - size)
+                            if (count <= 0) break
+                            size += count
+                        }
+                        if (size > 0) JSONObject(String(bytes, 0, size, Charsets.UTF_8)).optString("detail") else null
+                    }
+                }.getOrNull() else null
+                throw NestFamilyApiException(status, detail)
+            }
             val payload = connection.inputStream.use { input ->
                 val out = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(8192)

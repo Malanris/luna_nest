@@ -63,6 +63,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import protect.card_locker.R
 
 private enum class FamilyDialog { SERVER, CREATE, INVITE, JOIN, DEVICE, SIGNOUT }
@@ -84,6 +85,17 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
     var inviteCode by remember { mutableStateOf(false) }
     var invalidServer by remember { mutableStateOf(false) }
     var pendingScan by remember { mutableStateOf<String?>(null) }
+    var memberToRemove by remember(state.account?.id, state.activeFamily?.id) {
+        mutableStateOf<NestFamilyMember?>(null)
+    }
+    val memberRemovedText = stringResource(R.string.nest_family_member_removed)
+    LaunchedEffect(state.account?.id, state.activeFamily?.id, state.relogin) {
+        val familyId = state.activeFamily?.id
+        if (familyId != null && !state.relogin) {
+            val ready = model.state.first { !it.busy }
+            if (ready.activeFamily?.id == familyId && !ready.relogin) model.refreshMembership()
+        }
+    }
     val joinedText = stringResource(R.string.nest_family_code_accepted)
     val copiedText = stringResource(R.string.nest_family_code_copied)
     val scanner = rememberLauncherForActivityResult(ScanContract()) {
@@ -218,9 +230,54 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                             Text(stringResource(R.string.nest_family_join))
                         }
                         if (state.activeFamily != null) {
-                            val canInvite = state.activeFamily?.role in setOf("admin", "owner")
+                            val canInvite = state.activeFamily?.role == "admin"
+                            val membership = state.membership
+                            val capacity = membership?.capacity
+                            FamilyPanel(R.string.nest_family_members, null) {
+                                if (membership == null) {
+                                    Text(stringResource(R.string.nest_family_members_not_loaded),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    Text(when {
+                                        capacity == null -> stringResource(R.string.nest_family_members_count, membership.members.size)
+                                        capacity.limit == null -> stringResource(R.string.nest_family_slots_unlimited, capacity.used)
+                                        else -> stringResource(R.string.nest_family_slots, capacity.used, capacity.limit,
+                                            checkNotNull(capacity.remaining))
+                                    }, style = MaterialTheme.typography.bodyMedium)
+                                    if (capacity == null) Text(stringResource(R.string.nest_family_manage_upgrade),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    membership.members.forEach { member ->
+                                        HorizontalDivider()
+                                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(if (member.id == account.id)
+                                                    stringResource(R.string.nest_family_member_self, member.displayName)
+                                                    else member.displayName, style = MaterialTheme.typography.bodyLarge)
+                                                Text(stringResource(when (member.role) {
+                                                    "admin" -> R.string.nest_family_role_creator
+                                                    "viewer" -> R.string.nest_family_role_viewer
+                                                    else -> R.string.nest_family_role_member
+                                                }), style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            if (canInvite && capacity?.canManage == true &&
+                                                member.id != account.id && member.role != "admin") {
+                                                TextButton(onClick = { memberToRemove = member }, enabled = !state.busy,
+                                                    modifier = Modifier.testTag("nest_family_remove_${member.id}")) {
+                                                    Text(stringResource(R.string.nest_family_remove_member),
+                                                        color = MaterialTheme.colorScheme.error)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                TextButton(onClick = model::refreshMembership, enabled = !state.busy) {
+                                    Text(stringResource(R.string.nest_family_refresh_members))
+                                }
+                            }
                             if (state.hasFamilyKey) {
-                                if (canInvite) OutlinedButton(onClick = { open(FamilyDialog.INVITE) }, enabled = !state.busy,
+                                if (canInvite) OutlinedButton(onClick = { open(FamilyDialog.INVITE) },
+                                    enabled = !state.busy && capacity?.remaining != 0,
                                     modifier = Modifier.fillMaxWidth()) {
                                     Text(stringResource(R.string.nest_family_invite))
                                 }
@@ -245,6 +302,31 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                 }
             }
         }
+    }
+
+    memberToRemove?.let { member ->
+        val familyId = state.activeFamily?.id
+        if (familyId != null) AlertDialog(
+            onDismissRequest = { if (!state.busy) memberToRemove = null },
+            title = { Text(stringResource(R.string.nest_family_remove_member)) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.nest_family_remove_help, member.displayName))
+                state.problem?.let { Text(stringResource(it.stringId()), color = MaterialTheme.colorScheme.error) }
+            } },
+            confirmButton = {
+                TextButton(enabled = !state.busy, onClick = {
+                    model.removeMember(familyId, member.id) {
+                        memberToRemove = null
+                        Toast.makeText(context, memberRemovedText, Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text(stringResource(R.string.nest_family_remove_confirm), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(enabled = !state.busy, onClick = { memberToRemove = null }) {
+                    Text(stringResource(R.string.nest_family_cancel))
+                }
+            },
+        )
     }
 
     val request = dialog
@@ -402,6 +484,8 @@ private fun NestFamilyProblem.stringId(): Int = when (this) {
     NestFamilyProblem.NETWORK -> R.string.nest_family_error_network
     NestFamilyProblem.QR_SERVER_VERSION -> R.string.nest_family_error_qr_version
     NestFamilyProblem.ALREADY_MEMBER -> R.string.nest_family_error_already_member
+    NestFamilyProblem.FAMILY_FULL -> R.string.nest_family_error_full
+    NestFamilyProblem.MEMBER_MANAGEMENT_VERSION -> R.string.nest_family_manage_upgrade
     NestFamilyProblem.SERVER -> R.string.nest_family_error_server
     NestFamilyProblem.STORAGE -> R.string.nest_family_error_storage
 }

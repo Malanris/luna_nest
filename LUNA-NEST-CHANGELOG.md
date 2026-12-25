@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.2.3 (test build)
+
+- Family roster, creator badge, available seats, and creator-only removal with confirmation. Self-hosted seat limit is optional; the default is unlimited. Membership and capacity are enforced by the API, including concurrent joins.
+- Revoked server access stops family sync after membership is confirmed absent; saved data and keys are retained locally and key rotation is pending. Shared records are not deleted.
+- Invitation dialog makes QR and the matching copyable code explicit. Existing 0.2.0 backend requires the 0.2.3 API update for member management.
+
 ## 0.2.2 (test build)
 
 - Scanning a family invitation or device QR restores the join dialog and submits once the account is ready. Show or copy the same private invitation text on demand. No backend changes.

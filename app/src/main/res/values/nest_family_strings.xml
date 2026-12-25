@@ -30,7 +30,7 @@
     <string name="nest_family_create_help">The server stores the family name. Do not include private information in it.</string>
     <string name="nest_family_join">Use an invite or device code</string>
     <string name="nest_family_join_help">Sign in on the same server first. Paste the full invitation or device code, then Continue. Scanning starts verification automatically.</string>
-    <string name="nest_family_invite">Invite by QR or code</string>
+    <string name="nest_family_invite">Create invitation (QR or code)</string>
     <string name="nest_family_invite_help">Show the QR or privately send the full invite code. The recipient must sign in to their own account on the same server. No email address is needed for the invitation.</string>
     <string name="nest_family_transfer">Connect my second device</string>
     <string name="nest_family_transfer_help">On the new device, sign in with the same account on this server. Then use the private code shown here to unlock this family. The code contains the encryption key; keep it private.</string>
@@ -60,7 +60,7 @@
     <string name="nest_family_error_server">The server did not complete that action. Try again.</string>
     <string name="nest_family_error_storage">Could not read or update protected device storage. No unencrypted credentials are saved.</string>
     <string name="nest_family_space_status">Family space</string>
-    <string name="nest_family_create_qr">Create QR code</string>
+    <string name="nest_family_create_qr">Create QR and invitation code</string>
     <string name="nest_family_invite_share_warning">The invite is valid for 5 minutes and adds one member. A new invite cancels the previous one. The QR and text both contain the family data key. Share only with someone you trust.</string>
     <string name="nest_family_qr_error">Could not show the QR code. Close this window and create a new code.</string>
     <string name="nest_family_error_qr_version">This server does not yet support QR invitations. Update Luna Nest Server.</string>
@@ -69,4 +69,20 @@
     <string name="nest_family_copy_code">Copy code</string>
     <string name="nest_family_code_copied">Private code copied</string>
     <string name="nest_family_code_accepted">Family connected</string>
+    <string name="nest_family_members">Family members</string>
+    <string name="nest_family_members_not_loaded">The member list has not been loaded yet.</string>
+    <string name="nest_family_members_count">Members: %1$d</string>
+    <string name="nest_family_slots_unlimited">Members: %1$d · no seat limit</string>
+    <string name="nest_family_slots">%1$d of %2$d occupied · %3$d available</string>
+    <string name="nest_family_manage_upgrade">Update your Luna Nest server to manage members and see the seat limit.</string>
+    <string name="nest_family_member_self">%1$s (you)</string>
+    <string name="nest_family_role_creator">Family creator</string>
+    <string name="nest_family_role_member">Member</string>
+    <string name="nest_family_role_viewer">Viewer</string>
+    <string name="nest_family_remove_member">Remove</string>
+    <string name="nest_family_refresh_members">Refresh members</string>
+    <string name="nest_family_remove_help">Remove %1$s from the family? Server access will be revoked and outstanding invitations cancelled. Previously saved copies on other devices cannot be erased. Shared family data will remain.</string>
+    <string name="nest_family_remove_confirm">Remove member</string>
+    <string name="nest_family_member_removed">Member removed</string>
+    <string name="nest_family_error_full">The family has no available seats. The creator can free a seat.</string>
 </resources>

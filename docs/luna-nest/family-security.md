@@ -102,3 +102,14 @@ and repeat activation on the same account, device and family does not copy
 them again. The relay may observe record kinds and routing metadata. Local
 copies, device access, family-key recovery, member rotation and malicious
 server limitations remain as above.
+
+
+### 0.2.3 membership removal (server access only)
+
+The current API has one creator (admin); only that creator can remove an editor/viewer.
+Membership is checked after acquiring the family transaction lock. Removal revokes authenticated
+API reads/writes and pending invitations; old accepted invite tokens cannot rejoin a removed account.
+It does not remove shared records, erase cached copies, or rotate the shared family key.
+A removed device may retain the prior key and encrypted offline data; a malicious server
+could still disclose new ciphertext. Do not equate server ACL revocation with cryptographic
+revocation. Future work: authenticated key distribution and key epochs for membership rotation.

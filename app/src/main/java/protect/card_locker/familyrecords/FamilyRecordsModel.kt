@@ -62,6 +62,11 @@ internal class FamilyRecordsModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 if (local == null) { current.value = FamilyRecordsState(error = true); return@withLock }
                 try {
+                    if (e is NestFamilyApiException && e.status == 404) {
+                        try { account.refreshAfterMissingFamily(local) }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { /* Network failure is not proof of revocation. */ }
+                    }
                     if (account.localScope()?.scope() != local.scope()) clear()
                     else project(local, offline = true, unavailable = e is NestFamilyApiException && e.status == 404)
                 } catch (cancelled: CancellationException) {

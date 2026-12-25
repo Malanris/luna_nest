@@ -107,4 +107,21 @@ class NestFamilyAccountTest {
         assertNull(NestFamilyPrivateCode.parse(tooLong))
     }
 
+
+    @Test
+    fun memberCapacityParsesNewAndOldBackendWithoutInventingSlots() {
+        val members = org.json.JSONArray().put(JSONObject().put("id", account).put("role", "admin")
+            .put("display_name", "Creator"))
+        val reply = JSONObject().put("members", members)
+        assertNull(readNestFamilyMembership(reply).capacity)
+        val cap = JSONObject().put("used", 1).put("limit", 5).put("remaining", 4).put("can_manage", true)
+        reply.put("capacity", cap)
+        assertEquals(NestFamilyCapacity(1, 5, 4, true), readNestFamilyMembership(reply).capacity)
+        cap.put("limit", JSONObject.NULL).put("remaining", JSONObject.NULL).put("can_manage", false)
+        assertEquals(NestFamilyCapacity(1, null, null, false), readNestFamilyMembership(reply).capacity)
+        cap.put("limit", 1).put("remaining", 0)
+        assertEquals(0, readNestFamilyMembership(reply).capacity?.remaining)
+        cap.put("remaining", 10)
+        assertTrue(runCatching { readNestFamilyMembership(reply) }.isFailure)
+    }
 }

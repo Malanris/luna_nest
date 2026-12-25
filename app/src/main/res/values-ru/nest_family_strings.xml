@@ -30,7 +30,7 @@
     <string name="nest_family_create_help">Название семьи хранится на сервере. Не включай в него личные данные.</string>
     <string name="nest_family_join">Ввести код приглашения или устройства</string>
     <string name="nest_family_join_help">Войди на тот же сервер. Вставь полный код приглашения или устройства и нажми Продолжить. После сканирования проверка начинается автоматически.</string>
-    <string name="nest_family_invite">Пригласить по QR или коду</string>
+    <string name="nest_family_invite">Создать приглашение (QR или код)</string>
     <string name="nest_family_invite_help">Покажи QR или отправь полный код приватно. Приглашённый должен войти в свой аккаунт на том же сервере. Почту для приглашения вводить не нужно.</string>
     <string name="nest_family_transfer">Подключить моё второе устройство</string>
     <string name="nest_family_transfer_help">На новом устройстве войди в тот же аккаунт на этом сервере. Затем введи этот приватный код, чтобы открыть семейные дела. В коде есть ключ шифрования: держи его в секрете.</string>
@@ -60,7 +60,7 @@
     <string name="nest_family_error_server">Сервер не смог выполнить действие. Попробуй ещё раз.</string>
     <string name="nest_family_error_storage">Не удалось открыть или обновить защищённое хранилище. Учётные данные не сохраняются без шифрования.</string>
     <string name="nest_family_space_status">Семейное пространство</string>
-    <string name="nest_family_create_qr">Создать QR-код</string>
+    <string name="nest_family_create_qr">Создать QR и код приглашения</string>
     <string name="nest_family_invite_share_warning">Приглашение действует 5 минут и добавляет одного участника. Новый код отменяет предыдущий. QR и текст содержат ключ семейных данных. Передавай только тому, кому доверяешь.</string>
     <string name="nest_family_qr_error">Не удалось показать QR-код. Закрой окно и создай новый код.</string>
     <string name="nest_family_error_qr_version">На сервере пока нет приглашений по QR. Обнови сервер Luna Nest.</string>
@@ -69,4 +69,20 @@
     <string name="nest_family_copy_code">Копировать код</string>
     <string name="nest_family_code_copied">Приватный код скопирован</string>
     <string name="nest_family_code_accepted">Семья подключена</string>
+    <string name="nest_family_members">Участники семьи</string>
+    <string name="nest_family_members_not_loaded">Список участников ещё не загружен.</string>
+    <string name="nest_family_members_count">Участников: %1$d</string>
+    <string name="nest_family_slots_unlimited">Участников: %1$d · нет лимита мест</string>
+    <string name="nest_family_slots">Занято %1$d из %2$d · свободно %3$d</string>
+    <string name="nest_family_manage_upgrade">Для управления участниками и просмотра лимита обнови сервер Luna Nest.</string>
+    <string name="nest_family_member_self">%1$s (ты)</string>
+    <string name="nest_family_role_creator">Создатель семьи</string>
+    <string name="nest_family_role_member">Участник</string>
+    <string name="nest_family_role_viewer">Наблюдатель</string>
+    <string name="nest_family_remove_member">Исключить</string>
+    <string name="nest_family_refresh_members">Обновить участников</string>
+    <string name="nest_family_remove_help">Исключить %1$s из семьи? Доступ к серверным семейным данным будет закрыт, действующие приглашения отменены. Уже сохранённые на других устройствах копии не удалятся. Общие данные семьи останутся.</string>
+    <string name="nest_family_remove_confirm">Исключить участника</string>
+    <string name="nest_family_member_removed">Участник исключён</string>
+    <string name="nest_family_error_full">В семье нет свободных мест. Создатель может освободить место.</string>
 </resources>
