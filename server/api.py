@@ -16,6 +16,7 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 MAX_SQL_INT = 2**63 - 1
+DEFAULT_FAMILY_LIMIT = 5
 STATUS = Literal["open", "review", "done"]
 AuthHeader = Annotated[str | None, Header(alias="Authorization")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
@@ -34,7 +35,7 @@ class Settings:
     database_url: str
     auth_url: str
     auth_api_key: str = ""
-    family_member_limit: int | None = None
+    deployment_mode: Literal["self_hosted", "hosted"] = "self_hosted"
 
     @classmethod
     def from_env(cls):
@@ -45,11 +46,11 @@ class Settings:
             database_url = psycopg.conninfo.make_conninfo(
                 host="db", dbname="nest", user="nest_api", password=db_password
             )
-        limit = int(os.environ.get("NEST_FAMILY_MEMBER_LIMIT", "0"))
-        if not 0 <= limit <= 2**31 - 1:
-            raise ValueError("NEST_FAMILY_MEMBER_LIMIT must be zero (unlimited) or a positive 32-bit integer")
+        mode = os.environ.get("NEST_DEPLOYMENT_MODE", "self_hosted")
+        if mode not in ("self_hosted", "hosted"):
+            raise ValueError("NEST_DEPLOYMENT_MODE must be self_hosted or hosted")
         return cls(database_url, os.environ.get("AUTH_INTERNAL_URL", "http://auth:9999"),
-                   os.environ.get("AUTH_API_KEY", ""), limit or None)
+                   os.environ.get("AUTH_API_KEY", ""), mode)
 
 @dataclass(frozen=True)
 class User:
@@ -63,6 +64,9 @@ class APIModel(BaseModel):
 class FamilyInput(APIModel):
     id: UUID
     name: Name
+
+class FamilyLimitInput(APIModel):
+    limit: Annotated[int, Field(strict=True, ge=1, le=2**31 - 1)]
 
 class InviteInput(APIModel):
     email: EmailStr
@@ -318,8 +322,8 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
         return {"id": actor.id, "email": actor.email}
 
     @app.get("/v1/billing")
-    def billing(actor: Actor):
-        return {"mode": "self_hosted", "billing_enabled": False}
+    def billing(request: Request, actor: Actor):
+        return {"mode": request.app.state.config.deployment_mode, "billing_enabled": False}
 
     @app.post("/v1/families")
     def create_family(request: Request, incoming: FamilyInput, actor: Actor):
@@ -342,18 +346,26 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                    WHERE m.user_id=%s ORDER BY f.created_at,f.id""", (actor.id,)).fetchall()
         return {"families": rows}
 
-    def membership_snapshot(conn, family_id: UUID, role: str, limit: int | None):
+    def effective_limit(conn, family_id: UUID, config: Settings):
+        if config.deployment_mode == "hosted":
+            return DEFAULT_FAMILY_LIMIT
+        return conn.execute("SELECT member_limit FROM nest_family WHERE id=%s", (family_id,)).fetchone()["member_limit"]
+
+    def membership_snapshot(conn, family_id: UUID, role: str, config: Settings):
+        limit = effective_limit(conn, family_id, config)
         rows = conn.execute(
             """SELECT user_id AS id,role,display_name FROM nest_member
                WHERE family_id=%s ORDER BY (role='admin') DESC,display_name,user_id""", (family_id,)).fetchall()
         return {"members": rows, "capacity": {
             "used": len(rows), "limit": limit,
-            "remaining": None if limit is None else max(0, limit - len(rows)),
+            "remaining": max(0, limit - len(rows)),
             "can_manage": role == "admin",
+            "can_change_limit": role == "admin" and config.deployment_mode == "self_hosted",
         }}
 
-    def require_room(conn, family_id: UUID, limit: int | None):
-        if limit is not None and conn.execute(
+    def require_room(conn, family_id: UUID, config: Settings):
+        limit = effective_limit(conn, family_id, config)
+        if conn.execute(
             "SELECT count(*) FROM nest_member WHERE family_id=%s", (family_id,)
         ).fetchone()["count"] >= limit:
             raise err(409, "family_full")
@@ -362,7 +374,22 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     def list_members(request: Request, family_id: UUID, actor: Actor):
         with db(request) as conn:
             access = family_access(conn, family_id, actor.id)
-            return membership_snapshot(conn, family_id, access["role"], request.app.state.config.family_member_limit)
+            return membership_snapshot(conn, family_id, access["role"], request.app.state.config)
+
+    @app.put("/v1/families/{family_id}/member-limit")
+    def update_member_limit(request: Request, family_id: UUID, incoming: FamilyLimitInput, actor: Actor):
+        with db(request) as conn:
+            config = request.app.state.config
+            access = family_access(conn, family_id, actor.id, lock=True)
+            if access["role"] != "admin":
+                raise err(403, "family_admin_required")
+            if config.deployment_mode != "self_hosted":
+                raise err(403, "family_limit_fixed")
+            used = conn.execute("SELECT count(*) FROM nest_member WHERE family_id=%s", (family_id,)).fetchone()["count"]
+            if incoming.limit < used:
+                raise err(409, "family_limit_below_occupancy")
+            conn.execute("UPDATE nest_family SET member_limit=%s WHERE id=%s", (incoming.limit, family_id))
+            return membership_snapshot(conn, family_id, access["role"], config)
 
     @app.delete("/v1/families/{family_id}/members/{member_id}")
     def remove_member(request: Request, family_id: UUID, member_id: UUID, actor: Actor):
@@ -379,7 +406,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             if removed:
                 # Any outstanding invitation might already have been copied to that person.
                 conn.execute("DELETE FROM nest_invite WHERE family_id=%s AND accepted_by IS NULL", (family_id,))
-            return membership_snapshot(conn, family_id, access["role"], request.app.state.config.family_member_limit)
+            return membership_snapshot(conn, family_id, access["role"], request.app.state.config)
 
     @app.post("/v1/families/{family_id}/invites")
     def create_invite(request: Request, family_id: UUID, incoming: InviteInput | QrInviteInput, actor: Actor):
@@ -391,7 +418,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             access = family_access(conn, family_id, actor.id, lock=True)
             if access["role"] != "admin":
                 raise err(403, "family_admin_required")
-            require_room(conn, family_id, request.app.state.config.family_member_limit)
+            require_room(conn, family_id, request.app.state.config)
             conn.execute(
                 """DELETE FROM nest_invite WHERE family_id=%s AND
                    (expires_at <= now() - INTERVAL '2 days' OR
@@ -426,7 +453,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             if existing and found["recipient_email"] is None:
                 raise err(409, "already_family_member")
             if not existing:
-                require_room(conn, family_id, request.app.state.config.family_member_limit)
+                require_room(conn, family_id, request.app.state.config)
                 member_insert(conn, family_id, actor, "editor")
             conn.execute("UPDATE nest_invite SET accepted_by=%s WHERE token_digest=%s", (actor.id, digest))
             return family_access(conn, family_id, actor.id)

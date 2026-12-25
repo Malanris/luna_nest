@@ -39,3 +39,10 @@ BEGIN
        CHECK (kind <> 'pantry_movement' OR (version = 1 AND NOT deleted));
  END IF;
 END $$;
+
+
+-- 0.2.3: additive migration, existing families keep all members.
+-- A family with more than five existing members needs to raise the self-hosted
+-- limit before adding anybody; hosted deployments keep five available seats maximum.
+ALTER TABLE nest_family
+    ADD COLUMN IF NOT EXISTS member_limit INTEGER NOT NULL DEFAULT 5 CHECK (member_limit > 0);

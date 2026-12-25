@@ -84,5 +84,11 @@
     <string name="nest_family_remove_help">Исключить %1$s из семьи? Доступ к серверным семейным данным будет закрыт, действующие приглашения отменены. Уже сохранённые на других устройствах копии не удалятся. Общие данные семьи останутся.</string>
     <string name="nest_family_remove_confirm">Исключить участника</string>
     <string name="nest_family_member_removed">Участник исключён</string>
-    <string name="nest_family_error_full">В семье нет свободных мест. Создатель может освободить место.</string>
+    <string name="nest_family_error_full">В семье нет свободных мест. Создатель может освободить место или увеличить лимит на своём сервере.</string>
+    <string name="nest_family_edit_limit">Изменить лимит участников</string>
+    <string name="nest_family_limit_label">Всего мест в семье</string>
+    <string name="nest_family_limit_help">Создатель занимает одно место. Сейчас участников: %1$d. Нельзя уменьшить лимит ниже текущего количества.</string>
+    <string name="nest_family_save_limit">Сохранить лимит</string>
+    <string name="nest_family_fixed_limit">Лимит установлен сервером и не изменяется.</string>
+    <string name="nest_family_error_limit_small">Лимит не может быть меньше количества участников.</string>
 </resources>

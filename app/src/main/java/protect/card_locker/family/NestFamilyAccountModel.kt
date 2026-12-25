@@ -19,7 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class NestFamilyProblem { INVALID_SERVER, INVALID_CODE, WRONG_SCOPE, NEED_KEY, ALREADY_HAS_KEY, RATE_LIMIT, AUTH, PERMISSION,
-    NETWORK, SERVER, STORAGE, QR_SERVER_VERSION, ALREADY_MEMBER, FAMILY_FULL, MEMBER_MANAGEMENT_VERSION }
+    NETWORK, SERVER, STORAGE, QR_SERVER_VERSION, ALREADY_MEMBER, FAMILY_FULL, MEMBER_MANAGEMENT_VERSION, LIMIT_TOO_SMALL }
 
 internal data class NestFamilyAccountState(
     val serverUrl: String? = null,
@@ -262,6 +262,19 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         mutable.update { it.copy(membership = roster) }
     }
 
+    fun setMemberLimit(familyId: String, limit: Int, onSaved: () -> Unit) = action(onSuccess = onSaved) {
+        val saved = requireSession()
+        if (saved.activeId != familyId || saved.families.none { it.id == familyId && it.role == "admin" }) {
+            throw FamilyActionError(NestFamilyProblem.PERMISSION)
+        }
+        val cap = mutable.value.membership?.capacity
+        if (cap?.canChangeLimit != true) throw FamilyActionError(NestFamilyProblem.PERMISSION)
+        if (limit < maxOf(1, cap.used)) throw FamilyActionError(NestFamilyProblem.LIMIT_TOO_SMALL)
+        val updated = authorized { api, token -> api.setMemberLimit(token, familyId, limit) }
+        check(updated.capacity?.canChangeLimit == true && updated.capacity.limit == limit)
+        mutable.update { it.copy(membership = updated) }
+    }
+
     fun removeMember(familyId: String, memberId: String, onRemoved: () -> Unit) = action(onSuccess = onRemoved) {
         val saved = requireSession()
         if (saved.activeId != familyId || saved.account.id == memberId ||
@@ -474,7 +487,11 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         is NestFamilyApiException -> when (status) {
             401 -> NestFamilyProblem.AUTH
             403, 404 -> NestFamilyProblem.PERMISSION
-            409 -> if (detail == "family_full") NestFamilyProblem.FAMILY_FULL else NestFamilyProblem.SERVER
+            409 -> when (detail) {
+                "family_full" -> NestFamilyProblem.FAMILY_FULL
+                "family_limit_below_occupancy" -> NestFamilyProblem.LIMIT_TOO_SMALL
+                else -> NestFamilyProblem.SERVER
+            }
             410 -> NestFamilyProblem.INVALID_CODE
             429 -> NestFamilyProblem.RATE_LIMIT
             else -> NestFamilyProblem.SERVER

@@ -64,7 +64,7 @@ services:
     environment:
       NEST_DB_PASSWORD: ${NEST_DB_PASSWORD:?}
       AUTH_INTERNAL_URL: http://auth:9999
-      NEST_FAMILY_MEMBER_LIMIT: ${NEST_FAMILY_MEMBER_LIMIT:-0}
+      NEST_DEPLOYMENT_MODE: ${NEST_DEPLOYMENT_MODE:-self_hosted}
     depends_on:
       db:
         condition: service_healthy

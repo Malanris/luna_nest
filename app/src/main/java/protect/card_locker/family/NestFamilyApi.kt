@@ -28,7 +28,10 @@ internal data class NestFamilyIdentity(val id: String, val email: String)
 internal data class NestFamilyRecord(val id: String, val name: String, val role: String)
 internal data class NestFamilyMember(val id: String, val role: String, val displayName: String)
 
-internal data class NestFamilyCapacity(val used: Int, val limit: Int?, val remaining: Int?, val canManage: Boolean)
+internal data class NestFamilyCapacity(
+    val used: Int, val limit: Int?, val remaining: Int?, val canManage: Boolean,
+    val canChangeLimit: Boolean = false,
+)
 internal data class NestFamilyMembership(val members: List<NestFamilyMember>, val capacity: NestFamilyCapacity?)
 
 internal fun readNestFamilyMembership(json: JSONObject): NestFamilyMembership {
@@ -41,7 +44,10 @@ internal fun readNestFamilyMembership(json: JSONObject): NestFamilyMembership {
         val remaining = if (it.isNull("remaining")) null else it.getInt("remaining")
         require(used == members.size && (limit == null || limit > 0) &&
             remaining == limit?.let { maxOf(0, it - used) })
-        NestFamilyCapacity(used, limit, remaining, it.getBoolean("can_manage"))
+        val canManage = it.getBoolean("can_manage")
+        val canChangeLimit = it.optBoolean("can_change_limit", false)
+        require(!canChangeLimit || canManage)
+        NestFamilyCapacity(used, limit, remaining, canManage, canChangeLimit)
     }
     return NestFamilyMembership(members, capacity)
 }
@@ -114,6 +120,10 @@ internal class NestFamilyApi(baseUrl: String) {
 
     fun members(accessToken: String, familyId: String): List<NestFamilyMember> =
         membership(accessToken, familyId).members
+
+    fun setMemberLimit(accessToken: String, familyId: String, limit: Int): NestFamilyMembership =
+        readNestFamilyMembership(request("PUT", "${familyPath(familyId)}/member-limit", accessToken,
+            JSONObject().put("limit", limit)))
 
     fun removeMember(accessToken: String, familyId: String, memberId: String): NestFamilyMembership =
         readNestFamilyMembership(request("DELETE", "${familyPath(familyId)}/members/${requireUuid(memberId)}", accessToken))

@@ -84,5 +84,11 @@
     <string name="nest_family_remove_help">Remove %1$s from the family? Server access will be revoked and outstanding invitations cancelled. Previously saved copies on other devices cannot be erased. Shared family data will remain.</string>
     <string name="nest_family_remove_confirm">Remove member</string>
     <string name="nest_family_member_removed">Member removed</string>
-    <string name="nest_family_error_full">The family has no available seats. The creator can free a seat.</string>
+    <string name="nest_family_error_full">The family has no available seats. The creator can free a seat or increase the limit on a self-hosted server.</string>
+    <string name="nest_family_edit_limit">Change member limit</string>
+    <string name="nest_family_limit_label">Total family seats</string>
+    <string name="nest_family_limit_help">The creator occupies one seat. Current members: %1$d. The limit cannot be below the current count.</string>
+    <string name="nest_family_save_limit">Save limit</string>
+    <string name="nest_family_fixed_limit">This limit is fixed by the server.</string>
+    <string name="nest_family_error_limit_small">The limit cannot be below the number of members.</string>
 </resources>

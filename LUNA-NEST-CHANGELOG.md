@@ -2,9 +2,9 @@
 
 ## 0.2.3 (test build)
 
-- Family roster, creator badge, available seats, and creator-only removal with confirmation. Self-hosted seat limit is optional; the default is unlimited. Membership and capacity are enforced by the API, including concurrent joins.
+- Family roster, creator badge, available seats, and creator-only removal with confirmation. Five seats including the creator by default; creators can change their family limit on self-hosted servers. Hosted servers enforce five without overrides. Membership and capacity are enforced by the API, including concurrent joins. Existing over-limit families retain members.
 - Revoked server access stops family sync after membership is confirmed absent; saved data and keys are retained locally and key rotation is pending. Shared records are not deleted.
-- Invitation dialog makes QR and the matching copyable code explicit. Existing 0.2.0 backend requires the 0.2.3 API update for member management.
+- Invitation dialog makes QR and the matching copyable code explicit. Existing 0.2.0 backend requires the 0.2.3 API and additive schema update for member management.
 
 ## 0.2.2 (test build)
 

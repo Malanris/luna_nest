@@ -88,6 +88,7 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
     var memberToRemove by remember(state.account?.id, state.activeFamily?.id) {
         mutableStateOf<NestFamilyMember?>(null)
     }
+    var limitEdit by remember(state.account?.id, state.activeFamily?.id) { mutableStateOf<String?>(null) }
     val memberRemovedText = stringResource(R.string.nest_family_member_removed)
     LaunchedEffect(state.account?.id, state.activeFamily?.id, state.relogin) {
         val familyId = state.activeFamily?.id
@@ -244,6 +245,16 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                                         else -> stringResource(R.string.nest_family_slots, capacity.used, capacity.limit,
                                             checkNotNull(capacity.remaining))
                                     }, style = MaterialTheme.typography.bodyMedium)
+                                    if (capacity?.canChangeLimit == true && canInvite) {
+                                        TextButton(onClick = { limitEdit = (capacity.limit ?: 5).toString() },
+                                            enabled = !state.busy, modifier = Modifier.testTag("nest_family_edit_limit")) {
+                                            Text(stringResource(R.string.nest_family_edit_limit))
+                                        }
+                                    } else if (canInvite && capacity?.limit != null) {
+                                        Text(stringResource(R.string.nest_family_fixed_limit),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                     if (capacity == null) Text(stringResource(R.string.nest_family_manage_upgrade),
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     membership.members.forEach { member ->
@@ -301,6 +312,38 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("nest_family_error"))
                 }
             }
+        }
+    }
+
+    limitEdit?.let { input ->
+        val familyId = state.activeFamily?.id
+        val capacity = state.membership?.capacity
+        if (familyId != null && capacity?.canChangeLimit == true) {
+            val limit = input.toIntOrNull()
+            val valid = limit != null && limit >= maxOf(1, capacity.used)
+            AlertDialog(
+                onDismissRequest = { if (!state.busy) limitEdit = null },
+                title = { Text(stringResource(R.string.nest_family_edit_limit)) },
+                text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.nest_family_limit_help, capacity.used))
+                    OutlinedTextField(input, { limitEdit = it.filter(Char::isDigit).take(10) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text(stringResource(R.string.nest_family_limit_label)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = input.isNotEmpty() && !valid, enabled = !state.busy)
+                    state.problem?.let { Text(stringResource(it.stringId()), color = MaterialTheme.colorScheme.error) }
+                } },
+                confirmButton = {
+                    TextButton(enabled = !state.busy && valid, onClick = {
+                        model.setMemberLimit(familyId, checkNotNull(limit)) { limitEdit = null }
+                    }) { Text(stringResource(R.string.nest_family_save_limit)) }
+                },
+                dismissButton = {
+                    TextButton(enabled = !state.busy, onClick = { limitEdit = null }) {
+                        Text(stringResource(R.string.nest_family_cancel))
+                    }
+                },
+            )
         }
     }
 
@@ -485,6 +528,7 @@ private fun NestFamilyProblem.stringId(): Int = when (this) {
     NestFamilyProblem.QR_SERVER_VERSION -> R.string.nest_family_error_qr_version
     NestFamilyProblem.ALREADY_MEMBER -> R.string.nest_family_error_already_member
     NestFamilyProblem.FAMILY_FULL -> R.string.nest_family_error_full
+    NestFamilyProblem.LIMIT_TOO_SMALL -> R.string.nest_family_error_limit_small
     NestFamilyProblem.MEMBER_MANAGEMENT_VERSION -> R.string.nest_family_manage_upgrade
     NestFamilyProblem.SERVER -> R.string.nest_family_error_server
     NestFamilyProblem.STORAGE -> R.string.nest_family_error_storage

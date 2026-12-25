@@ -16,7 +16,7 @@ from api import Settings, create_app
 USERS = {
     key: {"id": str(uuid4()), "email": f"{key}@example.net", "user_metadata": {"display_name": f"Alias {key}"},
           "is_anonymous": False, "email_confirmed_at": "2026-01-01T00:00:00Z"}
-    for key in ("owner", "worker", "stranger", "unverified")
+    for key in ("owner", "worker", "stranger", "unverified", "guest1", "guest2", "guest3")
 }
 USERS["unverified"]["email_confirmed_at"] = None
 
@@ -413,7 +413,7 @@ def test_creator_removes_member_without_deleting_shared_data(client):
     assert client.post(f"{path}/changes", headers=headers("worker"),
                        json=operation(task["task_id"], base_version=1, status="review")).status_code == 200
     assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
-        "used": 2, "limit": None, "remaining": None, "can_manage": True
+        "used": 2, "limit": 5, "remaining": 3, "can_manage": True, "can_change_limit": True
     }
     assert not client.get(f"{path}/members", headers=headers("worker")).json()["capacity"]["can_manage"]
     assert client.delete(f"{path}/members/{creator_id}", headers=headers("worker")).status_code == 403
@@ -446,12 +446,15 @@ def test_creator_removes_member_without_deleting_shared_data(client):
 
 
 def test_capacity_is_authoritative_when_two_invites_race(settings):
-    limited = Settings(settings.database_url, settings.auth_url, family_member_limit=2)
-    with TestClient(create_app(limited, httpx.MockTransport(auth))) as client:
+    with TestClient(create_app(settings, httpx.MockTransport(auth))) as client:
         f = family(client)
         path = f"/v1/families/{f}"
         assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
-            "used": 1, "limit": 2, "remaining": 1, "can_manage": True
+            "used": 1, "limit": 5, "remaining": 4, "can_manage": True, "can_change_limit": True
+        }
+        assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 2}).status_code == 200
+        assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
+            "used": 1, "limit": 2, "remaining": 1, "can_manage": True, "can_change_limit": True
         }
         pairs = [(who, invite(client, f, who)) for who in ("worker", "stranger")]
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -461,10 +464,52 @@ def test_capacity_is_authoritative_when_two_invites_race(settings):
         winner = pairs[next(i for i, r in enumerate(result) if r.status_code == 200)][0]
         loser, _ = pairs[next(i for i, r in enumerate(result) if r.status_code == 409)]
         full = client.get(f"{path}/members", headers=headers("owner")).json()["capacity"]
-        assert full == {"used": 2, "limit": 2, "remaining": 0, "can_manage": True}
+        assert full == {"used": 2, "limit": 2, "remaining": 0, "can_manage": True, "can_change_limit": True}
+        assert client.put(f"{path}/member-limit", headers=headers(winner), json={"limit": 15}).status_code == 403
+        assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 1}).json()["detail"] == "family_limit_below_occupancy"
+        assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": "10"}).status_code == 422
         assert client.post(f"{path}/invites", headers=headers("owner"), json={"mode": "qr"}).json()["detail"] == "family_full"
         assert client.post("/v1/join", headers=headers(winner), json={"token": dict(pairs)[winner]}).status_code == 200
         freed = client.delete(f"{path}/members/{USERS[winner]['id']}", headers=headers("owner"))
         assert freed.json()["capacity"]["remaining"] == 1
         join(client, f, loser)
         assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"]["remaining"] == 0
+
+
+def test_hosted_limit_is_fixed_even_if_existing_family_has_other_config(settings):
+    hosted = Settings(settings.database_url, settings.auth_url, deployment_mode="hosted")
+    with TestClient(create_app(hosted, httpx.MockTransport(auth))) as client:
+        f = family(client)
+        path = f"/v1/families/{f}"
+        with psycopg.connect(settings.database_url) as conn:
+            conn.execute("UPDATE nest_family SET member_limit=99 WHERE id=%s", (f,))
+        assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
+            "used": 1, "limit": 5, "remaining": 4, "can_manage": True, "can_change_limit": False
+        }
+        assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 6}).json()["detail"] == "family_limit_fixed"
+        # Create five different pending invitations while seats are available.
+        pending = {who: invite(client, f, who) for who in ("worker", "stranger", "guest1", "guest2", "guest3")}
+        for who in ("worker", "stranger", "guest1", "guest2"):
+            assert client.post("/v1/join", headers=headers(who), json={"token": pending[who]}).status_code == 200
+        assert client.post("/v1/join", headers=headers("guest3"), json={"token": pending["guest3"]}).json()["detail"] == "family_full"
+        assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"]["remaining"] == 0
+        assert client.get("/v1/billing", headers=headers("owner")).json() == {"mode": "hosted", "billing_enabled": False}
+
+
+def test_migration_preserves_existing_members(settings):
+    family_id = str(uuid4())
+    creator = USERS["owner"]["id"]
+    others = [str(uuid4()) for _ in range(5)]
+    with psycopg.connect(settings.database_url) as conn:
+        conn.execute("ALTER TABLE nest_family DROP COLUMN IF EXISTS member_limit")
+        conn.execute("INSERT INTO nest_family(id,name) VALUES(%s,'Legacy family')", (family_id,))
+        for user_id in [creator] + others:
+            conn.execute("INSERT INTO nest_member(family_id,user_id,role,display_name) VALUES(%s,%s,%s,'Test')",
+                         (family_id, user_id, "admin" if user_id == creator else "editor"))
+    with TestClient(create_app(settings, httpx.MockTransport(auth))) as client:
+        path = f"/v1/families/{family_id}"
+        cap = client.get(f"{path}/members", headers=headers("owner")).json()["capacity"]
+        assert cap == {"used": 6, "limit": 5, "remaining": 0, "can_manage": True, "can_change_limit": True}
+        updated = client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 8})
+        assert updated.json()["capacity"]["remaining"] == 2
+        assert len(updated.json()["members"]) == 6
