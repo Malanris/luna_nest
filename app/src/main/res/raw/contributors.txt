@@ -26,16 +26,17 @@ Michael Moroni
 Eric
 damjang
 GM
-Petr Novák
-laralem
 Vasilis
-Taco
+laralem
+Petr Novák
 NooB9496
+Taco
 delvani
-109247019824
-Milo Ivir
-nadiafekihahmed
 pfaffenrodt
+nadiafekihahmed
+Milo Ivir
+Malanris
+109247019824
 Aayush Gupta
 Hosted Weblate user 54392
 Scrambled777
@@ -52,19 +53,19 @@ Traductor
 AMIR-G98
 Samantaz Fox
 mdvhimself
-Stephan Paternotte
-Feike
-Arno-github
-justcontributor
-Sergio Paredes
-Cliff Heraldo
-Ankit Tiwari
 josé m.
+Stephan Paternotte
+Cliff Heraldo
+Sergio Paredes
+Ankit Tiwari
+justcontributor
+Arno-github
+Feike
 Watchman89
 Jose Delvani
-Robin
-ssantos
 Milan Šalka
+ssantos
+Robin
 தமிழ்நேரம்
 huuhaa
 Skrripy
