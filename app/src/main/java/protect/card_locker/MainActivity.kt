@@ -1,6 +1,7 @@
 package protect.card_locker
 
 import android.app.SearchManager
+import android.Manifest
 import android.content.Intent
 import android.database.CursorIndexOutOfBoundsException
 import android.database.sqlite.SQLiteDatabase
@@ -38,6 +39,12 @@ import protect.card_locker.familyrecords.FamilyRecordsModel
 import protect.card_locker.familyrecords.FamilyRecordsScreen
 import protect.card_locker.familyrecords.FamilyRecordKind
 import protect.card_locker.familyrecords.calendar.parseSharedEvent
+import protect.card_locker.familyrecords.cards.FamilyCardBridge
+import protect.card_locker.nearby.NearbyCard
+import protect.card_locker.nearby.NearbyCardsPanel
+import protect.card_locker.nearby.NEARBY_ENABLED
+import protect.card_locker.nearby.NEARBY_PREFS
+import protect.card_locker.nearby.hasNearbyPermission
 import protect.card_locker.familytasks.NestSharedTasksModel
 import protect.card_locker.familytasks.SharedTaskScope
 import protect.card_locker.familytasks.SharedTasksScreen
@@ -57,6 +64,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.edit
@@ -94,6 +102,21 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     protected open val opensNestHome: Boolean get() = false
     private var nestSection by mutableStateOf(NestSection.CARDS)
     private var nestCardCount by mutableIntStateOf(-1)
+    private var nearbyEnabled by mutableStateOf(false)
+    private var nearbyPermission by mutableStateOf(false)
+    private var nearbyLocalCards by mutableStateOf<List<NearbyCard>>(emptyList())
+    private val nearbyPermissionLauncher = registerForActivityResult(RequestMultiplePermissions()) {
+        nearbyPermission = hasNearbyPermission(this)
+    }
+
+    private fun changeNearbyEnabled(enabled: Boolean) {
+        getSharedPreferences(NEARBY_PREFS, MODE_PRIVATE).edit { putBoolean(NEARBY_ENABLED, enabled) }
+        nearbyEnabled = enabled
+        nearbyPermission = hasNearbyPermission(this)
+        if (enabled && !nearbyPermission) nearbyPermissionLauncher.launch(
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+        )
+    }
     private var nestUsesFamilyRecords by mutableStateOf(false)
     private val nestShoppingModel by lazy { ViewModelProvider(this)[NestShoppingModel::class.java] }
     private val nestPlansModel by lazy { ViewModelProvider(this)[NestPlansModel::class.java] }
@@ -425,6 +448,8 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         supportActionBar?.setTitle(R.string.nest_brand)
 
         nestUsesFamilyRecords = NestLocalProfileGuard(applicationContext).restrictToPrimary()
+        nearbyEnabled = getSharedPreferences(NEARBY_PREFS, MODE_PRIVATE).getBoolean(NEARBY_ENABLED, false)
+        nearbyPermission = hasNearbyPermission(this)
         nestPages[NestSection.CARDS to false] = binding.nestCardsPage
         nestPageSwitcher = NestPageSwitcher(binding.nestPageFrame)
         nestPageSwitcher.show(nestPage(nestSection), 0)
@@ -495,6 +520,12 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                     } else null
                     val remoteEvents = remember(remoteRecords) { remoteRecords?.filter { it.kind == FamilyRecordKind.EVENT }
                         ?.mapNotNull { parseSharedEvent(it.payload) } }
+                    val nearbyCards = if (nestUsesFamilyRecords) {
+                        remember(remoteRecords) { remoteRecords.orEmpty().filter { it.kind == FamilyRecordKind.CARD }
+                            .mapNotNull { row -> row.payload.optString("name").takeIf(String::isNotBlank)?.let { NearbyCard(row.id, it) } } }
+                    } else nearbyLocalCards
+                    val nearbyScope = remoteScope?.let { "${it.server}\u0000${it.accountId}\u0000${it.familyId}" }
+                        ?: if (nestUsesFamilyRecords) "family-unavailable" else "local"
                     NestDashboard(
                         section,
                         if (nestUsesFamilyRecords) remoteRecords?.count { it.kind == FamilyRecordKind.CARD } ?: -1 else nestCardCount,
@@ -535,7 +566,36 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                                 FamilyRecordsScreen(SharedSection.CARDS, familyAccount, familyRecords, ::openFamilyAccount, modifier)
                             }
                         } else null,
-                        familyConnected = nestUsesFamilyRecords
+                        familyConnected = nestUsesFamilyRecords,
+                        nearbyContent = if (section == NestSection.HOME) {
+                            {
+                                NearbyCardsPanel(nearbyCards, nearbyScope, nearbyEnabled, nearbyPermission,
+                                    visible = nestSection == NestSection.HOME,
+                                    onEnable = { changeNearbyEnabled(true) },
+                                    onDisable = { changeNearbyEnabled(false) },
+                                    onOpenCard = { id ->
+                                        if (nestUsesFamilyRecords) {
+                                            val current = familyAccount.state.value
+                                            val active = current.activeFamily
+                                            val actor = current.account?.id
+                                            if (remoteScope != null && current.hasFamilyKey &&
+                                                current.serverUrl == remoteScope.server && actor == remoteScope.accountId &&
+                                                active?.id == remoteScope.familyId &&
+                                                familyRecords.state.value.scope == remoteScope &&
+                                                familyRecords.state.value.records.any { it.id == id && it.kind == FamilyRecordKind.CARD }) {
+                                                startActivity(FamilyCardBridge.viewIntent(this@MainActivity, remoteScope, id))
+                                            }
+                                        } else {
+                                            id.toIntOrNull()?.takeIf { validId -> nearbyLocalCards.any { it.id == validId.toString() } }
+                                                ?.let { cardId ->
+                                                    startActivity(Intent(this@MainActivity, LoyaltyCardViewActivity::class.java).apply {
+                                                        putExtra(LoyaltyCardViewActivity.BUNDLE_ID, cardId)
+                                                    })
+                                                }
+                                        }
+                                    })
+                            }
+                        } else null
                     ) {
                         mSettingsLauncher.launch(Intent(this@MainActivity, SettingsActivity::class.java))
                     }
@@ -600,6 +660,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
     override fun onResume() {
         super.onResume()
+        nearbyPermission = hasNearbyPermission(this)
         PlanReminderScheduler.refresh(this)
         nestTasksModel.refresh()
         val familyMode = NestLocalProfileGuard(applicationContext).restrictToPrimary()
@@ -684,6 +745,17 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private fun updateLoyaltyCardCount() {
         mLoyaltyCardCount = DBHelper.getLoyaltyCardCount(mDatabase)
         nestCardCount = mLoyaltyCardCount
+        // Nearby feature reads only card row IDs and store titles, never codes or photos.
+        nearbyLocalCards = mDatabase.query(DBHelper.LoyaltyCardDbIds.TABLE,
+            arrayOf(DBHelper.LoyaltyCardDbIds.ID, DBHelper.LoyaltyCardDbIds.STORE),
+            "${DBHelper.LoyaltyCardDbIds.ARCHIVE_STATUS}=0", null, null, null, null).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val title = cursor.getString(1).orEmpty()
+                    if (title.isNotBlank()) add(NearbyCard(cursor.getInt(0).toString(), title))
+                }
+            }
+        }
     }
 
     private fun updateLoyaltyCardList(updateCount: Boolean) {

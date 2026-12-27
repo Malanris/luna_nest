@@ -1,0 +1,23 @@
+<resources>
+    <string name="nearby_title">Карты рядом</string>
+    <string name="nearby_enable_summary">Предлагать карты ближайших магазинов.</string>
+    <string name="nearby_enable_explanation">Предлагать карты ближайших магазинов, пока открыт экран «Дом». Если включить, Luna Nest запросит геопозицию на этом экране и отправит сервису Overpass OpenStreetMap (Private.coffee) только округлённый район. Названия и номера карт, штрихкоды, аккаунт и точная геопозиция не передаются. Фонового слежения и истории геопозиции нет.</string>
+    <string name="nearby_enable">Включить карты рядом</string>
+    <string name="nearby_permission_needed">Разреши доступ к геопозиции при использовании приложения, чтобы находить магазины рядом. Можно выбрать приблизительную геопозицию.</string>
+    <string name="nearby_allow_location">Разрешить геопозицию</string>
+    <string name="nearby_no_cards">Сначала добавь карту с названием магазина или торговой сети.</string>
+    <string name="nearby_searching">Ищу магазины рядом…</string>
+    <string name="nearby_no_location">Не удалось определить геопозицию. Проверь настройки геопозиции устройства и попробуй снова.</string>
+    <string name="nearby_imprecise">Геопозиция слишком приблизительная для подбора карт. Попробуй снова или разреши точную геопозицию при использовании приложения.</string>
+    <string name="nearby_unavailable">Картографический сервис временно недоступен или ограничил запросы. Карты работают офлайн, попробуй через несколько минут.</string>
+    <string name="nearby_no_matches">Подходящих магазинов рядом не найдено. Данные карты могут быть неполными.</string>
+    <string name="nearby_distance">Примерно %1$d м отсюда</string>
+    <string name="nearby_refresh">Обновить</string>
+    <string name="nearby_disable">Выключить</string>
+    <string name="nearby_configure_network">Названия торговых сетей</string>
+    <string name="nearby_network_help">Карта подходит для всех ближайших филиалов сети, а не для одного адреса. Оставь поле пустым, чтобы использовать название карты. Настройка остаётся на устройстве.</string>
+    <string name="nearby_network_label">Название магазина или сети</string>
+    <string name="nearby_done">Закрыть</string>
+    <string name="nearby_save">Сохранить</string>
+    <string name="nearby_permission_settings">Настройки разрешений</string>
+</resources>

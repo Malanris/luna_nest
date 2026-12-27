@@ -138,6 +138,7 @@ internal fun NestDashboard(
     tasksContent: @Composable (Modifier) -> Unit,
     cardsContent: (@Composable (Modifier) -> Unit)? = null,
     familyConnected: Boolean = false,
+    nearbyContent: (@Composable () -> Unit)? = null,
     onSettings: () -> Unit
 ) {
     val columns = if (LocalConfiguration.current.screenWidthDp >= 650) 4 else 2
@@ -189,6 +190,9 @@ internal fun NestDashboard(
                             Text(stringResource(if (familyConnected) R.string.nest_family_space_status else R.string.nest_offline),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                    }
+                    if (nearbyContent != null) {
+                        item(key = "nearby-cards") { nearbyContent() }
                     }
                     item(key = "home-tiles") {
                         EqualHeightHomeTiles(columns, Modifier.fillMaxWidth()) {

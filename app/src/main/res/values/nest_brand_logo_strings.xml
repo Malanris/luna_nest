@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_brand_logo_title">Find store logos online</string>
+    <string name="nest_brand_logo_summary">Optional for all cards. When saving or opening a card, its store name alone is sent to Wikidata and Wikimedia Commons to find a freely usable logo, never the card number or QR. Not all shops have logos.</string>
+    <string name="nest_brand_logo_action">Online store logo</string>
+    <string name="nest_brand_logo_source">Source: Wikimedia Commons\nLicense: %1$s\n%2$s</string>
+    <string name="nest_brand_logo_open_source">Open source page</string>
+    <string name="nest_brand_logo_unavailable">No verified logo is cached for this store yet. You can try again or keep the default icon.</string>
+    <string name="nest_brand_logo_retry">Try again</string>
+    <string name="nest_brand_logo_searching">Trying logo lookup in background</string>
+</resources>

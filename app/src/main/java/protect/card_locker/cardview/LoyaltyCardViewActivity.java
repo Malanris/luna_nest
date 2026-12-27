@@ -3,6 +3,8 @@ package protect.card_locker.cardview;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import protect.card_locker.cardlogo.BrandLogos;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.database.sqlite.SQLiteDatabase;
@@ -332,6 +334,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         binding.iconContainer.setOnClickListener(view -> {
             if (loyaltyCard.getImageThumbnail(this) != null) {
                 openImage(LoyaltyCardImageType.ICON);
+            } else if (BrandLogos.cachedBitmap(this, loyaltyCard.store) != null) {
+                showBrandLogoSource();
             } else {
                 Toast.makeText(LoyaltyCardViewActivity.this, R.string.icon_header_click_text, Toast.LENGTH_LONG).show();
             }
@@ -496,6 +500,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     protected void onResume() {
         activityOverridesNavBarColor = true;
         super.onResume();
+        BrandLogos.preferences(this).registerOnSharedPreferenceChangeListener(brandLogoListener);
 
         Log.i(TAG, "To view card: " + loyaltyCardId);
 
@@ -533,7 +538,20 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         listWidget.updateAll(LoyaltyCardViewActivity.this);
     }
 
+    private final SharedPreferences.OnSharedPreferenceChangeListener brandLogoListener = (preferences, key) -> {
+        if (BrandLogos.REVISION_KEY.equals(key) || BrandLogos.ENABLED_KEY.equals(key)) {
+            runOnUiThread(() -> {
+                if (loyaltyCard == null || isFinishing() || binding == null) return;
+                showHideElementsForScreenSize();
+                applyCardStyling(getWindow());
+                invalidateOptionsMenu();
+            });
+        }
+    };
+
     private void displayCurrentCard(Window window) {
+        if (loyaltyCard.getImageThumbnail(this) == null)
+            BrandLogos.fetchIfEnabled(this, loyaltyCard.store, false);
         populateStateFromCurrentCard();
         showHideElementsForScreenSize();
         bindCardIdDescriptionInteractions();
@@ -543,6 +561,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
     @Override
     protected void onPause() {
+        BrandLogos.preferences(this).unregisterOnSharedPreferenceChangeListener(brandLogoListener);
         // Some devices have broken NFC, which will cause a crash if reader mode is enabled
         // So ensure we disable it explicitly before letting Android "save" the NFC state
         configurePausedNfc(false);
@@ -730,7 +749,13 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         binding.fabEdit.setImageDrawable(editButtonIcon);
 
         Bitmap icon = loyaltyCard.getImageThumbnail(this);
+        boolean automatic = false;
+        if (icon == null) {
+            icon = BrandLogos.cachedBitmap(this, loyaltyCard.store);
+            automatic = icon != null;
+        }
         Utils.setIconOrTextWithBackground(this, loyaltyCard, icon, binding.iconImage, binding.iconText, 1);
+        if (automatic) binding.iconImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
         // If the background is very bright, we should use dark icons
         backgroundNeedsDarkIcons = !dark;
@@ -847,12 +872,15 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
         super.onPrepareOptionsMenu(menu);
+        boolean logoAction = loyaltyCard != null && BrandLogos.enabled(this)
+                && loyaltyCard.getImageThumbnail(this) == null;
+        menu.findItem(R.id.nest_brand_logo_action).setVisible(logoAction);
 
         if (familyCards != null) {
             boolean writable = familySnapshot != null && familySnapshot.getEditable() && !deletingFamilyCard;
             menu.findItem(R.id.action_share).setVisible(false);
             menu.findItem(R.id.action_star_unstar).setVisible(false);
-            menu.findItem(R.id.action_overflow).setVisible(writable);
+            menu.findItem(R.id.action_overflow).setVisible(writable || logoAction);
             menu.findItem(R.id.nest_edit_card_action).setVisible(writable);
             menu.findItem(R.id.action_delete).setVisible(writable);
             menu.findItem(R.id.action_archive).setVisible(false);
@@ -885,6 +913,10 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.nest_brand_logo_action && loyaltyCard != null && BrandLogos.enabled(this)) {
+            showBrandLogoSource();
+            return true;
+        }
 
         if (familyCards != null && id != android.R.id.home) {
             if (id == R.id.nest_edit_card_action) {
@@ -993,13 +1025,37 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         return super.onOptionsItemSelected(item);
     }
 
+    private void showBrandLogoSource() {
+        String store = loyaltyCard.store;
+        String page = BrandLogos.sourcePage(this, store);
+        String license = BrandLogos.sourceLicense(this, store);
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.nest_brand_logo_action)
+                .setNegativeButton(android.R.string.cancel, null);
+        if (page != null && license != null) {
+            dialog.setMessage(getString(R.string.nest_brand_logo_source, license, page))
+                    .setPositiveButton(R.string.nest_brand_logo_open_source, (d, which) -> {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(page)));
+                        } catch (android.content.ActivityNotFoundException ignored) {}
+                    });
+        } else {
+            dialog.setMessage(R.string.nest_brand_logo_unavailable)
+                    .setPositiveButton(R.string.nest_brand_logo_retry, (d, which) -> {
+                        BrandLogos.fetchIfEnabled(this, store, true);
+                        Toast.makeText(this, R.string.nest_brand_logo_searching, Toast.LENGTH_SHORT).show();
+                    });
+        }
+        dialog.show();
+    }
+
     private void showHideElementsForScreenSize() {
         int orientation = getResources().getConfiguration().orientation;
         // Treat square-ish devices such as the Unihertz Titan like landscape to avoid a cramped header layout.
         boolean isSmallHeight = getResources().getDisplayMetrics().heightPixels < (getResources().getDisplayMetrics().widthPixels * 1.5);
 
         if (orientation == Configuration.ORIENTATION_LANDSCAPE || isSmallHeight
-                || loyaltyCard.getImageThumbnail(this) == null) {
+                || (loyaltyCard.getImageThumbnail(this) == null && BrandLogos.cachedBitmap(this, loyaltyCard.store) == null)) {
             Log.d(TAG, "Detected landscape mode or square-ish screen");
             binding.iconContainer.setVisibility(View.GONE);
         } else {

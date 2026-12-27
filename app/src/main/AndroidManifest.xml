@@ -11,8 +11,11 @@
 
     <uses-sdk tools:overrideLibrary="com.google.zxing.client.android" />
 
-    <!-- Network is used only after the user deliberately connects a family server. -->
+    <!-- Family server and separately opted-in online card features. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Nearby cards only while Home is visible and the app is resumed. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />

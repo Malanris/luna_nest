@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.2.5 (test build)
+
+- Optional foreground Nearby cards panel on Home for personal and family cards. Suggests the exact card near any matching branch of the chain; user can set a local chain alias separately from the card name. Rounded area only is sent to OpenStreetMap Overpass, with on-device matching, no background tracking and no persisted position history.
+- Optional automatic merchant logo lookup on card save/open via exact Wikidata merchant and eligible Wikimedia Commons image. Logos are a disposable local cache with source/license; user photos, QR and barcodes are unchanged. Missing, ambiguous or unavailable results retain the existing fallback.
+- These improvements are Android-only and require no new server update beyond 0.2.4 for account/member names.
+
 ## 0.2.4 (test build)
 
 - Set/edit your account display name on first sign-in or in account settings.

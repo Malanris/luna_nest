@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.*
 import android.content.SharedPreferences
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageView
+import protect.card_locker.cardlogo.BrandLogos
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -34,6 +36,15 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
     val rows = records.filter { it.kind == FamilyRecordKind.CARD }
     val context = LocalContext.current
     val columns = Settings(context).preferredColumnCount.coerceAtLeast(1)
+    val logoPreferences = remember(context) { BrandLogos.preferences(context) }
+    var logoRevision by remember { mutableIntStateOf(0) }
+    DisposableEffect(logoPreferences) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == BrandLogos.REVISION_KEY || key == BrandLogos.ENABLED_KEY) logoRevision++
+        }
+        logoPreferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { logoPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val usage = remember(context, scope) { FamilyCardUsage(context, scope) }
@@ -77,6 +88,9 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(matches, key = { it.id }) { row ->
+                    val logo = remember(row.payload.optString("name"), logoRevision) {
+                        BrandLogos.cachedBitmap(context, row.payload.optString("name"))
+                    }
                     AndroidView(modifier = Modifier.fillMaxWidth(), factory = { ctx ->
                         LoyaltyCardLayoutBinding.inflate(LayoutInflater.from(ctx)).root
                     }, update = { view ->
@@ -93,10 +107,12 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                         binding.expiry.visibility = View.GONE
                         binding.infoDivider.visibility = View.GONE
                         binding.cardId.visibility = View.GONE
-                        binding.store.visibility = if (row.pending) View.VISIBLE else View.GONE
-                        if (row.pending) binding.store.text = context.getString(R.string.shared_cards_pending)
-                        Utils.setIconOrTextWithBackground(context, visual, null,
+                        binding.store.visibility = if (row.pending || logo != null) View.VISIBLE else View.GONE
+                        binding.store.text = if (row.pending && logo != null) card.name + " · " + context.getString(R.string.shared_cards_pending)
+                            else if (row.pending) context.getString(R.string.shared_cards_pending) else card.name
+                        Utils.setIconOrTextWithBackground(context, visual, logo,
                             binding.thumbnail, binding.thumbnailText, columns)
+                        if (logo != null) binding.thumbnail.scaleType = ImageView.ScaleType.FIT_CENTER
                         view.setOnClickListener { context.startActivity(FamilyCardBridge.viewIntent(context, scope, row.id)) }
                     })
                 }

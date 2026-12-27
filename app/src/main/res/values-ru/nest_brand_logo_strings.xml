@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_brand_logo_title">Искать логотипы магазинов в интернете</string>
+    <string name="nest_brand_logo_summary">Общая необязательная настройка. При сохранении или открытии карты в Wikidata и Wikimedia Commons отправляется только название магазина для поиска свободного логотипа, не номер карты или QR. Логотипы есть не у всех магазинов.</string>
+    <string name="nest_brand_logo_action">Логотип магазина из интернета</string>
+    <string name="nest_brand_logo_source">Источник: Wikimedia Commons\nЛицензия: %1$s\n%2$s</string>
+    <string name="nest_brand_logo_open_source">Открыть источник</string>
+    <string name="nest_brand_logo_unavailable">Подтверждённый логотип ещё не найден. Можно повторить поиск или оставить обычную иконку.</string>
+    <string name="nest_brand_logo_retry">Повторить поиск</string>
+    <string name="nest_brand_logo_searching">Поиск логотипа в фоновом режиме</string>
+</resources>

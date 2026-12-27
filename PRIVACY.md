@@ -37,6 +37,20 @@ integration or push messages. The encrypted family task cache and pending
 changes are private to the app; server sync runs while the shared task view
 is open. See [security boundaries](docs/luna-nest/family-security.md).
 
+## Optional online store logos
+
+Disabled by default, this setting can be enabled in the card editor or card
+preferences. On saving or opening a card without a custom icon, Luna Nest may
+send its short store name to Wikidata and Wikimedia Commons over HTTPS. Those
+services receive the network address as with any web request. Card numbers,
+barcodes, QR codes, notes, photos, user/account identifiers and location are not
+included. Names resembling account numbers, emails or web addresses are skipped.
+Only an unambiguous merchant match and freely reusable public-domain/CC0 logo
+are accepted. Automatic logos and their source/license information are cached
+locally, never exported or synced, and do not replace user photos. Disabling the
+setting stops new requests and hides automatic logos. Source pages are opened
+only by an explicit tap.
+
 ## Permissions
 
 - Camera access scans barcodes. You can enter barcodes without it.
@@ -52,3 +66,18 @@ links are subject to those sites' privacy policies.
 
 Source and issue reporting: https://github.com/Malanris/luna_nest.
 Do not include real loyalty card details or export files in issue reports.
+
+
+## Optional nearby-card suggestions
+
+Nearby-card suggestions are separately opt-in. The app asks for foreground
+location only while Home is visible and resumed. It sends a latitude/longitude
+rounded to a 0.01-degree grid (roughly a kilometre) and static categories to the
+public [Private.coffee OpenStreetMap Overpass service](https://overpass.private.coffee/), whose privacy policy is on that page; no card names/numbers/barcodes, account
+or exact location is included. The exact fix and matching against cards stay
+on-device and are not written to persistent storage. A single rounded-area
+response is cached in memory and requests are limited and backed off. The
+feature can be turned off in Home; the map cache is then cleared. Optional
+card-to-chain aliases remain local to the device and are keyed by card and
+profile/family; they are not sent to Overpass or synced. Map data ©
+[OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

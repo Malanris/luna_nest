@@ -1,0 +1,23 @@
+<resources>
+    <string name="nearby_title">Cards nearby</string>
+    <string name="nearby_enable_summary">Find loyalty cards for nearby stores.</string>
+    <string name="nearby_enable_explanation">Suggest cards for nearby stores when Home is open. If enabled, Luna Nest will request your location on this screen and send only a rounded area to the Private.coffee OpenStreetMap Overpass service. No card name, number, barcode, account or exact location is sent. No background location or location history.</string>
+    <string name="nearby_enable">Enable nearby cards</string>
+    <string name="nearby_permission_needed">Allow location while using the app to find nearby stores. You can choose approximate location.</string>
+    <string name="nearby_allow_location">Allow location</string>
+    <string name="nearby_no_cards">Add a card with the name of a store or retail chain first.</string>
+    <string name="nearby_searching">Looking for stores nearby…</string>
+    <string name="nearby_no_location">Location is unavailable. Check your device’s location setting and try again.</string>
+    <string name="nearby_imprecise">Location is too approximate to suggest useful cards. Try again or allow precise location while using the app.</string>
+    <string name="nearby_unavailable">The map provider is temporarily unavailable or rate-limited. Your cards still work offline; try again in a few minutes.</string>
+    <string name="nearby_no_matches">No matching stores found nearby. Map coverage may be incomplete.</string>
+    <string name="nearby_distance">Approximately %1$d m away</string>
+    <string name="nearby_refresh">Refresh</string>
+    <string name="nearby_disable">Turn off</string>
+    <string name="nearby_configure_network">Store chain names</string>
+    <string name="nearby_network_help">Cards are matched to all nearby branches of a chain, not a single address. Leave blank to use the card name. This setting stays on your device.</string>
+    <string name="nearby_network_label">Store or chain name</string>
+    <string name="nearby_done">Close</string>
+    <string name="nearby_save">Save</string>
+    <string name="nearby_permission_settings">Open permission settings</string>
+</resources>

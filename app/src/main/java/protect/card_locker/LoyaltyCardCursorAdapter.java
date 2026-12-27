@@ -1,6 +1,8 @@
 package protect.card_locker;
 
 import android.content.Context;
+import android.content.SharedPreferences;
+import protect.card_locker.cardlogo.BrandLogos;
 import android.content.res.Resources;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -41,6 +43,24 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     protected SparseBooleanArray mSelectedItems;
     protected SparseBooleanArray mAnimationItemsIndex;
     private boolean mReverseAllAnimations = false;
+    private final SharedPreferences.OnSharedPreferenceChangeListener logoListener = (preferences, key) -> {
+        if (BrandLogos.REVISION_KEY.equals(key) || BrandLogos.ENABLED_KEY.equals(key)) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(this::notifyDataSetChanged);
+        }
+    };
+
+    @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        BrandLogos.preferences(mContext).registerOnSharedPreferenceChangeListener(logoListener);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        BrandLogos.preferences(mContext).unregisterOnSharedPreferenceChangeListener(logoListener);
+        super.onDetachedFromRecyclerView(recyclerView);
+    }
+
 
     public LoyaltyCardCursorAdapter(Context inputContext, Cursor inputCursor, CardAdapterListener inputListener, Runnable inputSwapCursorCallback) {
         super(inputCursor, DBHelper.LoyaltyCardDbIds.ID);
@@ -90,8 +110,13 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
 
         LoyaltyCard loyaltyCard = LoyaltyCard.fromCursor(mContext, inputCursor);
         Bitmap icon = loyaltyCard.getImageThumbnail(mContext);
+        boolean automaticLogo = false;
+        if (icon == null) {
+            icon = BrandLogos.cachedBitmap(mContext, loyaltyCard.store);
+            automaticLogo = icon != null;
+        }
 
-        if (mLoyaltyCardListDisplayOptions.showingNameBelowThumbnail() && icon != null) {
+        if (automaticLogo || (mLoyaltyCardListDisplayOptions.showingNameBelowThumbnail() && icon != null)) {
             showDivider = true;
             inputHolder.setStoreField(loyaltyCard.store);
         } else {
@@ -131,6 +156,7 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
 
         inputHolder.mCardIcon.setContentDescription(loyaltyCard.store);
         Utils.setIconOrTextWithBackground(mContext, loyaltyCard, icon, inputHolder.mCardIcon, inputHolder.mCardText, new Settings(mContext).getPreferredColumnCount());
+        if (automaticLogo) inputHolder.mCardIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
         inputHolder.toggleCardStateIcon(loyaltyCard.starStatus != 0, loyaltyCard.archiveStatus != 0);
 

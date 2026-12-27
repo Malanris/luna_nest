@@ -79,6 +79,15 @@
         android:title="@string/settings_category_title_cards_overview"
         app:iconSpaceReserved="false">
 
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preference_material_switch"
+            android:defaultValue="false"
+            android:key="nest_brand_logos_enabled"
+            android:title="@string/nest_brand_logo_title"
+            android:summary="@string/nest_brand_logo_summary"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
         <ListPreference
             android:key="@string/setting_key_column_count_portrait"
             android:title="@string/settings_column_count_portrait"

@@ -378,6 +378,10 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
         thumbnail = binding.thumbnail;
         thumbnailEditIcon = binding.thumbnailEditIcon;
+        // Explicit opt-in; toggling does not initiate a request until a card is saved/opened.
+        binding.nestAutoBrandLogo.setChecked(protect.card_locker.cardlogo.BrandLogos.enabled(this));
+        binding.nestAutoBrandLogo.setOnCheckedChangeListener((button, checked) ->
+                protect.card_locker.cardlogo.BrandLogos.setEnabled(this, checked));
         storeFieldEdit = binding.storeNameEdit;
         noteFieldEdit = binding.noteEdit;
         groupsChips = binding.groupChips;
@@ -881,7 +885,10 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         familyCards.save(card, familySnapshot, ok -> {
             familySaving = false;
             binding.fabSave.setEnabled(true);
-            if (ok) finish();
+            if (ok) {
+                protect.card_locker.cardlogo.BrandLogos.fetchIfEnabled(this, card.store, false);
+                finish();
+            }
             else new MaterialAlertDialogBuilder(this)
                     .setMessage(R.string.nest_family_card_unavailable)
                     .setPositiveButton(android.R.string.ok, null).show();
@@ -1737,6 +1744,8 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
         DBHelper.setLoyaltyCardGroups(mDatabase, this, viewModel.getLoyaltyCardId(), selectedGroups);
 
+        if (codeCard.getImageThumbnail(this) == null)
+            protect.card_locker.cardlogo.BrandLogos.fetchIfEnabled(this, codeCard.store, false);
         ShortcutHelper.updateShortcuts(this);
 
         if (viewModel.getDuplicateFromLoyaltyCardId()) {
