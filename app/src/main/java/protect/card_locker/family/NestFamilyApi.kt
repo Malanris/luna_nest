@@ -24,19 +24,28 @@ internal fun normalizeNestServer(value: String): String? {
 internal fun isNestUuid(value: String): Boolean =
     runCatching { UUID.fromString(value).toString() == value }.getOrDefault(false)
 
-internal data class NestFamilyIdentity(val id: String, val email: String)
+internal data class NestFamilyIdentity(
+    val id: String, val email: String, val displayName: String? = null, val canEditName: Boolean = false,
+)
 internal data class NestFamilyRecord(val id: String, val name: String, val role: String)
-internal data class NestFamilyMember(val id: String, val role: String, val displayName: String)
+internal data class NestFamilyMember(
+    val id: String, val role: String, val displayName: String, val accountEmail: String? = null,
+)
 
 internal data class NestFamilyCapacity(
     val used: Int, val limit: Int?, val remaining: Int?, val canManage: Boolean,
     val canChangeLimit: Boolean = false,
+    val canRenameMembers: Boolean = false,
 )
 internal data class NestFamilyMembership(val members: List<NestFamilyMember>, val capacity: NestFamilyCapacity?)
 
 internal fun readNestFamilyMembership(json: JSONObject): NestFamilyMembership {
+    val creatorCanRename = json.optJSONObject("capacity")?.let {
+        it.optBoolean("can_manage") && it.optBoolean("can_rename_members")
+    } == true
     val members = json.getJSONArray("members").objects {
-        NestFamilyMember(it.uuid("id"), it.getString("role"), it.optString("display_name", ""))
+        NestFamilyMember(it.uuid("id"), it.getString("role"), it.optString("display_name", ""),
+            if (creatorCanRename && !it.isNull("account_email")) it.getString("account_email") else null)
     }
     val capacity = json.optJSONObject("capacity")?.let {
         val used = it.getInt("used")
@@ -46,12 +55,18 @@ internal fun readNestFamilyMembership(json: JSONObject): NestFamilyMembership {
             remaining == limit?.let { maxOf(0, it - used) })
         val canManage = it.getBoolean("can_manage")
         val canChangeLimit = it.optBoolean("can_change_limit", false)
-        require(!canChangeLimit || canManage)
-        NestFamilyCapacity(used, limit, remaining, canManage, canChangeLimit)
+        val canRenameMembers = it.optBoolean("can_rename_members", false)
+        require((!canChangeLimit && !canRenameMembers) || canManage)
+        NestFamilyCapacity(used, limit, remaining, canManage, canChangeLimit, canRenameMembers)
     }
     return NestFamilyMembership(members, capacity)
 }
 
+
+internal fun readNestFamilyIdentity(json: JSONObject): NestFamilyIdentity =
+    NestFamilyIdentity(json.uuid("id"), json.getString("email"),
+        if (json.isNull("display_name")) null else json.getString("display_name").takeIf { it.isNotBlank() },
+        json.optBoolean("can_edit_name", false))
 
 internal class NestFamilyTokens(
     val accessToken: String,
@@ -104,9 +119,10 @@ internal class NestFamilyApi(baseUrl: String) {
         request("POST", "/auth/v1/logout?scope=local", auth = accessToken)
     }
 
-    fun me(accessToken: String): NestFamilyIdentity = request("GET", "/v1/me", accessToken).let {
-        NestFamilyIdentity(it.uuid("id"), it.getString("email"))
-    }
+    fun me(accessToken: String): NestFamilyIdentity = readNestFamilyIdentity(request("GET", "/v1/me", accessToken))
+
+    fun setAccountName(accessToken: String, name: String): NestFamilyIdentity =
+        readNestFamilyIdentity(request("PUT", "/v1/me/profile", accessToken, JSONObject().put("display_name", name)))
 
     fun families(accessToken: String): List<NestFamilyRecord> =
         request("GET", "/v1/families", accessToken).getJSONArray("families").objects { it.family() }
@@ -124,6 +140,10 @@ internal class NestFamilyApi(baseUrl: String) {
     fun setMemberLimit(accessToken: String, familyId: String, limit: Int): NestFamilyMembership =
         readNestFamilyMembership(request("PUT", "${familyPath(familyId)}/member-limit", accessToken,
             JSONObject().put("limit", limit)))
+
+    fun renameMember(accessToken: String, familyId: String, memberId: String, name: String): NestFamilyMembership =
+        readNestFamilyMembership(request("PUT", "${familyPath(familyId)}/members/${requireUuid(memberId)}/name",
+            accessToken, JSONObject().put("display_name", name)))
 
     fun removeMember(accessToken: String, familyId: String, memberId: String): NestFamilyMembership =
         readNestFamilyMembership(request("DELETE", "${familyPath(familyId)}/members/${requireUuid(memberId)}", accessToken))

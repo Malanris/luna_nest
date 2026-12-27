@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.2.4 (test build)
+
+- Set/edit your account display name on first sign-in or in account settings.
+- Family creator can rename individual members inside a family and view their verified account email. Other members receive no email field; names never change the account UUID or permissions. Existing accounts backfill their email when they reconnect.
+- Requires additive API/schema update from 0.2.3; no change to family limits, tasks, Auth or SMTP.
+
 ## 0.2.3 (test build)
 
 - Family roster, creator badge, available seats, and creator-only removal with confirmation. Five seats including the creator by default; creators can change their family limit on self-hosted servers. Hosted servers enforce five without overrides. Membership and capacity are enforced by the API, including concurrent joins. Existing over-limit families retain members.

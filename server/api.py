@@ -57,6 +57,7 @@ class User:
     id: UUID
     email: str
     display_name: str
+    profile_name: str | None = None
 
 class APIModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -67,6 +68,9 @@ class FamilyInput(APIModel):
 
 class FamilyLimitInput(APIModel):
     limit: Annotated[int, Field(strict=True, ge=1, le=2**31 - 1)]
+
+class MemberNameInput(APIModel):
+    display_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 
 class InviteInput(APIModel):
     email: EmailStr
@@ -217,15 +221,37 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             display_name = metadata.get("display_name", metadata.get("name", ""))
             if not isinstance(display_name, str):
                 raise ValueError("invalid display name")
-            # User-provided alias, not a role or identity field. No email shown to the family.
+            # Alias is not an authorization or identity field.
             display_name = "".join(c for c in display_name if c.isprintable()).strip()[:80]
-            return User(user_id, email, display_name or f"Member {str(user_id)[:8]}")
+            return User(user_id, email, display_name or f"Member {str(user_id)[:8]}", display_name or None)
         except (ValueError, KeyError, TypeError, AttributeError):
             raise err(401, "verified_email_required") from None
 
     Actor = Annotated[User, Depends(identity)]
 
-    def family_access(conn, family_id: UUID, user_id: UUID, lock=False):
+    def account_profile(conn, actor: User):
+        # Store only email obtained from the verified Auth identity, never an invite or user body.
+        # Avoid writing and locking the profile on every ordinary synchronization poll.
+        row = conn.execute("SELECT email,display_name FROM nest_account_profile WHERE user_id=%s", (actor.id,)).fetchone()
+        if row is None or row["email"] != actor.email:
+            row = conn.execute(
+                """INSERT INTO nest_account_profile(user_id,email,display_name) VALUES(%s,%s,%s)
+                   ON CONFLICT(user_id) DO UPDATE SET email=excluded.email
+                   RETURNING email,display_name""",
+                (actor.id, actor.email, actor.profile_name),
+            ).fetchone()
+        return row
+
+    def account_response(conn, actor: User):
+        profile = account_profile(conn, actor)
+        return {"id": actor.id, "email": actor.email, "display_name": profile["display_name"], "can_edit_name": True}
+
+    def checked_name(incoming: MemberNameInput):
+        if not incoming.display_name.isprintable():
+            raise err(422, "invalid_display_name")
+        return incoming.display_name
+
+    def family_access(conn, family_id: UUID, actor: User, lock=False):
         # Serialize family writes after membership authentication. A later cursor in the
         # family must never become visible before the commit of an earlier cursor.
         # Lock first, then query membership in a new statement. A concurrent removal
@@ -235,11 +261,12 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
         found = conn.execute(
             """SELECT f.id,f.name,m.role FROM nest_family f JOIN nest_member m ON f.id=m.family_id
                WHERE f.id=%s AND m.user_id=%s""",
-            (family_id, user_id),
+            (family_id, actor.id),
         ).fetchone()
         if found is None:
             # No existence oracle about families the caller can't see.
             raise err(404, "family_not_found")
+        account_profile(conn, actor)
         return found
 
     def member_insert(conn, family_id: UUID, actor: User, role: str):
@@ -318,8 +345,17 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
 
     @app.get("/auth/v1/user")
     @app.get("/v1/me")
-    def me(actor: Actor):
-        return {"id": actor.id, "email": actor.email}
+    def me(request: Request, actor: Actor):
+        with db(request) as conn:
+            return account_response(conn, actor)
+
+    @app.put("/v1/me/profile")
+    def set_profile_name(request: Request, incoming: MemberNameInput, actor: Actor):
+        name = checked_name(incoming)
+        with db(request) as conn:
+            account_profile(conn, actor)
+            conn.execute("UPDATE nest_account_profile SET display_name=%s WHERE user_id=%s", (name, actor.id))
+            return account_response(conn, actor)
 
     @app.get("/v1/billing")
     def billing(request: Request, actor: Actor):
@@ -333,14 +369,15 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             if created:
                 member_insert(conn, incoming.id, actor, "admin")
             else:
-                found = family_access(conn, incoming.id, actor.id)
+                found = family_access(conn, incoming.id, actor)
                 if found["role"] != "admin" or found["name"] != incoming.name:
                     raise err(409, "family_already_exists")
-            return family_access(conn, incoming.id, actor.id)
+            return family_access(conn, incoming.id, actor)
 
     @app.get("/v1/families")
     def list_families(request: Request, actor: Actor):
         with db(request) as conn:
+            account_profile(conn, actor)
             rows = conn.execute(
                 """SELECT f.id,f.name,m.role FROM nest_family f JOIN nest_member m ON f.id=m.family_id
                    WHERE m.user_id=%s ORDER BY f.created_at,f.id""", (actor.id,)).fetchall()
@@ -354,12 +391,21 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     def membership_snapshot(conn, family_id: UUID, role: str, config: Settings):
         limit = effective_limit(conn, family_id, config)
         rows = conn.execute(
-            """SELECT user_id AS id,role,display_name FROM nest_member
-               WHERE family_id=%s ORDER BY (role='admin') DESC,display_name,user_id""", (family_id,)).fetchall()
+            """SELECT m.user_id AS id,m.role,
+                      COALESCE(m.name_override,p.display_name,m.display_name) AS display_name,
+                      p.email AS account_email
+               FROM nest_member m LEFT JOIN nest_account_profile p ON p.user_id=m.user_id
+               WHERE m.family_id=%s ORDER BY (m.role='admin') DESC,display_name,m.user_id""",
+            (family_id,)).fetchall()
+        # A normal member must never receive other members' verified account addresses.
+        if role != "admin":
+            for row in rows:
+                row.pop("account_email")
         return {"members": rows, "capacity": {
             "used": len(rows), "limit": limit,
             "remaining": max(0, limit - len(rows)),
             "can_manage": role == "admin",
+            "can_rename_members": role == "admin",
             "can_change_limit": role == "admin" and config.deployment_mode == "self_hosted",
         }}
 
@@ -373,14 +419,14 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     @app.get("/v1/families/{family_id}/members")
     def list_members(request: Request, family_id: UUID, actor: Actor):
         with db(request) as conn:
-            access = family_access(conn, family_id, actor.id)
+            access = family_access(conn, family_id, actor)
             return membership_snapshot(conn, family_id, access["role"], request.app.state.config)
 
     @app.put("/v1/families/{family_id}/member-limit")
     def update_member_limit(request: Request, family_id: UUID, incoming: FamilyLimitInput, actor: Actor):
         with db(request) as conn:
             config = request.app.state.config
-            access = family_access(conn, family_id, actor.id, lock=True)
+            access = family_access(conn, family_id, actor, lock=True)
             if access["role"] != "admin":
                 raise err(403, "family_admin_required")
             if config.deployment_mode != "self_hosted":
@@ -391,10 +437,25 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             conn.execute("UPDATE nest_family SET member_limit=%s WHERE id=%s", (incoming.limit, family_id))
             return membership_snapshot(conn, family_id, access["role"], config)
 
+    @app.put("/v1/families/{family_id}/members/{member_id}/name")
+    def rename_member(request: Request, family_id: UUID, member_id: UUID, incoming: MemberNameInput, actor: Actor):
+        name = checked_name(incoming)
+        with db(request) as conn:
+            access = family_access(conn, family_id, actor, lock=True)
+            if access["role"] != "admin":
+                raise err(403, "family_admin_required")
+            changed = conn.execute(
+                "UPDATE nest_member SET name_override=%s WHERE family_id=%s AND user_id=%s RETURNING user_id",
+                (name, family_id, member_id),
+            ).fetchone()
+            if changed is None:
+                raise err(404, "member_not_found")
+            return membership_snapshot(conn, family_id, access["role"], request.app.state.config)
+
     @app.delete("/v1/families/{family_id}/members/{member_id}")
     def remove_member(request: Request, family_id: UUID, member_id: UUID, actor: Actor):
         with db(request) as conn:
-            access = family_access(conn, family_id, actor.id, lock=True)
+            access = family_access(conn, family_id, actor, lock=True)
             if access["role"] != "admin":
                 raise err(403, "family_admin_required")
             if member_id == actor.id:
@@ -415,7 +476,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             raise err(400, "invalid_email")
         token = secrets.token_urlsafe(32)
         with db(request) as conn:
-            access = family_access(conn, family_id, actor.id, lock=True)
+            access = family_access(conn, family_id, actor, lock=True)
             if access["role"] != "admin":
                 raise err(403, "family_admin_required")
             require_room(conn, family_id, request.app.state.config)
@@ -444,7 +505,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             if not found or (found["recipient_email"] is not None and found["recipient_email"] != actor.email):
                 raise err(404, "invite_invalid")
             if found["accepted_by"] == actor.id:
-                return family_access(conn, family_id, actor.id)
+                return family_access(conn, family_id, actor)
             if found["accepted_by"] is not None or not found["active"]:
                 raise err(404, "invite_invalid")
             existing = conn.execute(
@@ -456,7 +517,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                 require_room(conn, family_id, request.app.state.config)
                 member_insert(conn, family_id, actor, "editor")
             conn.execute("UPDATE nest_invite SET accepted_by=%s WHERE token_digest=%s", (actor.id, digest))
-            return family_access(conn, family_id, actor.id)
+            return family_access(conn, family_id, actor)
 
     @app.get("/v1/families/{family_id}/changes")
     def get_changes(
@@ -465,7 +526,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
         limit: Annotated[int, Query(ge=1, le=100)] = 25,
     ):
         with db(request) as conn:
-            family_access(conn, family_id, actor.id)
+            family_access(conn, family_id, actor)
             rows = conn.execute(
                 f"""SELECT {CHANGE_FIELDS} FROM nest_change WHERE family_id=%s AND seq>%s
                     ORDER BY seq LIMIT %s""", (family_id, after, limit + 1)).fetchall()
@@ -475,7 +536,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     @app.post("/v1/families/{family_id}/changes")
     def apply_change(request: Request, family_id: UUID, incoming: Operation, actor: Actor):
         with db(request) as conn:
-            access = family_access(conn, family_id, actor.id, lock=True)
+            access = family_access(conn, family_id, actor, lock=True)
             repeated = conn.execute(f"SELECT {CHANGE_FIELDS},actor_id FROM nest_change WHERE family_id=%s AND op_id=%s",
                                     (family_id, incoming.op_id)).fetchone()
             if repeated:
@@ -523,7 +584,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
         pantry = record_group == "pantry"
         kinds = PANTRY_RECORD_KINDS if pantry else CORE_RECORD_KINDS
         with db(request) as conn:
-            family_access(conn, family_id, actor.id)
+            family_access(conn, family_id, actor)
             rows = conn.execute(
                 f"""SELECT {RECORD_FIELDS} FROM nest_record_change
                     WHERE family_id=%s AND seq>%s AND kind=ANY(%s) ORDER BY seq LIMIT %s""",
@@ -540,7 +601,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
     def apply_record(request: Request, family_id: UUID, incoming: RecordOperation, actor: Actor):
         with db(request) as conn:
             # One writer per family keeps changes visible in sequence order.
-            access = family_access(conn, family_id, actor.id, lock=True)
+            access = family_access(conn, family_id, actor, lock=True)
             if access["role"] == "viewer":
                 raise err(403, "read_only_member")
             repeat = conn.execute(

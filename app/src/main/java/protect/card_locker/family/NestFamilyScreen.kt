@@ -89,12 +89,25 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
         mutableStateOf<NestFamilyMember?>(null)
     }
     var limitEdit by remember(state.account?.id, state.activeFamily?.id) { mutableStateOf<String?>(null) }
+    var ownNameEdit by remember(state.account?.id) { mutableStateOf<String?>(null) }
+    var promptedOwnName by remember(state.account?.id) { mutableStateOf(false) }
+    var memberRename by remember(state.account?.id, state.activeFamily?.id) {
+        mutableStateOf<Pair<NestFamilyMember, String>?>(null)
+    }
     val memberRemovedText = stringResource(R.string.nest_family_member_removed)
     LaunchedEffect(state.account?.id, state.activeFamily?.id, state.relogin) {
         val familyId = state.activeFamily?.id
-        if (familyId != null && !state.relogin) {
+        val accountId = state.account?.id
+        if (accountId != null && !state.relogin) {
             val ready = model.state.first { !it.busy }
-            if (ready.activeFamily?.id == familyId && !ready.relogin) model.refreshMembership()
+            if (ready.account?.id == accountId && ready.activeFamily?.id == familyId && !ready.relogin) model.refreshMembership()
+        }
+    }
+    LaunchedEffect(state.account?.id, state.account?.displayName, state.account?.canEditName, state.busy, state.relogin, dialog) {
+        if (!promptedOwnName && !state.busy && !state.relogin && dialog == null &&
+            state.account?.canEditName == true && state.account?.displayName == null) {
+            promptedOwnName = true
+            ownNameEdit = ""
         }
     }
     val joinedText = stringResource(R.string.nest_family_code_accepted)
@@ -171,8 +184,10 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                         singleLine = true, label = { Text(stringResource(R.string.nest_family_email)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         enabled = !state.busy && !state.codeSent && !state.relogin)
-                    if (!state.relogin && !state.codeSent) OutlinedTextField(displayName, { displayName = it.take(60) },
-                        Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.nest_family_display_name)) },
+                    if (!state.relogin && !state.codeSent) OutlinedTextField(displayName, { displayName = it.take(80) },
+                        Modifier.fillMaxWidth().testTag("nest_family_registration_name"), singleLine = true,
+                        label = { Text(stringResource(R.string.nest_family_display_name)) },
+                        supportingText = { Text(stringResource(R.string.nest_family_registration_name_help)) },
                         enabled = !state.busy)
                     if (state.codeSent) {
                         OutlinedTextField(otp, { otp = it.filter(Char::isDigit).take(8) }, Modifier.fillMaxWidth(),
@@ -206,7 +221,18 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                 if (hasAccount) {
                     val account = checkNotNull(state.account)
                     FamilyPanel(R.string.nest_family_signed_in, null) {
+                        Text(account.displayName ?: stringResource(R.string.nest_family_name_missing),
+                            style = MaterialTheme.typography.titleMedium)
                         Text(account.email, style = MaterialTheme.typography.bodyLarge)
+                        if (account.canEditName && !state.relogin) {
+                            TextButton(onClick = { ownNameEdit = account.displayName.orEmpty() },
+                                modifier = Modifier.testTag("nest_family_edit_own_name"), enabled = !state.busy) {
+                                Text(stringResource(R.string.nest_family_edit_own_name))
+                            }
+                        } else if (!state.relogin) {
+                            Text(stringResource(R.string.nest_family_names_update_server),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         state.serverUrl?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         TextButton(onClick = { open(FamilyDialog.SIGNOUT) }, enabled = !state.busy) {
                             Text(stringResource(R.string.nest_family_signout))
@@ -264,6 +290,10 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                                                 Text(if (member.id == account.id)
                                                     stringResource(R.string.nest_family_member_self, member.displayName)
                                                     else member.displayName, style = MaterialTheme.typography.bodyLarge)
+                                                if (canInvite && capacity?.canRenameMembers == true) {
+                                                    Text(member.accountEmail ?: stringResource(R.string.nest_family_account_waiting),
+                                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
                                                 Text(stringResource(when (member.role) {
                                                     "admin" -> R.string.nest_family_role_creator
                                                     "viewer" -> R.string.nest_family_role_viewer
@@ -271,12 +301,19 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                                                 }), style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
-                                            if (canInvite && capacity?.canManage == true &&
-                                                member.id != account.id && member.role != "admin") {
-                                                TextButton(onClick = { memberToRemove = member }, enabled = !state.busy,
-                                                    modifier = Modifier.testTag("nest_family_remove_${member.id}")) {
-                                                    Text(stringResource(R.string.nest_family_remove_member),
-                                                        color = MaterialTheme.colorScheme.error)
+                                            if (canInvite && capacity?.canManage == true) {
+                                                Column(horizontalAlignment = Alignment.End) {
+                                                    if (capacity.canRenameMembers) TextButton(onClick = {
+                                                        memberRename = member to member.displayName
+                                                    }, enabled = !state.busy, modifier = Modifier.testTag("nest_family_rename_${member.id}")) {
+                                                        Text(stringResource(R.string.nest_family_rename_member))
+                                                    }
+                                                    if (member.id != account.id && member.role != "admin") {
+                                                        TextButton(onClick = { memberToRemove = member }, enabled = !state.busy,
+                                                            modifier = Modifier.testTag("nest_family_remove_${member.id}")) {
+                                                            Text(stringResource(R.string.nest_family_remove_member), color = MaterialTheme.colorScheme.error)
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -313,6 +350,25 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
                 }
             }
         }
+    }
+
+    ownNameEdit?.let { input ->
+        if (state.account?.canEditName == true && !state.relogin) FamilyNameDialog(
+            title = R.string.nest_family_edit_own_name, help = R.string.nest_family_own_name_help,
+            input = input, onInput = { ownNameEdit = it }, busy = state.busy, problem = state.problem,
+            onDismiss = { ownNameEdit = null },
+            onSave = { model.setOwnName(input) { ownNameEdit = null } },
+        )
+    }
+    memberRename?.let { (member, input) ->
+        val familyId = state.activeFamily?.id
+        if (familyId != null && state.membership?.capacity?.canRenameMembers == true) FamilyNameDialog(
+            title = R.string.nest_family_rename_member, help = R.string.nest_family_member_name_help,
+            input = input, onInput = { memberRename = member to it }, busy = state.busy, problem = state.problem,
+            onDismiss = { memberRename = null },
+            onSave = { model.renameMember(familyId, member.id, input) { memberRename = null } },
+            accountLabel = member.accountEmail,
+        )
     }
 
     limitEdit?.let { input ->
@@ -473,6 +529,32 @@ internal fun NestFamilyScreen(model: NestFamilyAccountModel, onBack: () -> Unit,
 }
 
 @Composable
+private fun FamilyNameDialog(
+    title: Int, help: Int, input: String, onInput: (String) -> Unit, busy: Boolean,
+    problem: NestFamilyProblem?, onDismiss: () -> Unit, onSave: () -> Unit, accountLabel: String? = null,
+) {
+    val valid = input.trim().length in 1..80 && input.none(Char::isISOControl)
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(title)) },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            accountLabel?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            Text(stringResource(help))
+            OutlinedTextField(input, { onInput(it.take(80)) }, modifier = Modifier.fillMaxWidth().testTag("nest_family_name_input"),
+                label = { Text(stringResource(R.string.nest_family_person_name)) }, singleLine = true,
+                enabled = !busy, isError = input.isNotEmpty() && !valid)
+            problem?.let { Text(stringResource(it.stringId()), color = MaterialTheme.colorScheme.error) }
+        } },
+        confirmButton = { TextButton(onClick = onSave, enabled = !busy && valid) {
+            Text(stringResource(R.string.nest_family_save_name))
+        } },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !busy) {
+            Text(stringResource(R.string.nest_family_cancel))
+        } },
+    )
+}
+
+@Composable
 private fun FamilyPanel(title: Int, help: Int?, body: @Composable () -> Unit = {}) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth()) {
@@ -529,6 +611,7 @@ private fun NestFamilyProblem.stringId(): Int = when (this) {
     NestFamilyProblem.ALREADY_MEMBER -> R.string.nest_family_error_already_member
     NestFamilyProblem.FAMILY_FULL -> R.string.nest_family_error_full
     NestFamilyProblem.LIMIT_TOO_SMALL -> R.string.nest_family_error_limit_small
+    NestFamilyProblem.INVALID_NAME -> R.string.nest_family_error_invalid_name
     NestFamilyProblem.MEMBER_MANAGEMENT_VERSION -> R.string.nest_family_manage_upgrade
     NestFamilyProblem.SERVER -> R.string.nest_family_error_server
     NestFamilyProblem.STORAGE -> R.string.nest_family_error_storage

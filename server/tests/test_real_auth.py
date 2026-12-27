@@ -136,7 +136,8 @@ def test_real_otp_sessions_and_two_accounts_share_a_task(tmp_path):
                 admin_headers = {"Authorization": f"Bearer {jwt_admin}"}
                 member_headers = {"Authorization": f"Bearer {jwt_member}"}
                 family_id = str(uuid4())
-                assert client.get("/v1/me", headers=admin_headers).json() == {"id": admin, "email": address1}
+                me = client.get("/v1/me", headers=admin_headers).json()
+                assert me["id"] == admin and me["email"] == address1 and me["can_edit_name"]
                 r = client.post("/v1/families", headers=admin_headers, json={"id": family_id, "name": "Synthetic OTP test"})
                 assert r.status_code == 200, r.text
                 token = client.post(f"/v1/families/{family_id}/invites", headers=admin_headers,

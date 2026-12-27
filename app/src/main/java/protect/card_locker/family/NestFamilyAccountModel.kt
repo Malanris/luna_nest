@@ -19,7 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal enum class NestFamilyProblem { INVALID_SERVER, INVALID_CODE, WRONG_SCOPE, NEED_KEY, ALREADY_HAS_KEY, RATE_LIMIT, AUTH, PERMISSION,
-    NETWORK, SERVER, STORAGE, QR_SERVER_VERSION, ALREADY_MEMBER, FAMILY_FULL, MEMBER_MANAGEMENT_VERSION, LIMIT_TOO_SMALL }
+    NETWORK, SERVER, STORAGE, QR_SERVER_VERSION, ALREADY_MEMBER, FAMILY_FULL, MEMBER_MANAGEMENT_VERSION, LIMIT_TOO_SMALL, INVALID_NAME }
 
 internal data class NestFamilyAccountState(
     val serverUrl: String? = null,
@@ -59,10 +59,12 @@ private class Session(
     val activeId: String? = null,
 ) {
     fun withTokens(next: NestFamilyTokens) = Session(server, account, next, families, activeId)
+    fun withAccount(next: NestFamilyIdentity) = Session(server, next, tokens, families, activeId)
     fun withFamilies(next: List<NestFamilyRecord>, selection: String?) = Session(server, account, tokens, next, selection)
 
     fun encode(): String = JSONObject()
         .put("server", server).put("id", account.id).put("email", account.email)
+        .put("display_name", account.displayName ?: JSONObject.NULL).put("can_edit_name", account.canEditName)
         .put("at", tokens.accessToken).put("rt", tokens.refreshToken).put("exp", tokens.expiresAt)
         .put("active", activeId ?: JSONObject.NULL)
         .put("families", JSONArray().apply {
@@ -73,8 +75,7 @@ private class Session(
         fun read(encoded: String): Session {
             val json = JSONObject(encoded)
             val server = requireNotNull(normalizeNestServer(json.getString("server")))
-            val id = json.getString("id").also { require(isNestUuid(it)) }
-            val account = NestFamilyIdentity(id, json.getString("email"))
+            val account = readNestFamilyIdentity(json)
             val tokens = NestFamilyTokens(json.getString("at"), json.getString("rt"), json.getLong("exp"))
             val array = json.getJSONArray("families")
             val families = List(array.length()) { index ->
@@ -132,6 +133,7 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
     val state = mutable.asStateFlow()
     private var session: Session? = null
     private var pendingOtp: Pair<String, String>? = null
+    private var pendingDisplayName: String? = null
     private var pendingCreation: Triple<String, String, String>? = null
 
     init {
@@ -202,8 +204,9 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         if (saved != null && (saved.server != server || !saved.account.email.equals(email, ignoreCase = true))) {
             throw FamilyActionError(NestFamilyProblem.WRONG_SCOPE)
         }
-        val displayName = rawDisplayName.trim().takeIf { it.isNotEmpty() && it.length <= 60 && it.none(Char::isISOControl) }
+        val displayName = rawDisplayName.trim().takeIf { it.isNotEmpty() }?.let(::validatedName)
         NestFamilyApi(server).requestCode(email, displayName)
+        pendingDisplayName = displayName
         pendingOtp = server to email
         mutable.update { it.copy(serverUrl = server, codeSent = true, pendingEmail = email) }
     }
@@ -226,8 +229,13 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         }
         persist(Session(server, me, tokens, previous?.families ?: emptyList(), previous?.activeId))
         pendingOtp = null
+        val initialName = pendingDisplayName
+        pendingDisplayName = null
         mutable.update { it.copy(codeSent = false, pendingEmail = null, relogin = false) }
         loadFamilies()
+        // Don't depend on GoTrue OTP metadata behaviour, and don't override a returning
+        // account's name just because it filled the optional sign-in field.
+        if (me.canEditName && me.displayName == null && initialName != null) saveOwnName(initialName)
     }
 
     fun editLogin() {
@@ -235,6 +243,7 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
             withContext(Dispatchers.IO) {
                 lock.withLock {
                     pendingOtp = null
+                    pendingDisplayName = null
                     mutable.update { it.copy(codeSent = false, pendingEmail = null, problem = null) }
                 }
             }
@@ -242,11 +251,53 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
     }
 
     fun reload() = action {
+        loadAccount()
         loadFamilies()
         loadMembership()
     }
 
-    fun refreshMembership() = action { loadMembership() }
+    fun refreshMembership() = action {
+        loadAccount()
+        loadMembership()
+    }
+
+    fun setOwnName(raw: String, onSaved: () -> Unit) = action(onSuccess = onSaved) {
+        saveOwnName(validatedName(raw))
+        loadMembership()
+    }
+
+    private fun saveOwnName(name: String) {
+        val saved = requireSession()
+        if (!saved.account.canEditName) throw FamilyActionError(NestFamilyProblem.MEMBER_MANAGEMENT_VERSION)
+        val updated = authorized { api, token -> api.setAccountName(token, name) }
+        check(updated.id == saved.account.id && updated.canEditName && updated.displayName == name)
+        persist(requireSession().withAccount(updated))
+    }
+
+    private fun loadAccount() {
+        val saved = requireSession()
+        val updated = authorized { api, token -> api.me(token) }
+        if (updated.id != saved.account.id) throw FamilyActionError(NestFamilyProblem.WRONG_SCOPE)
+        persist(requireSession().withAccount(updated))
+    }
+
+    private fun validatedName(raw: String): String = raw.trim().takeIf {
+        it.length in 1..80 && it.none(Char::isISOControl)
+    } ?: throw FamilyActionError(NestFamilyProblem.INVALID_NAME)
+
+    fun renameMember(familyId: String, memberId: String, rawName: String, onSaved: () -> Unit) = action(onSuccess = onSaved) {
+        val saved = requireSession()
+        if (saved.activeId != familyId || saved.families.none { it.id == familyId && it.role == "admin" }) {
+            throw FamilyActionError(NestFamilyProblem.PERMISSION)
+        }
+        val roster = mutable.value.membership
+        if (roster?.capacity?.canRenameMembers != true) throw FamilyActionError(NestFamilyProblem.MEMBER_MANAGEMENT_VERSION)
+        if (roster.members.none { it.id == memberId }) throw FamilyActionError(NestFamilyProblem.PERMISSION)
+        val name = validatedName(rawName)
+        val updated = authorized { api, token -> api.renameMember(token, familyId, memberId, name) }
+        check(updated.capacity?.canRenameMembers == true && updated.members.any { it.id == memberId && it.displayName == name })
+        mutable.update { it.copy(membership = updated) }
+    }
 
     private fun loadMembership() {
         val active = requireSession().activeId ?: return
@@ -377,6 +428,7 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
             protectedStorage { secrets.clearSession() }
             session = null
             pendingOtp = null
+            pendingDisplayName = null
             pendingCreation = null
             mutable.update { NestFamilyAccountState(serverUrl = it.serverUrl, busy = true) }
             if (previous != null) {

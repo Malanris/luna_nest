@@ -113,3 +113,15 @@ It does not remove shared records, erase cached copies, or rotate the shared fam
 A removed device may retain the prior key and encrypted offline data; a malicious server
 could still disclose new ciphertext. Do not equate server ACL revocation with cryptographic
 revocation. Future work: authenticated key distribution and key epochs for membership rotation.
+
+
+### 0.2.4 profile and family-specific aliases
+
+Display names are cosmetic, never proof of account identity or authorization.
+The relay stores the verified account email in its profile table and discloses
+it only to the creator of a family in the current member roster. Ordinary
+members receive no email field. Existing members are backfilled from verified
+Auth sessions, not from invite addresses or client-supplied data. Creator
+aliases apply only inside their family and do not change account identity,
+task ownership, or permissions. No user payload, key, or token is added to
+the profile.

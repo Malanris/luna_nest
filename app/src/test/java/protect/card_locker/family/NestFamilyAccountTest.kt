@@ -127,4 +127,24 @@ class NestFamilyAccountTest {
         cap.put("remaining", 10)
         assertTrue(runCatching { readNestFamilyMembership(reply) }.isFailure)
     }
+
+    @Test
+    fun profileAndMemberNamesRemainCompatibleWithLegacyResponses() {
+        val me = JSONObject().put("id", account).put("email", "me@example.net")
+        assertEquals(NestFamilyIdentity(account, "me@example.net"), readNestFamilyIdentity(me))
+        me.put("can_edit_name", true).put("display_name", "Настоящее имя")
+        assertEquals(NestFamilyIdentity(account, "me@example.net", "Настоящее имя", true), readNestFamilyIdentity(me))
+        val member = JSONObject().put("id", account).put("role", "editor").put("display_name", "Семейное имя")
+            .put("account_email", "member@example.net")
+        val cap = JSONObject().put("used", 1).put("limit", 5).put("remaining", 4).put("can_manage", true)
+        val reply = JSONObject().put("members", org.json.JSONArray().put(member)).put("capacity", cap)
+        assertNull(readNestFamilyMembership(reply).members.single().accountEmail)
+        cap.put("can_rename_members", true)
+        assertTrue(readNestFamilyMembership(reply).capacity!!.canRenameMembers)
+        assertEquals("member@example.net", readNestFamilyMembership(reply).members.single().accountEmail)
+        cap.put("can_manage", false).put("can_rename_members", false)
+        assertNull(readNestFamilyMembership(reply).members.single().accountEmail)
+        member.put("account_email", JSONObject.NULL)
+        assertNull(readNestFamilyMembership(reply).members.single().accountEmail)
+    }
 }

@@ -14,7 +14,7 @@
     <string name="nest_family_login_help">Введи почту. Выбранный сервер отправит одноразовый код.</string>
     <string name="nest_family_server">Адрес сервера HTTPS</string>
     <string name="nest_family_email">Почта</string>
-    <string name="nest_family_display_name">Имя для семьи (необязательно)</string>
+    <string name="nest_family_display_name">Имя при первом входе (необязательно)</string>
     <string name="nest_family_email_code">Код из письма</string>
     <string name="nest_family_login_confirm">Войти</string>
     <string name="nest_family_edit_login">Изменить почту или сервер</string>
@@ -29,9 +29,9 @@
     <string name="nest_family_create">Создать семью</string>
     <string name="nest_family_create_help">Название семьи хранится на сервере. Не включай в него личные данные.</string>
     <string name="nest_family_join">Ввести код приглашения или устройства</string>
-    <string name="nest_family_join_help">Войди на тот же сервер. Вставь полный код приглашения или устройства и нажми Продолжить. После сканирования проверка начинается автоматически.</string>
+    <string name="nest_family_join_help">Войди на тот же сервер. Вставь полный код приглашения или устройства и нажми Продолжить. После сканирования проверка начинается автоматически. При вступлении почта аккаунта будет видна создателю семьи.</string>
     <string name="nest_family_invite">Создать приглашение (QR или код)</string>
-    <string name="nest_family_invite_help">Покажи QR или отправь полный код приватно. Приглашённый должен войти в свой аккаунт на том же сервере. Почту для приглашения вводить не нужно.</string>
+    <string name="nest_family_invite_help">Покажи QR или отправь полный код приватно. Приглашённый должен войти в свой аккаунт на том же сервере. Почту для приглашения вводить не нужно. После вступления адрес аккаунта виден только создателю семьи.</string>
     <string name="nest_family_transfer">Подключить моё второе устройство</string>
     <string name="nest_family_transfer_help">На новом устройстве войди в тот же аккаунт на этом сервере. Затем введи этот приватный код, чтобы открыть семейные дела. В коде есть ключ шифрования: держи его в секрете.</string>
     <string name="nest_family_missing_key">На этом устройстве нет ключа семьи. Чтобы открыть зашифрованные дела, введи приватный код с доверенного устройства.</string>
@@ -91,4 +91,15 @@
     <string name="nest_family_save_limit">Сохранить лимит</string>
     <string name="nest_family_fixed_limit">Лимит установлен сервером и не изменяется.</string>
     <string name="nest_family_error_limit_small">Лимит не может быть меньше количества участников.</string>
+    <string name="nest_family_registration_name_help">Можно указать при первом входе или позже в аккаунте.</string>
+    <string name="nest_family_name_missing">Имя не указано</string>
+    <string name="nest_family_edit_own_name">Изменить моё имя</string>
+    <string name="nest_family_rename_member">Переименовать</string>
+    <string name="nest_family_own_name_help">Имя показывается в твоих семьях, если создатель не задал своё название участника.</string>
+    <string name="nest_family_member_name_help">Имя изменится только в этой семье. Аккаунт и права участника останутся прежними.</string>
+    <string name="nest_family_person_name">Имя</string>
+    <string name="nest_family_save_name">Сохранить</string>
+    <string name="nest_family_account_waiting">Почта появится, когда участник подключится к обновлённому серверу.</string>
+    <string name="nest_family_names_update_server">Для редактирования имён обнови сервер Luna Nest до 0.2.4.</string>
+    <string name="nest_family_error_invalid_name">Введи имя от 1 до 80 символов без управляющих символов.</string>
 </resources>

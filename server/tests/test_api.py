@@ -49,7 +49,7 @@ def settings():
     with psycopg.connect(dsn) as conn:
         conn.execute(Path(__file__).parents[1].joinpath("schema.sql").read_text())
         conn.execute("DROP TABLE IF EXISTS nest_record_change")
-        conn.execute("TRUNCATE nest_change,nest_invite,nest_member,nest_family RESTART IDENTITY")
+        conn.execute("TRUNCATE nest_change,nest_invite,nest_member,nest_family,nest_account_profile RESTART IDENTITY")
     return Settings(dsn, "http://host-unreachable-in-tests.example", "")
 
 @pytest.fixture
@@ -101,7 +101,9 @@ def test_account_and_auth_proxy(client):
     assert client.get("/v1/families").status_code == 401
     assert client.get("/v1/families", headers=headers("unknown")).status_code == 401
     assert client.get("/v1/families", headers=headers("unverified")).status_code == 401
-    assert client.get("/v1/me", headers=headers("owner")).json() == {k: USERS["owner"][k] for k in ("id", "email")}
+    assert client.get("/v1/me", headers=headers("owner")).json() == {
+        **{k: USERS["owner"][k] for k in ("id", "email")}, "display_name": "Alias owner", "can_edit_name": True
+    }
     assert client.post("/auth/v1/otp", json={"email": "owner@example.net"}).json() == {"accepted": True}
     assert client.post("/auth/v1/verify", json={"email": "owner@example.net", "token": "test", "type": "email"}).status_code == 200
     assert client.post("/auth/v1/token?grant_type=password").status_code == 400
@@ -124,7 +126,7 @@ def test_public_api_does_not_return_unverified_invite_or_pii(client, settings):
         assert outsider("POST", "/v1/join", json={"token": new_token}).status_code == 404
         roster = w("GET", f"/v1/families/{f}/members").json()["members"]
         assert {m["display_name"] for m in roster} == {"Alias worker", "Alias owner"}
-        assert all("email" not in m for m in roster)
+        assert all("email" not in m and "account_email" not in m for m in roster)
         assert w("POST", f"/v1/families/{f}/invites", json={"email": "stranger@example.net"}).status_code == 403
         assert w("GET", "/v1/families").json()["families"][0]["id"] == f
         assert outsider("GET", "/v1/families").json()["families"] == []
@@ -413,7 +415,7 @@ def test_creator_removes_member_without_deleting_shared_data(client):
     assert client.post(f"{path}/changes", headers=headers("worker"),
                        json=operation(task["task_id"], base_version=1, status="review")).status_code == 200
     assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
-        "used": 2, "limit": 5, "remaining": 3, "can_manage": True, "can_change_limit": True
+        "used": 2, "limit": 5, "remaining": 3, "can_manage": True, "can_rename_members": True, "can_change_limit": True
     }
     assert not client.get(f"{path}/members", headers=headers("worker")).json()["capacity"]["can_manage"]
     assert client.delete(f"{path}/members/{creator_id}", headers=headers("worker")).status_code == 403
@@ -450,11 +452,11 @@ def test_capacity_is_authoritative_when_two_invites_race(settings):
         f = family(client)
         path = f"/v1/families/{f}"
         assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
-            "used": 1, "limit": 5, "remaining": 4, "can_manage": True, "can_change_limit": True
+            "used": 1, "limit": 5, "remaining": 4, "can_manage": True, "can_rename_members": True, "can_change_limit": True
         }
         assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 2}).status_code == 200
         assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
-            "used": 1, "limit": 2, "remaining": 1, "can_manage": True, "can_change_limit": True
+            "used": 1, "limit": 2, "remaining": 1, "can_manage": True, "can_rename_members": True, "can_change_limit": True
         }
         pairs = [(who, invite(client, f, who)) for who in ("worker", "stranger")]
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -464,7 +466,7 @@ def test_capacity_is_authoritative_when_two_invites_race(settings):
         winner = pairs[next(i for i, r in enumerate(result) if r.status_code == 200)][0]
         loser, _ = pairs[next(i for i, r in enumerate(result) if r.status_code == 409)]
         full = client.get(f"{path}/members", headers=headers("owner")).json()["capacity"]
-        assert full == {"used": 2, "limit": 2, "remaining": 0, "can_manage": True, "can_change_limit": True}
+        assert full == {"used": 2, "limit": 2, "remaining": 0, "can_manage": True, "can_rename_members": True, "can_change_limit": True}
         assert client.put(f"{path}/member-limit", headers=headers(winner), json={"limit": 15}).status_code == 403
         assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 1}).json()["detail"] == "family_limit_below_occupancy"
         assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": "10"}).status_code == 422
@@ -484,7 +486,7 @@ def test_hosted_limit_is_fixed_even_if_existing_family_has_other_config(settings
         with psycopg.connect(settings.database_url) as conn:
             conn.execute("UPDATE nest_family SET member_limit=99 WHERE id=%s", (f,))
         assert client.get(f"{path}/members", headers=headers("owner")).json()["capacity"] == {
-            "used": 1, "limit": 5, "remaining": 4, "can_manage": True, "can_change_limit": False
+            "used": 1, "limit": 5, "remaining": 4, "can_manage": True, "can_rename_members": True, "can_change_limit": False
         }
         assert client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 6}).json()["detail"] == "family_limit_fixed"
         # Create five different pending invitations while seats are available.
@@ -509,7 +511,74 @@ def test_migration_preserves_existing_members(settings):
     with TestClient(create_app(settings, httpx.MockTransport(auth))) as client:
         path = f"/v1/families/{family_id}"
         cap = client.get(f"{path}/members", headers=headers("owner")).json()["capacity"]
-        assert cap == {"used": 6, "limit": 5, "remaining": 0, "can_manage": True, "can_change_limit": True}
+        assert cap == {"used": 6, "limit": 5, "remaining": 0, "can_manage": True, "can_rename_members": True, "can_change_limit": True}
         updated = client.put(f"{path}/member-limit", headers=headers("owner"), json={"limit": 8})
         assert updated.json()["capacity"]["remaining"] == 2
         assert len(updated.json()["members"]) == 6
+
+
+def test_profile_and_family_alias_scope_and_verified_email_privacy(client, settings):
+    first, second = family(client), family(client)
+    join(client, first)
+    join(client, second)
+    member = USERS["worker"]["id"]
+    owner = USERS["owner"]["id"]
+    path = f"/v1/families/{first}"
+    other_path = f"/v1/families/{second}"
+
+    def lookup(response, user_id):
+        assert response.status_code == 200, response.text
+        return next(m for m in response.json()["members"] if m["id"] == user_id)
+
+    own = client.put("/v1/me/profile", headers=headers("worker"), json={"display_name": "  Ли́са  "})
+    assert own.json()["display_name"] == "Ли́са"
+    assert own.json()["email"] == USERS["worker"]["email"]
+    assert client.put("/v1/me/profile", headers=headers("worker"), json={"display_name": "X", "email": "fake@example.net"}).status_code == 422
+    assert client.put("/v1/me/profile", headers=headers("worker"), json={"display_name": "bad\nname"}).status_code == 422
+    for family_path in (path, other_path):
+        row = lookup(client.get(family_path + "/members", headers=headers("owner")), member)
+        assert row["display_name"] == "Ли́са" and row["account_email"] == USERS["worker"]["email"]
+        ordinary = client.get(family_path + "/members", headers=headers("worker")).json()
+        assert not ordinary["capacity"]["can_rename_members"]
+        assert all("account_email" not in m for m in ordinary["members"])
+    endpoint = f"{path}/members/{member}/name"
+    assert client.put(endpoint, headers=headers("worker"), json={"display_name": "forged"}).status_code == 403
+    assert client.put(endpoint, headers=headers("stranger"), json={"display_name": "forged"}).status_code == 404
+    assert client.put(f"{path}/members/{owner}/name", headers=headers("worker"), json={"display_name": "forged"}).status_code == 403
+    updated = lookup(client.put(endpoint, headers=headers("owner"), json={"display_name": "Семейное имя"}), member)
+    assert updated["display_name"] == "Семейное имя" and updated["id"] == member and updated["role"] == "editor"
+    assert updated["account_email"] == USERS["worker"]["email"]
+    assert client.put("/v1/me/profile", headers=headers("worker"), json={"display_name": "Новое имя"}).status_code == 200
+    assert lookup(client.get(path + "/members", headers=headers("worker")), member)["display_name"] == "Семейное имя"
+    assert lookup(client.get(other_path + "/members", headers=headers("owner")), member)["display_name"] == "Новое имя"
+    assert client.put(f"{path}/members/{uuid4()}/name", headers=headers("owner"), json={"display_name": "Unknown"}).status_code == 404
+    assert client.put(endpoint, headers=headers("owner"), json={"display_name": " "}).status_code == 422
+    assert client.delete(f"{path}/members/{member}", headers=headers("owner")).status_code == 200
+    assert client.put(endpoint, headers=headers("owner"), json={"display_name": "Removed"}).status_code == 404
+    assert client.get(path + "/members", headers=headers("worker")).status_code == 404
+
+def test_existing_member_email_backfills_only_after_verified_session(settings):
+    f = str(uuid4())
+    creator_id = USERS["owner"]["id"]
+    member_id = USERS["worker"]["id"]
+    path = f"/v1/families/{f}"
+    # Reproduce an actual pre-0.2.4 schema and existing family before the startup migration.
+    with psycopg.connect(settings.database_url) as conn:
+        conn.execute("DROP TABLE nest_account_profile")
+        conn.execute("ALTER TABLE nest_member DROP COLUMN name_override")
+        conn.execute("INSERT INTO nest_family(id,name) VALUES(%s,'Legacy family')", (f,))
+        conn.execute("INSERT INTO nest_member(family_id,user_id,role,display_name) VALUES(%s,%s,'admin','Member 12345678')",
+                     (f,creator_id))
+        conn.execute("INSERT INTO nest_member(family_id,user_id,role,display_name) VALUES(%s,%s,'editor','Member abcdef00')",
+                     (f,member_id))
+    with TestClient(create_app(settings, httpx.MockTransport(auth))) as client:
+        def worker_row():
+            return next(m for m in client.get(path + "/members", headers=headers("owner")).json()["members"] if m["id"] == member_id)
+        assert worker_row()["account_email"] is None
+        assert worker_row()["display_name"] == "Member abcdef00"
+        assert client.get(path + "/changes", headers=headers("worker")).status_code == 200
+        assert worker_row()["account_email"] == USERS["worker"]["email"]
+        assert worker_row()["display_name"] == "Alias worker"
+        updated = client.put(f"{path}/members/{member_id}/name", headers=headers("owner"), json={"display_name": "Сестра"})
+        assert updated.status_code == 200
+        assert worker_row()["display_name"] == "Сестра"

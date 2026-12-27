@@ -19,8 +19,8 @@ android {
         applicationId = "dev.luna.nest"
         minSdk = 23
         targetSdk = 37
-        versionCode = 26
-        versionName = "0.2.3"
+        versionCode = 27
+        versionName = "0.2.4"
 
         vectorDrawables.useSupportLibrary = true
         multiDexEnabled = true

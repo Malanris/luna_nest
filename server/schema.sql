@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS nest_member (
     user_id UUID NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
     display_name VARCHAR(80) NOT NULL,
+    name_override VARCHAR(80),
     PRIMARY KEY (family_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS nest_member_user ON nest_member (user_id);
@@ -41,3 +42,10 @@ CREATE TABLE IF NOT EXISTS nest_change (
     UNIQUE (family_id, task_id, version)
 );
 CREATE INDEX IF NOT EXISTS nest_change_cursor ON nest_change (family_id, seq);
+
+
+CREATE TABLE IF NOT EXISTS nest_account_profile (
+    user_id UUID PRIMARY KEY,
+    email VARCHAR(254) NOT NULL,
+    display_name VARCHAR(80)
+);

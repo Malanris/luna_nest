@@ -46,3 +46,13 @@ END $$;
 -- limit before adding anybody; hosted deployments keep five available seats maximum.
 ALTER TABLE nest_family
     ADD COLUMN IF NOT EXISTS member_limit INTEGER NOT NULL DEFAULT 5 CHECK (member_limit > 0);
+
+
+-- 0.2.4: backfill profiles lazily from verified Auth sessions. Never copy invite
+-- addresses or trust a client-supplied account email; old member rows survive.
+CREATE TABLE IF NOT EXISTS nest_account_profile (
+    user_id UUID PRIMARY KEY,
+    email VARCHAR(254) NOT NULL,
+    display_name VARCHAR(80)
+);
+ALTER TABLE nest_member ADD COLUMN IF NOT EXISTS name_override VARCHAR(80);

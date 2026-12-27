@@ -13,7 +13,13 @@ backup and device-transfer rules. Use the explicit export action to back up card
 No server is configured in local mode. If you enter and confirm a server
 address, the app sends account, membership and synchronization requests to
 that HTTPS origin only. Account email, an optional display name and family
-name are visible to the operator and its identity/email providers. The
+name are visible to the operator and its identity/email providers. Starting
+with 0.2.4 the verified account email is stored in the relay's account profile
+and appears only to the creator of each family the account joins. Ordinary
+members receive display names and roles, not other people's email addresses.
+The creator may choose a name for a member in that family; this does not change
+the member's account, authentication, or name in other families. Existing
+members' account addresses become available when they reconnect. The
 server also sees invitation recipient addresses, family/account identifiers,
 task and operation identifiers, assignees, completion states and timing. It
 receives encrypted task titles/notes. The family key is not uploaded; share

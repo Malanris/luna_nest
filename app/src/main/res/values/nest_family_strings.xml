@@ -14,7 +14,7 @@
     <string name="nest_family_login_help">Enter your email. The selected server will send a one-time code.</string>
     <string name="nest_family_server">HTTPS server address</string>
     <string name="nest_family_email">Email</string>
-    <string name="nest_family_display_name">Name for your family (optional)</string>
+    <string name="nest_family_display_name">Name on first sign-in (optional)</string>
     <string name="nest_family_email_code">Code from email</string>
     <string name="nest_family_login_confirm">Sign in</string>
     <string name="nest_family_edit_login">Edit email or server</string>
@@ -29,9 +29,9 @@
     <string name="nest_family_create">Create a family</string>
     <string name="nest_family_create_help">The server stores the family name. Do not include private information in it.</string>
     <string name="nest_family_join">Use an invite or device code</string>
-    <string name="nest_family_join_help">Sign in on the same server first. Paste the full invitation or device code, then Continue. Scanning starts verification automatically.</string>
+    <string name="nest_family_join_help">Sign in on the same server first. Paste the full invitation or device code, then Continue. Scanning starts verification automatically. When joining a family, your account email will be shown to the creator.</string>
     <string name="nest_family_invite">Create invitation (QR or code)</string>
-    <string name="nest_family_invite_help">Show the QR or privately send the full invite code. The recipient must sign in to their own account on the same server. No email address is needed for the invitation.</string>
+    <string name="nest_family_invite_help">Show the QR or privately send the full invite code. The recipient must sign in to their own account on the same server. No email address is needed for the invitation. After they join, the account email is visible only to the family creator.</string>
     <string name="nest_family_transfer">Connect my second device</string>
     <string name="nest_family_transfer_help">On the new device, sign in with the same account on this server. Then use the private code shown here to unlock this family. The code contains the encryption key; keep it private.</string>
     <string name="nest_family_missing_key">This device does not have the family key. Import a private code from a device you already trust to open encrypted tasks.</string>
@@ -91,4 +91,15 @@
     <string name="nest_family_save_limit">Save limit</string>
     <string name="nest_family_fixed_limit">This limit is fixed by the server.</string>
     <string name="nest_family_error_limit_small">The limit cannot be below the number of members.</string>
+    <string name="nest_family_registration_name_help">Set it on your first sign-in or later in account settings.</string>
+    <string name="nest_family_name_missing">No name set</string>
+    <string name="nest_family_edit_own_name">Edit my name</string>
+    <string name="nest_family_rename_member">Rename</string>
+    <string name="nest_family_own_name_help">Your name is shown in your families unless a creator has set a family-specific name.</string>
+    <string name="nest_family_member_name_help">This name changes only within this family. The account and permissions remain unchanged.</string>
+    <string name="nest_family_person_name">Name</string>
+    <string name="nest_family_save_name">Save</string>
+    <string name="nest_family_account_waiting">Email will appear when this member next connects to the updated server.</string>
+    <string name="nest_family_names_update_server">Update your Luna Nest server to 0.2.4 to edit names.</string>
+    <string name="nest_family_error_invalid_name">Enter a name from 1 to 80 characters, without control characters.</string>
 </resources>
