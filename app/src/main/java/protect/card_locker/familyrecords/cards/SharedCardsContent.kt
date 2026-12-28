@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,11 +30,12 @@ import protect.card_locker.databinding.LoyaltyCardLayoutBinding
 import protect.card_locker.preferences.Settings
 import protect.card_locker.familyrecords.*
 import protect.card_locker.familytasks.SharedTaskScope
+import protect.card_locker.nearby.*
 
 @Composable
 internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
-    scope: SharedTaskScope) {
-    val rows = records.filter { it.kind == FamilyRecordKind.CARD }
+    scope: SharedTaskScope, active: Boolean = true) {
+    val rows = remember(records) { records.filter { it.kind == FamilyRecordKind.CARD } }
     val context = LocalContext.current
     val columns = Settings(context).preferredColumnCount.coerceAtLeast(1)
     val logoPreferences = remember(context) { BrandLogos.preferences(context) }
@@ -56,9 +58,19 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
         usage.preferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { usage.preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val matches = remember(rows, query, revision) {
-        val filtered = rows.filter { it.payload.optString("name").contains(query.trim(), ignoreCase = true) }
-        orderFamilyCards(filtered, usage.getOrder(), usage.getDirection(), usage::stats)
+    val nearbyScope = "${scope.server}\u0000${scope.accountId}\u0000${scope.familyId}"
+    val nearbyCards = remember(rows) { rows.mapNotNull { row ->
+        row.payload.optString("name").takeIf(String::isNotBlank)?.let { NearbyCard(row.id, it) }
+    } }
+    var nearbyFilter by rememberSaveable(nearbyScope) { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val nearby = rememberCardsNearby(nearbyCards, nearbyScope, active, refresh)
+    val distanceOrder = remember(usage, revision) { usage.isDistanceOrder() }
+    val matches = remember(rows, query, revision, nearbyFilter, nearby.distances, nearby.nearbyIds, distanceOrder) {
+        val filtered = rows.filter { it.payload.optString("name").contains(query.trim(), ignoreCase = true) &&
+            (!nearbyFilter || it.id in nearby.nearbyIds) }
+        val ordinary = orderFamilyCards(filtered, usage.getOrder(), usage.getDirection(), usage::stats)
+        if (distanceOrder) sortByStoreDistance(ordinary, nearby.distances) { it.id } else ordinary
     }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -75,13 +87,21 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                         context.getText(R.string.sort_by_name),
                         context.getText(R.string.nest_cards_sort_most_used),
                         context.getText(R.string.sort_by_most_recently_used),
-                    ), usage.getOrder(), usage.getDirection(), usage::setOrder)
+                    ), usage.getOrder(), usage.getDirection(), distanceSelected = distanceOrder,
+                        onDistanceSort = usage::setDistanceOrder, onSort = usage::setOrder)
                 }) {
                     Icon(painterResource(R.drawable.ic_baseline_sort_24), contentDescription = stringResource(R.string.sort))
                 }
             }
+            if (active && rows.isNotEmpty()) CardsNearbyControls(nearby, nearbyFilter, distanceOrder,
+                { nearbyFilter = it }, { refresh++ })
             if (matches.isEmpty()) {
-                Text(stringResource(if (query.isBlank()) R.string.shared_cards_empty else R.string.noMatchingGiftCards))
+                Text(stringResource(when {
+                    nearbyFilter && rows.isNotEmpty() -> if (nearby.status == NearbyStatus.READY)
+                        R.string.nearby_cards_empty_filter else R.string.nearby_cards_wait_filter
+                    query.isBlank() -> R.string.shared_cards_empty
+                    else -> R.string.noMatchingGiftCards
+                }))
             }
             LazyVerticalGrid(GridCells.Fixed(columns), modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 76.dp),
@@ -107,6 +127,9 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                         binding.expiry.visibility = View.GONE
                         binding.infoDivider.visibility = View.GONE
                         binding.cardId.visibility = View.GONE
+                        val distance = nearby.distances[row.id]
+                        binding.nearbyDistance.visibility = if (distance == null) View.GONE else View.VISIBLE
+                        binding.nearbyDistance.text = distance?.let { context.getString(R.string.nearby_distance, cardStoreDistanceMeters(it)) }
                         binding.store.visibility = if (row.pending || logo != null) View.VISIBLE else View.GONE
                         binding.store.text = if (row.pending && logo != null) card.name + " · " + context.getString(R.string.shared_cards_pending)
                             else if (row.pending) context.getString(R.string.shared_cards_pending) else card.name

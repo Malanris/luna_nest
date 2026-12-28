@@ -79,6 +79,12 @@
         android:title="@string/settings_category_title_cards_overview"
         app:iconSpaceReserved="false">
 
+        <Preference
+            android:key="nest_nearby_settings"
+            android:title="@string/nearby_settings_title"
+            android:summary="@string/nearby_settings_summary"
+            app:iconSpaceReserved="false" />
+
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_material_switch"
             android:defaultValue="false"

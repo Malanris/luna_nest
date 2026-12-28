@@ -1,0 +1,79 @@
+package protect.card_locker
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.google.zxing.BarcodeFormat
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import protect.card_locker.DBHelper.LoyaltyCardArchiveFilter.Unarchived
+import protect.card_locker.DBHelper.LoyaltyCardOrder.Alpha
+import protect.card_locker.DBHelper.LoyaltyCardOrderDirection.Ascending
+import protect.card_locker.nearby.*
+import protect.card_locker.familyrecords.cards.FamilyCardUsage
+import protect.card_locker.familytasks.SharedTaskScope
+import java.math.BigDecimal
+
+@RunWith(RobolectricTestRunner::class)
+class NearbyCardListTest {
+    @Test fun localDistanceOrderAndFilterComposeWithSearchAndGroup() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        TestHelpers.getEmptyDb(context).use { helper ->
+            val db = helper.writableDatabase
+            fun card(name: String): Int = DBHelper.insertLoyaltyCard(db, context, name, "", null, null,
+                BigDecimal.ZERO, null, "123456", null, CatimaBarcode.fromBarcode(BarcodeFormat.CODE_128),
+                Charsets.UTF_8, null, 0, 0, 0).toInt()
+            val unknown = card("Alpha")
+            val near = card("Market nearest")
+            val far = card("Market farther")
+            DBHelper.insertGroup(db, context, "Family")
+            val group = DBHelper.getGroup(db, "Family")
+            DBHelper.setLoyaltyCardGroups(db, context, near, listOf(group))
+            DBHelper.setLoyaltyCardGroups(db, context, unknown, listOf(group))
+            fun ids(search: String = "", filtered: List<Int>? = null, ranked: List<Int> = listOf(near, far),
+                selected: Group? = null): List<Int> = DBHelper.getNearbyLoyaltyCardCursor(db, search, selected,
+                Alpha, Ascending, Unarchived, filtered, ranked).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getInt(cursor.getColumnIndexOrThrow(DBHelper.LoyaltyCardDbIds.ID))) }
+            }
+            assertEquals(listOf(near, far, unknown), ids())
+            assertEquals(listOf(near, far), ids(search = "Market"))
+            assertEquals(listOf(near, unknown), ids(selected = group))
+            assertEquals(listOf(near), ids(filtered = listOf(near, far), selected = group))
+            assertEquals(emptyList<Int>(), ids(filtered = emptyList()))
+            assertEquals(listOf(unknown, far, near), ids(ranked = emptyList()))
+            assertEquals(3, DBHelper.getLoyaltyCardCount(db))
+        }
+    }
+
+    @Test fun familySortRetainsOrdinaryOrderForUnknownAndIsScoped() {
+        val normal = listOf("alpha", "bravo", "charlie", "delta")
+        assertEquals(listOf("charlie", "bravo", "alpha", "delta"), sortByStoreDistance(normal,
+            mapOf("charlie" to 110.0, "bravo" to 800.0, "delta" to Double.NaN)) { it })
+        assertEquals(normal, sortByStoreDistance(normal, emptyMap()) { it })
+        assertEquals(100, cardStoreDistanceMeters(18.0))
+        assertEquals(400, cardStoreDistanceMeters(410.0))
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val scope = SharedTaskScope("https://example.test", "a", "family")
+        val usage = FamilyCardUsage(context, scope)
+        usage.setDistanceOrder()
+        assertTrue(FamilyCardUsage(context, scope).isDistanceOrder())
+        assertFalse(FamilyCardUsage(context, scope.copy(familyId = "other")).isDistanceOrder())
+        usage.setOrder(Alpha, Ascending)
+        assertFalse(usage.isDistanceOrder())
+    }
+
+    @Test fun nearestFilterIsNarrowerThanDistanceSortAndMissingCardsRemainUnknown() {
+        val fix = GeoFix(GeoPoint(55.0, 83.0), 15f)
+        val cards = listOf(NearbyCard("nearest", "My store", "Пятёрочка"), NearbyCard("farther", "Магнит"), NearbyCard("unknown", "Лента"))
+        val stores = listOf(NearbyPlace(GeoPoint(55.002, 83.0), listOf("Пятёрочка")),
+            NearbyPlace(GeoPoint(55.004, 83.0), listOf("Пятёрочка")),
+            NearbyPlace(GeoPoint(55.012, 83.0), listOf("Магнит")),
+            NearbyPlace(GeoPoint(55.05, 83.0), listOf("Лента")))
+        val distances = distancesToNearbyStores(cards, fix, stores)
+        assertEquals(setOf("nearest", "farther"), distances.keys)
+        assertEquals(listOf("nearest"), matchNearbyCards(cards, fix, stores).map { it.card.id })
+        assertTrue(distances.getValue("nearest") < distances.getValue("farther"))
+        assertTrue(distancesToNearbyStores(cards, null, stores).isEmpty())
+    }
+}

@@ -1,0 +1,169 @@
+package protect.card_locker.nearby
+
+import android.Manifest
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import protect.card_locker.R
+import kotlin.math.roundToInt
+
+/** UI-only result: no exact location or card details in a persistent preference or server request. */
+internal data class CardsNearbyState(
+    val enabled: Boolean = false,
+    val permission: Boolean = false,
+    val status: NearbyStatus = NearbyStatus.IDLE,
+    val distances: Map<String, Double> = emptyMap(),
+    val nearbyIds: Set<String> = emptySet(),
+    val source: NearbySource? = null,
+    val attributions: List<String> = emptyList(),
+    val truncated: Boolean = false,
+)
+
+/** Accuracy is approximate and no walking route is calculated. Unknown distance has no label. */
+internal fun cardStoreDistanceMeters(distance: Double): Int =
+    ((distance / 100).roundToInt() * 100).coerceAtLeast(100)
+
+/** A stable sort: known nearest distances first, unknowns retain their ordinary card order. */
+internal fun <T> sortByStoreDistance(rows: List<T>, distances: Map<String, Double>, id: (T) -> String): List<T> =
+    rows.sortedBy { row -> distances[id(row)]?.takeIf { it.isFinite() && it >= 0.0 } ?: Double.POSITIVE_INFINITY }
+
+/** Query while the visible cards page is resumed. Leaving it discards all location and distance state. */
+@Composable
+internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible: Boolean,
+    refresh: Int): CardsNearbyState {
+    val context = LocalContext.current.applicationContext
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val prefs = remember(context) { context.getSharedPreferences(NEARBY_PREFS, Context.MODE_PRIVATE) }
+    var revision by remember(scope) { mutableIntStateOf(0) }
+    DisposableEffect(prefs, lifecycle) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) revision++ }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        lifecycle.addObserver(observer)
+        onDispose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+            lifecycle.removeObserver(observer)
+        }
+    }
+    val settings = remember(context, revision) { nearbySearchSettings(context) }
+    val permitted = remember(context, revision, refresh) { hasNearbyPermission(context) }
+    val mapped = remember(cards, scope, revision) { mapNearbyCards(context, scope, cards) }
+    var state by remember(scope, settings, permitted, mapped, visible, refresh) {
+        mutableStateOf(CardsNearbyState(settings.enabled, permitted))
+    }
+    LaunchedEffect(scope, settings, permitted, mapped, visible, refresh, lifecycle) {
+        val initial = CardsNearbyState(settings.enabled, permitted)
+        if (!visible || !settings.enabled || !permitted || mapped.isEmpty()) {
+            state = initial
+            return@LaunchedEffect
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            try {
+                while (true) {
+                    state = initial.copy(status = NearbyStatus.SEARCHING)
+                    val found = NearbyPlaces.find(context, settings.offlineOnly, mapped, settings.serverOrigin,
+                        includeAllWithinRadius = true)
+                    val fix = found.fix
+                    val matches = if (fix != null && found.status == NearbyStatus.READY)
+                        matchNearbyCards(mapped, fix, found.places).map { it.card.id }.toSet() else emptySet()
+                    val distances = if (found.status == NearbyStatus.READY)
+                        distancesToNearbyStores(mapped, fix, found.places) else emptyMap()
+                    val attribution = when (found.source) {
+                        NearbySource.OFFLINE -> found.packs.map { "${it.region} · ${it.attribution} · ${it.license}" }
+                        NearbySource.SERVER -> found.attributions
+                        NearbySource.GEOAPIFY -> listOf("Powered by Geoapify • © OpenStreetMap contributors",
+                            "https://www.geoapify.com/attribution/", "https://www.openstreetmap.org/copyright")
+                        NearbySource.OVERPASS -> listOf("© OpenStreetMap contributors · https://www.openstreetmap.org/copyright")
+                        null -> emptyList()
+                    }
+                    state = initial.copy(status = found.status, distances = distances,
+                        nearbyIds = matches, source = found.source, attributions = attribution, truncated = found.truncated)
+                    delay(5 * 60_000L)
+                }
+            } finally { state = initial }
+        }
+    }
+    return state
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, distanceOrder: Boolean,
+    onFilter: (Boolean) -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    // Permission dialog may return without a full activity lifecycle transition on some Android versions.
+    val allowLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        onRefresh()
+    }
+    var attributionOpen by remember { mutableStateOf(false) }
+    val active = filtered || distanceOrder
+    Column(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
+            FilterChip(selected = filtered, onClick = { onFilter(!filtered) },
+                label = { Text(stringResource(R.string.nearby_cards_filter)) },
+                modifier = Modifier.testTag("nearby_cards_filter"))
+            if (state.enabled && state.permission && state.status != NearbyStatus.IDLE) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onRefresh, enabled = state.status != NearbyStatus.SEARCHING) {
+                        Text(stringResource(R.string.nearby_refresh))
+                    }
+                    if (state.attributions.isNotEmpty()) TextButton(onClick = { attributionOpen = true }) {
+                        Text(stringResource(R.string.nearby_cards_attribution))
+                    }
+                }
+            }
+        }
+        if (active || (state.enabled && state.permission)) {
+            val status = when {
+                !state.enabled -> R.string.nearby_cards_enable_in_settings
+                !state.permission -> R.string.nearby_permission_needed
+                state.status == NearbyStatus.SEARCHING -> R.string.nearby_searching
+                state.status == NearbyStatus.NO_LOCATION -> R.string.nearby_no_location
+                state.status == NearbyStatus.IMPRECISE -> R.string.nearby_imprecise
+                state.status == NearbyStatus.UNAVAILABLE -> R.string.nearby_unavailable
+                state.status == NearbyStatus.NO_OFFLINE_PACK -> R.string.nearby_no_offline_pack
+                state.status == NearbyStatus.READY && filtered && state.nearbyIds.isEmpty() -> R.string.nearby_no_matches
+                state.status == NearbyStatus.READY && distanceOrder && state.distances.isEmpty() -> R.string.nearby_no_matches
+                else -> null
+            }
+            if (status != null) Text(stringResource(status), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (state.truncated) Text(stringResource(R.string.nearby_cards_partial), style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (distanceOrder && state.status == NearbyStatus.READY && state.distances.isNotEmpty()) {
+                Text(stringResource(R.string.nearby_cards_distance_hint), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!state.enabled) TextButton(onClick = {
+                context.startActivity(NearbySettingsActivity.intent(context))
+            }) { Text(stringResource(R.string.settings)) }
+            else if (!state.permission) TextButton(onClick = {
+                allowLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            }) { Text(stringResource(R.string.nearby_allow_location)) }
+        }
+    }
+    if (attributionOpen) AlertDialog(onDismissRequest = { attributionOpen = false },
+        title = { Text(stringResource(R.string.nearby_cards_attribution)) },
+        text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.source == NearbySource.OFFLINE) Text(stringResource(R.string.nearby_local_source))
+            state.attributions.distinct().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        } }, confirmButton = { TextButton(onClick = { attributionOpen = false }) { Text(stringResource(R.string.nearby_done)) } })
+}

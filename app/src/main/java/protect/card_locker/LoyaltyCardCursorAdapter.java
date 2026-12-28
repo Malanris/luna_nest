@@ -43,6 +43,11 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     protected SparseBooleanArray mSelectedItems;
     protected SparseBooleanArray mAnimationItemsIndex;
     private boolean mReverseAllAnimations = false;
+    private java.util.Map<Integer, Double> nearbyDistances = java.util.Collections.emptyMap();
+
+    public void setNearbyDistances(java.util.Map<Integer, Double> distances) {
+        nearbyDistances = new java.util.HashMap<>(distances);
+    }
     private final SharedPreferences.OnSharedPreferenceChangeListener logoListener = (preferences, key) -> {
         if (BrandLogos.REVISION_KEY.equals(key) || BrandLogos.ENABLED_KEY.equals(key)) {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(this::notifyDataSetChanged);
@@ -154,6 +159,15 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
             inputHolder.setExtraField(inputHolder.mExpiryField, null, null, false);
         }
 
+        Double distance = nearbyDistances.get(loyaltyCard.id);
+        if (distance == null || Double.isNaN(distance) || Double.isInfinite(distance) || distance < 0) {
+            inputHolder.mNearbyDistanceField.setVisibility(View.GONE);
+            inputHolder.mNearbyDistanceField.setText(null);
+        } else {
+            int meters = (int) Math.max(100, Math.round(distance / 100) * 100);
+            inputHolder.mNearbyDistanceField.setText(mContext.getString(R.string.nearby_distance, meters));
+            inputHolder.mNearbyDistanceField.setVisibility(View.VISIBLE);
+        }
         inputHolder.mCardIcon.setContentDescription(loyaltyCard.store);
         Utils.setIconOrTextWithBackground(mContext, loyaltyCard, icon, inputHolder.mCardIcon, inputHolder.mCardText, new Settings(mContext).getPreferredColumnCount());
         if (automaticLogo) inputHolder.mCardIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -243,7 +257,7 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
 
     public class LoyaltyCardListItemViewHolder extends RecyclerView.ViewHolder {
 
-        public TextView mCardText, mStoreField, mNoteField, mCardIdField, mBalanceField, mValidFromField, mExpiryField;
+        public TextView mCardText, mStoreField, mNoteField, mCardIdField, mBalanceField, mValidFromField, mExpiryField, mNearbyDistanceField;
         public ImageView mCardIcon, mTickIcon;
         public MaterialCardView mRow;
         public ConstraintLayout mStar, mArchived;
@@ -255,6 +269,7 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
             mRow = loyaltyCardLayoutBinding.row;
             mDivider = loyaltyCardLayoutBinding.infoDivider;
             mStoreField = loyaltyCardLayoutBinding.store;
+            mNearbyDistanceField = loyaltyCardLayoutBinding.nearbyDistance;
             mNoteField = loyaltyCardLayoutBinding.note;
             mCardIdField = loyaltyCardLayoutBinding.cardId;
             mBalanceField = loyaltyCardLayoutBinding.balance;

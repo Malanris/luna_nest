@@ -918,18 +918,27 @@ public class DBHelper extends SQLiteOpenHelper {
      * @return Cursor
      */
     public static Cursor getLoyaltyCardCursor(SQLiteDatabase database, String filter, Group group, LoyaltyCardOrder order, LoyaltyCardOrderDirection direction, LoyaltyCardArchiveFilter archiveFilter) {
-        return getLoyaltyCardCursor(database, filter, group, order, direction, archiveFilter, false);
+        return getLoyaltyCardCursor(database, filter, group, order, direction, archiveFilter, false, null, null);
     }
 
     static Cursor getShortcutCardCursor(SQLiteDatabase database) {
         // Preserve the launcher shortcut ranking, including cards made before usage tracking.
         return getLoyaltyCardCursor(database, "", null, LoyaltyCardOrder.LastUsed,
-                LoyaltyCardOrderDirection.Ascending, LoyaltyCardArchiveFilter.Unarchived, true);
+                LoyaltyCardOrderDirection.Ascending, LoyaltyCardArchiveFilter.Unarchived, true, null, null);
+    }
+
+    /** UI-only filtering/sorting. All IDs are local integers and never persisted in a query. */
+    public static Cursor getNearbyLoyaltyCardCursor(SQLiteDatabase database, String filter, Group group,
+            LoyaltyCardOrder order, LoyaltyCardOrderDirection direction, LoyaltyCardArchiveFilter archiveFilter,
+            java.util.List<Integer> matchingCardIds, java.util.List<Integer> closestFirstCardIds) {
+        return getLoyaltyCardCursor(database, filter, group, order, direction, archiveFilter, false,
+                matchingCardIds, closestFirstCardIds);
     }
 
     private static Cursor getLoyaltyCardCursor(SQLiteDatabase database, String filter, Group group,
             LoyaltyCardOrder order, LoyaltyCardOrderDirection direction, LoyaltyCardArchiveFilter archiveFilter,
-            boolean useLegacyLastUsed) {
+            boolean useLegacyLastUsed, java.util.List<Integer> matchingCardIds,
+            java.util.List<Integer> closestFirstCardIds) {
         StringBuilder groupFilter = new StringBuilder();
         String limitString = "";
 
@@ -957,6 +966,21 @@ public class DBHelper extends SQLiteOpenHelper {
             archiveFilterString = " AND " + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ARCHIVE_STATUS + " = " + (archiveFilter.equals(LoyaltyCardArchiveFilter.Unarchived) ? 0 : 1);
         }
 
+        // Filter and distance order combine with search, group and archive criteria above.
+        // Numeric row IDs come from local matching; no untrusted names or coordinates enter SQL.
+        String nearbyFilter = "";
+        if (matchingCardIds != null) {
+            nearbyFilter = matchingCardIds.isEmpty() ? " AND 0 " : " AND " + LoyaltyCardDbIds.TABLE + "." +
+                    LoyaltyCardDbIds.ID + " IN (" + TextUtils.join(",", matchingCardIds) + ") ";
+        }
+        StringBuilder nearbyRank = new StringBuilder();
+        if (closestFirstCardIds != null && !closestFirstCardIds.isEmpty()) {
+            nearbyRank.append(" (CASE ").append(LoyaltyCardDbIds.TABLE).append(".").append(LoyaltyCardDbIds.ID);
+            for (int i = 0; i < closestFirstCardIds.size(); i++) {
+                nearbyRank.append(" WHEN ").append(closestFirstCardIds.get(i)).append(" THEN ").append(i);
+            }
+            nearbyRank.append(" ELSE ").append(closestFirstCardIds.size()).append(" END) ASC, ");
+        }
         String orderField = useLegacyLastUsed ? LoyaltyCardDbIds.LAST_USED : getFieldForOrder(order);
 
         return database.rawQuery("SELECT " + LoyaltyCardDbIds.TABLE + ".* FROM " + LoyaltyCardDbIds.TABLE +
@@ -965,7 +989,8 @@ public class DBHelper extends SQLiteOpenHelper {
                 (filter.trim().isEmpty() ? " " : " AND " + LoyaltyCardDbFTS.TABLE + " MATCH ? ") +
                 groupFilter.toString() +
                 archiveFilterString +
-                " ORDER BY " + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ARCHIVE_STATUS + " ASC, " +
+                nearbyFilter +
+                " ORDER BY " + nearbyRank + LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.ARCHIVE_STATUS + " ASC, " +
                 LoyaltyCardDbIds.TABLE + "." + LoyaltyCardDbIds.STAR_STATUS + " DESC, " +
                 " (CASE WHEN " + LoyaltyCardDbIds.TABLE + "." + orderField + " IS NULL THEN 1 ELSE 0 END), " +
                 LoyaltyCardDbIds.TABLE + "." + orderField + " COLLATE LOCALIZED " + getDbDirection(order, direction) + ", " +

@@ -1,7 +1,7 @@
 <resources>
     <string name="nearby_title">Cards nearby</string>
     <string name="nearby_enable_summary">Find loyalty cards for nearby stores.</string>
-    <string name="nearby_enable_explanation">Suggest cards for nearby stores when Home is open. If enabled, Luna Nest will request your location on this screen and send only a rounded area to the Private.coffee OpenStreetMap Overpass service. You can instead choose local offline packs without sending location. No card name, number, barcode, account or exact location is sent. No background location or location history.</string>
+    <string name="nearby_enable_explanation">Enable nearby filtering and distance sorting in Cards. While the Cards screen is open and nearby search is requested, the app obtains a foreground location fix. If a local pack cannot answer, only a rounded area is sent to your configured Nest server or online map provider. No card name, number, barcode, account or exact location is sent. No background location or location history.</string>
     <string name="nearby_enable">Enable nearby cards</string>
     <string name="nearby_permission_needed">Allow location while using the app to find nearby stores. You can choose approximate location.</string>
     <string name="nearby_allow_location">Allow location</string>
@@ -21,7 +21,7 @@
     <string name="nearby_save">Save</string>
     <string name="nearby_permission_settings">Open permission settings</string>
     <string name="nearby_sources">Map sources</string>
-    <string name="nearby_sources_help">Use a downloaded regional store pack first. Otherwise try OpenStreetMap Overpass, then Geoapify if you configured your own key. No card data is sent.</string>
+    <string name="nearby_sources_help">Use a downloaded regional pack first. Otherwise try your configured Nest server, OpenStreetMap Overpass, then Geoapify if you configured your own key. No card data is sent.</string>
     <string name="nearby_offline_only">Offline search only</string>
     <string name="nearby_offline_packs">Regional offline packs</string>
     <string name="nearby_import_pack">Import regional database (.jsonl.gz)</string>
@@ -39,4 +39,33 @@
     <string name="nearby_geoapify_register">Get a free API key</string>
     <string name="nearby_geoapify_consent">Saving a key enables Geoapify as an online fallback. Only a rounded area and fixed categories are sent; exact coordinates and card details stay on your device. Your key is encrypted locally and is not synced. Usage is capped per device; your provider quota is account-wide.</string>
     <string name="nearby_key_error">Could not save the key. Check its format and try again.</string>
+    <string name="nearby_server_title">Nest store catalog</string>
+    <string name="nearby_server_source">Nest server · rounded area only</string>
+    <string name="nearby_server_not_configured">No server configured for map data.</string>
+    <string name="nearby_server_search">Use server for nearby search</string>
+    <string name="nearby_server_settings">Configure catalog server</string>
+    <string name="nearby_server_url">HTTPS server address</string>
+    <string name="nearby_server_url_error">Enter an HTTPS origin without a path, account or query.</string>
+    <string name="nearby_server_consent">Saving this address enables nearby search on this server (unless offline-only is enabled). Only a rounded area is sent, while exact GPS and card data stay on your device. The city catalog and downloads do not send your coordinates. No family login is required.</string>
+    <string name="nearby_server_remove">Remove server</string>
+    <string name="nearby_server_catalog">Download a city from the server</string>
+    <string name="nearby_catalog_help">Choose a city to download all available map sources for offline search. Use Find my current city to match a city on your device. Downloads use the internet even in offline-only search mode.</string>
+    <string name="nearby_catalog_progress">Preparing source %1$d of %2$d</string>
+    <string name="nearby_catalog_loading">Fetching city list…</string>
+    <string name="nearby_catalog_installed">Sources installed: %1$d</string>
+    <string name="nearby_catalog_error">A server request or pack verification failed. Sources already installed are kept. Check the connection or available storage and try again.</string>
+    <string name="nearby_catalog_empty">The server has no regional databases yet.</string>
+    <string name="nearby_catalog_find_city">Find a city</string>
+    <string name="nearby_catalog_no_city">Choose a city manually, or use your location to match a city on-device.</string>
+    <string name="nearby_catalog_current_city">Suggested for your location</string>
+    <string name="nearby_catalog_size">%1$d sources · %2$d KB</string>
+    <string name="nearby_catalog_current_version">Installed (matching catalog metadata)</string>
+    <string name="nearby_catalog_download">Download city</string>
+    <string name="nearby_catalog_redownload">Download again</string>
+    <string name="nearby_settings_title">Nearby card settings</string>
+    <string name="nearby_settings_summary">Nearby store filter, distance sort, map sources and regional databases.</string>
+    <string name="nearby_map_attributions">Map contributors and source terms. Downloaded databases retain their own attribution and license.</string>
+    <string name="nearby_catalog_locate">Find my current city</string>
+    <string name="nearby_catalog_locating">Finding your city…</string>
+    <string name="nearby_settings_back">Back</string>
 </resources>

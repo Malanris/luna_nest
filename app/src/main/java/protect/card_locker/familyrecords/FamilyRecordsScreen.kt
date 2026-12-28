@@ -106,7 +106,7 @@ internal fun FamilyRecordsScreen(section: SharedSection, account: NestFamilyAcco
         Box(Modifier.weight(1f).fillMaxWidth()) {
             key(recordScope, section) {
                 when (section) {
-                    SharedSection.CARDS -> SharedCardsContent(current.records, writable, recordScope)
+                    SharedSection.CARDS -> SharedCardsContent(current.records, writable, recordScope, active)
                     SharedSection.SHOPPING -> FamilyShoppingAdapter(current.records, writable, active, hinge,
                         current.pantryAvailable, current.pantryNeedsUpgrade, save)
                     SharedSection.EVENTS -> FamilyPlansAdapter(current.records, writable, save)

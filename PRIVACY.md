@@ -71,13 +71,14 @@ Do not include real loyalty card details or export files in issue reports.
 ## Optional nearby-card suggestions
 
 Nearby-card suggestions are separately opt-in. The app asks for foreground
-location only while Home is visible and resumed. It sends a latitude/longitude
+location only while Cards is visible and resumed, or when the user explicitly
+asks Settings to find the current city. For online search the app sends a latitude/longitude
 rounded to a 0.01-degree grid (roughly a kilometre) and static categories to the
 public [Private.coffee OpenStreetMap Overpass service](https://overpass.private.coffee/), whose privacy policy is on that page; no card names/numbers/barcodes, account
 or exact location is included. The exact fix and matching against cards stay
 on-device and are not written to persistent storage. A single rounded-area
 response is cached in memory and requests are limited and backed off. The
-feature can be turned off in Home; the map cache is then cleared. Optional
+feature can be turned off in Settings; the map cache is then cleared. Optional
 card-to-chain aliases remain local to the device and are keyed by card and
 profile/family; they are not sent to Overpass or synced. Map data ©
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
@@ -98,3 +99,16 @@ details, account or family identity are included. Geoapify's privacy policy:
 https://www.geoapify.com/privacy-policy/. Only timestamps and request counts
 are stored for quota limiting. The provider account quota is separate from the
 app's conservative per-device limits.
+
+In version 0.2.7, users may explicitly enable their chosen HTTPS Nest server as
+a separate map provider. Public catalog downloads require no account and do
+not include location; a server search receives only a rounded coordinate cell
+and capped radius via a POST request, without card names, account, family IDs,
+or access tokens. The server does not persist location requests in the app
+database or API access log. As with other web requests the server operator
+can see network metadata; choose a trusted server. The downloaded public
+packs are validated by checksum and installed locally. City suggestions and
+distance matching use foreground location on the device. Offline-only mode
+continues to prevent map-provider search requests; downloads are user-initiated.
+Settings for nearby cards are separate from Home; distance and filter controls
+are on card lists. No background location permission or telemetry is added.

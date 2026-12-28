@@ -19,6 +19,7 @@ internal class FamilyCardUsage(context: Context, scope: SharedTaskScope) {
     private val prefix = "${scope.server}|${scope.accountId}|${scope.familyId}|"
     private val orderKey = prefix + "sort"
     private val reversedKey = prefix + "reversed"
+    private val distanceKey = prefix + "distance_sort"
 
     fun stats(id: String): CardDisplayStats? {
         val fields = preferences.getString(prefix + id, null)?.split(':', limit = 2) ?: return null
@@ -38,8 +39,12 @@ internal class FamilyCardUsage(context: Context, scope: SharedTaskScope) {
     fun getDirection() = if (preferences.getBoolean(reversedKey, false))
         LoyaltyCardOrderDirection.Descending else LoyaltyCardOrderDirection.Ascending
 
+    fun isDistanceOrder() = preferences.getBoolean(distanceKey, false)
+
+    fun setDistanceOrder() { preferences.edit().putBoolean(distanceKey, true).apply() }
+
     fun setOrder(order: LoyaltyCardOrder, direction: LoyaltyCardOrderDirection) {
-        preferences.edit().putString(orderKey, order.name)
+        preferences.edit().putBoolean(distanceKey, false).putString(orderKey, order.name)
             .putBoolean(reversedKey, direction == LoyaltyCardOrderDirection.Descending).apply()
     }
 

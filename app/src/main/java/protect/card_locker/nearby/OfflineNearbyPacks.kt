@@ -32,7 +32,8 @@ internal object OfflineNearbyPacks {
     private const val MAX_RAW = 128L * 1024 * 1024
     private const val MAX_LINE = 8192
     private const val MAX_ROWS = 250_000
-    private const val MAX_PACKS = 12
+    private const val MAX_PACKS = 128
+    private const val MAX_STORAGE = 512L * 1024 * 1024
     private const val MAX_NEARBY = 20_000
     private val lock = Any()
 
@@ -42,7 +43,7 @@ internal object OfflineNearbyPacks {
         return File(directory(context), "$id.sqlite")
     }
     private fun openRead(file: File) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
-    private fun idFor(source: String, region: String, license: String) = MessageDigest.getInstance("SHA-256")
+    internal fun idFor(source: String, region: String, license: String) = MessageDigest.getInstance("SHA-256")
         .digest("$source\u0000$region\u0000$license".toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
 
     private fun text(obj: JSONObject, field: String, max: Int): String {
@@ -133,9 +134,14 @@ internal object OfflineNearbyPacks {
     fun importUri(context: Context, uri: Uri): OfflinePack =
         requireNotNull(context.contentResolver.openInputStream(uri)).use { importStream(context, it) }
 
-    internal fun importStream(context: Context, raw: InputStream): OfflinePack = synchronized(lock) {
+    internal fun importStream(
+        context: Context, raw: InputStream, expected: ServerNearbyPack? = null,
+        checkActive: () -> Unit = {},
+    ): OfflinePack = synchronized(lock) {
         BufferedInputStream(Limited(GZIPInputStream(Limited(raw, MAX_COMPRESSED)), MAX_RAW)).use { input ->
             val meta = header(JSONObject(requireNotNull(line(input))))
+            require(expected == null || expected.matches(meta)) { "catalog metadata mismatch" }
+            checkActive()
             val target = dbFile(context, meta.id)
             require(target.exists() || listLocked(context).size < MAX_PACKS)
             val temp = File.createTempFile("pack-", ".tmp", directory(context))
@@ -148,6 +154,7 @@ internal object OfflineNearbyPacks {
                         db.execSQL("CREATE TABLE places(lat REAL NOT NULL,lon REAL NOT NULL,names TEXT NOT NULL)")
                         db.compileStatement("INSERT INTO places(lat,lon,names) VALUES(?,?,?)").use { stmt ->
                             while (true) {
+                                checkActive()
                                 val row = line(input) ?: break
                                 require(row.isNotBlank() && count < MAX_ROWS)
                                 val place = parsePlace(JSONObject(row), meta)
@@ -165,6 +172,11 @@ internal object OfflineNearbyPacks {
                         db.setTransactionSuccessful()
                     } finally { db.endTransaction() }
                 }
+                checkActive()
+                val existingBytes = directory(context).listFiles().orEmpty()
+                    .filter { it != target && it.name.matches(Regex("[a-f0-9]{64}\\.sqlite")) }
+                    .sumOf { it.length() }
+                require(existingBytes + temp.length() <= MAX_STORAGE) { "offline storage limit reached" }
                 // POSIX rename replaces an old file atomically on Android's app-private filesystem.
                 check(temp.renameTo(target)) { "pack replacement failed" }
                 meta.copy(count = count)

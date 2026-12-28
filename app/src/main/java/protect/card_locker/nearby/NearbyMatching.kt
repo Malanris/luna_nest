@@ -61,21 +61,30 @@ internal fun networkKey(raw: String): String? {
     return networkAliases[name] ?: name
 }
 
-/** One suggestion per card, nearest matching branch of the chain; no permanent store binding. */
-internal fun matchNearbyCards(cards: List<NearbyCard>, fix: GeoFix, places: List<NearbyPlace>): List<CardSuggestion> {
-    if (!fix.point.valid || !fix.accuracyMeters.isFinite() || fix.accuracyMeters !in 0f..1800f) return emptyList()
-    // Precise locations: walking distance. Coarse locations: suggest likely neighbours, clearly approximate.
-    val range = (fix.accuracyMeters + 350.0).coerceIn(500.0, 1800.0)
+/** Distance from the current fix to the nearest branch, up to 2 km. Unknown is not zero. */
+internal fun distancesToNearbyStores(cards: List<NearbyCard>, fix: GeoFix?, places: List<NearbyPlace>): Map<String, Double> {
+    if (fix == null || !fix.point.valid || !fix.accuracyMeters.isFinite() || fix.accuracyMeters !in 0f..1800f)
+        return emptyMap()
     val nearest = mutableMapOf<String, Double>()
     for (place in places) {
         if (!place.point.valid) continue
         val distance = distanceMeters(fix.point, place.point)
-        if (distance > range) continue
+        if (distance > 2000.0) continue
         place.names.mapNotNull(::networkKey).forEach { network ->
             nearest[network] = minOf(nearest[network] ?: Double.POSITIVE_INFINITY, distance)
         }
     }
     return cards.mapNotNull { card ->
-        networkKey(card.network)?.let { nearest[it] }?.let { CardSuggestion(card, it) }
+        networkKey(card.network)?.let { nearest[it] }?.let { card.id to it }
+    }.toMap()
+}
+
+/** One suggestion per card, nearest matching branch of the chain; no permanent store binding. */
+internal fun matchNearbyCards(cards: List<NearbyCard>, fix: GeoFix, places: List<NearbyPlace>): List<CardSuggestion> {
+    val distances = distancesToNearbyStores(cards, fix, places)
+    // Precise locations: walking distance. Coarse locations: suggest likely neighbours, clearly approximate.
+    val range = (fix.accuracyMeters + 350.0).coerceIn(500.0, 1800.0)
+    return cards.mapNotNull { card ->
+        distances[card.id]?.takeIf { it <= range }?.let { CardSuggestion(card, it) }
     }.sortedWith(compareBy<CardSuggestion> { it.distanceMeters }.thenBy { it.card.title })
 }

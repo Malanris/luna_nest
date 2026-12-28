@@ -14,6 +14,7 @@ import httpx
 import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from nearby import register_nearby_routes
 
 MAX_SQL_INT = 2**63 - 1
 DEFAULT_FAMILY_LIMIT = 5
@@ -176,6 +177,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
 
     app = FastAPI(title="Luna Nest relay", version="1", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
+    register_nearby_routes(app)
 
     def db(request: Request):
         return psycopg.connect(request.app.state.config.database_url,

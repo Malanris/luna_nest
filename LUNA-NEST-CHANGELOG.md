@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.2.7 (test build)
+
+- Optional Nest HTTPS server provides public nearby-place search, regional catalog and verified city-pack downloads. Matching card names and calculating exact distance remain on the device; offline-only still blocks map-provider requests.
+- Nearby controls moved from Home into Settings. Personal and family card lists have a nearest-card filter and distance sort. Unmatched cards retain their existing data.
+- Regional databases remain separate by license, source and city. Data distribution requires the 0.2.7 server API; existing self-hosted family account and encrypted sync behavior are unchanged.
+
 ## 0.2.6 (test build)
 
 - Nearby cards now prefer imported regional offline public-place packs from Geofabrik/OpenStreetMap or Overture Maps, with source attribution, atomic validated imports, indexed on-device lookup and an offline-only switch. Packs are independent of cards and stay on this device.

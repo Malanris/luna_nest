@@ -151,6 +151,11 @@ class SettingsActivity : CatimaAppCompatActivity() {
                 true
             }
 
+            findPreference<Preference>("nest_nearby_settings")?.setOnPreferenceClickListener {
+                startActivity(protect.card_locker.nearby.NearbySettingsActivity.intent(requireContext()))
+                true
+            }
+
             setupThemePreference()
             setupOledDarkPreference()
             setupLocalePreference()

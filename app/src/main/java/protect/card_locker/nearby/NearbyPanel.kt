@@ -21,32 +21,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import protect.card_locker.family.normalizeNestServer
 import protect.card_locker.R
-import java.security.MessageDigest
-import kotlin.math.roundToInt
-
-internal const val NEARBY_PREFS = "nest_nearby_cards"
-internal const val NEARBY_ENABLED = "enabled"
-private const val OFFLINE_ONLY = "offline_only"
-
-private fun chainPreferenceKey(scope: String, card: NearbyCard): String {
-    val digest = MessageDigest.getInstance("SHA-256")
-        .digest("$scope\u0000${card.id}".toByteArray(Charsets.UTF_8))
-    return "chain_" + digest.joinToString("") { "%02x".format(it.toInt() and 255) }
-}
 
 @Composable
-internal fun NearbyCardsPanel(
+internal fun NearbySettingsPanel(
     cards: List<NearbyCard>, scope: String, enabled: Boolean, permission: Boolean,
-    visible: Boolean, onEnable: () -> Unit, onDisable: () -> Unit,
-    onOpenCard: (String) -> Unit,
+    onEnable: () -> Unit, onDisable: () -> Unit, onAllowLocation: () -> Unit,
+    familyServer: String? = null,
 ) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences(NEARBY_PREFS, Context.MODE_PRIVATE) }
@@ -55,8 +46,6 @@ internal fun NearbyCardsPanel(
     var configure by remember(scope) { mutableStateOf(false) }
     var selected by remember(scope) { mutableStateOf<NearbyCard?>(null) }
     var alias by remember(scope) { mutableStateOf("") }
-    var state by remember(scope) { mutableStateOf(NearbyState()) }
-    var refresh by remember(scope) { mutableIntStateOf(0) }
     var sources by remember { mutableStateOf(false) }
     var offlineOnly by remember { mutableStateOf(prefs.getBoolean(OFFLINE_ONLY, false)) }
     var keyConfigured by remember { mutableStateOf(false) }
@@ -67,6 +56,22 @@ internal fun NearbyCardsPanel(
     var busy by remember { mutableStateOf(false) }
     var packs by remember { mutableStateOf<List<OfflinePack>>(emptyList()) }
     var deletePack by remember { mutableStateOf<OfflinePack?>(null) }
+    var serverOrigin by remember { mutableStateOf(prefs.getString(SERVER_ORIGIN, null)?.let(::normalizeNestServer)) }
+    var serverSearch by remember { mutableStateOf(prefs.getBoolean(SERVER_SEARCH, false)) }
+    var serverDialog by remember { mutableStateOf(false) }
+    var serverInput by remember { mutableStateOf("") }
+    var serverError by remember { mutableStateOf(false) }
+    var catalogOpen by remember { mutableStateOf(false) }
+    var catalog by remember { mutableStateOf<List<ServerNearbyPack>?>(null) }
+    var catalogLocation by remember { mutableStateOf<GeoPoint?>(null) }
+    var catalogError by remember { mutableStateOf(false) }
+    var catalogBusy by remember { mutableStateOf(false) }
+    var catalogProgress by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var catalogInstalled by remember { mutableIntStateOf(0) }
+    var catalogQuery by remember { mutableStateOf("") }
+    var catalogReload by remember { mutableIntStateOf(0) }
+    var locating by remember { mutableStateOf(false) }
+    var locationJob by remember { mutableStateOf<Job?>(null) }
     val coroutineScope = rememberCoroutineScope()
     suspend fun reloadSources() {
         val (installed, configured) = withContext(Dispatchers.IO) {
@@ -85,7 +90,6 @@ internal fun NearbyCardsPanel(
                     withContext(Dispatchers.IO) { OfflineNearbyPacks.importUri(context.applicationContext, uri) }
                     reloadSources()
                     NearbyPlaces.clear()
-                    refresh++
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { packError = true }
                 finally { busy = false }
@@ -93,110 +97,62 @@ internal fun NearbyCardsPanel(
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val mapped = remember(cards, scope, revision) {
-        cards.map { card ->
-            card.copy(network = prefs.getString(chainPreferenceKey(scope, card), null)?.takeIf(String::isNotBlank) ?: card.title)
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) locationJob?.cancel()
         }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); locationJob?.cancel() }
     }
-    LaunchedEffect(scope, enabled, permission, visible, refresh, mapped, lifecycle, offlineOnly) {
-        if (!enabled || !permission) {
-            state = NearbyState()
-            NearbyPlaces.clear()
-        } else if (visible && cards.isNotEmpty()) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                try {
-                    // One query when entering Home; a new cell may be checked while Home stays visible.
-                    while (true) {
-                        state = NearbyState(NearbyStatus.SEARCHING)
-                        state = NearbyPlaces.find(context.applicationContext, offlineOnly, mapped)
-                        delay(5 * 60_000L)
-                    }
-                } finally { state = NearbyState() }
-            }
-        } else state = NearbyState()
+    val mapped = remember(cards, scope, revision) { mapNearbyCards(context, scope, cards) }
+
+    // Catalog retrieval is an explicit action, independent of GPS. Determining the suggested
+    // city is a separate user action below; no location polling in this settings screen.
+    LaunchedEffect(catalogOpen, serverOrigin, catalogReload) {
+        val origin = serverOrigin
+        if (!catalogOpen || origin == null) return@LaunchedEffect
+        catalogBusy = true; catalogError = false; catalogInstalled = 0
+        try {
+            catalog = withContext(Dispatchers.IO) { ServerNearbyPlaces(origin).catalog() }
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { catalog = null; catalogError = true }
+        finally { catalogBusy = false }
     }
-    val matches = remember(mapped, state) {
-        val snapshot = state
-        val fix = snapshot.fix
-        if (snapshot.status == NearbyStatus.READY && fix != null) matchNearbyCards(mapped, fix, snapshot.places)
-        else emptyList()
-    }
-    Card(modifier = Modifier.fillMaxWidth().testTag("nest_nearby_cards"), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.nearby_title), style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary)
-            when {
-                !enabled -> {
-                    Text(stringResource(R.string.nearby_enable_summary), style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = { consent = true }, modifier = Modifier.testTag("nearby_enable")) {
-                        Text(stringResource(R.string.nearby_enable))
-                    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.nearby_title), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Switch(checked = enabled, onCheckedChange = {
+                        if (it) consent = true else onDisable()
+                    }, modifier = Modifier.testTag("nearby_enable"))
                 }
-                !permission -> {
+                Text(stringResource(R.string.nearby_settings_summary), style = MaterialTheme.typography.bodyMedium)
+                if (enabled && !permission) {
                     Text(stringResource(R.string.nearby_permission_needed), style = MaterialTheme.typography.bodySmall)
-                    OutlinedButton(onClick = onEnable) { Text(stringResource(R.string.nearby_allow_location)) }
+                    OutlinedButton(onClick = onAllowLocation) { Text(stringResource(R.string.nearby_allow_location)) }
                     TextButton(onClick = {
                         runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.parse("package:${context.packageName}"))) }
                     }) { Text(stringResource(R.string.nearby_permission_settings)) }
                 }
-                cards.isEmpty() -> Text(stringResource(R.string.nearby_no_cards))
-                state.status == NearbyStatus.SEARCHING -> {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Text(stringResource(R.string.nearby_searching))
-                    }
-                }
-                state.status == NearbyStatus.NO_LOCATION -> Text(stringResource(R.string.nearby_no_location))
-                state.status == NearbyStatus.IMPRECISE -> Text(stringResource(R.string.nearby_imprecise))
-                state.status == NearbyStatus.UNAVAILABLE -> Text(stringResource(R.string.nearby_unavailable))
-                state.status == NearbyStatus.NO_OFFLINE_PACK -> Text(stringResource(R.string.nearby_no_offline_pack))
-                state.status == NearbyStatus.READY && matches.isEmpty() -> Text(stringResource(R.string.nearby_no_matches))
-                state.status == NearbyStatus.READY -> matches.take(6).forEach { match ->
-                    OutlinedButton(onClick = { onOpenCard(match.card.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(match.card.title, style = MaterialTheme.typography.titleSmall)
-                            // Round and explicitly approximate even for a precise fix: OSM may provide a building centre.
-                            val meters = ((match.distanceMeters / 100).roundToInt() * 100).coerceAtLeast(100)
-                            Text(stringResource(R.string.nearby_distance, meters), style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-            if (enabled) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    if (permission && cards.isNotEmpty()) TextButton(
-                        onClick = { refresh++ }, enabled = state.status != NearbyStatus.SEARCHING
-                    ) { Text(stringResource(R.string.nearby_refresh)) }
-                    TextButton(onClick = onDisable) { Text(stringResource(R.string.nearby_disable)) }
-                }
-                when (state.source) {
-                    NearbySource.OFFLINE -> {
-                        Text(stringResource(R.string.nearby_local_source), style = MaterialTheme.typography.labelSmall)
-                        state.packs.forEach { pack ->
-                            Text("${pack.region} · ${pack.attribution} · ${pack.license}",
-                                style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    NearbySource.GEOAPIFY -> {
-                        TextButton(onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GeoapifyPlaces.ATTRIBUTION_URL))) }
-                        }) { Text("Powered by Geoapify • © OpenStreetMap contributors", style = MaterialTheme.typography.labelSmall) }
-                        TextButton(onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }
-                        }) { Text("OpenStreetMap", style = MaterialTheme.typography.labelSmall) }
-                    }
-                    else -> if (!offlineOnly) TextButton(onClick = {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }
-                    }) { Text("© OpenStreetMap contributors", style = MaterialTheme.typography.labelSmall) }
-                }
-            }
-            TextButton(onClick = { sources = true }) { Text(stringResource(R.string.nearby_sources)) }
-            if (cards.isNotEmpty()) TextButton(onClick = { configure = true }) {
-                Text(stringResource(R.string.nearby_configure_network))
             }
         }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { sources = true }) {
+            Text(stringResource(R.string.nearby_sources))
+        }
+        if (cards.isNotEmpty()) OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { configure = true }) {
+            Text(stringResource(R.string.nearby_configure_network))
+        } else Text(stringResource(R.string.nearby_no_cards), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.nearby_map_attributions), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openstreetmap.org/copyright"))) }
+        }) { Text("© OpenStreetMap contributors") }
+        TextButton(onClick = {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GeoapifyPlaces.ATTRIBUTION_URL))) }
+        }) { Text("Powered by Geoapify") }
     }
     if (sources) AlertDialog(
         onDismissRequest = { if (!busy) { sources = false; packError = false } },
@@ -210,9 +166,34 @@ internal fun NearbyCardsPanel(
                         Switch(checked = offlineOnly, onCheckedChange = {
                             offlineOnly = it
                             prefs.edit().putBoolean(OFFLINE_ONLY, it).apply()
-                            coroutineScope.launch { NearbyPlaces.clear(); refresh++ }
+                            coroutineScope.launch { NearbyPlaces.clear() }
                         }, enabled = !busy)
                     }
+                    HorizontalDivider()
+                    Text(stringResource(R.string.nearby_server_title), style = MaterialTheme.typography.titleSmall)
+                    Text(serverOrigin ?: stringResource(R.string.nearby_server_not_configured),
+                        style = MaterialTheme.typography.bodySmall)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.nearby_server_search), Modifier.weight(1f))
+                        Switch(checked = serverSearch && serverOrigin != null, onCheckedChange = {
+                            serverSearch = it
+                            prefs.edit().putBoolean(SERVER_SEARCH, it).apply()
+                            coroutineScope.launch { NearbyPlaces.clear() }
+                        }, enabled = !busy && !offlineOnly && serverOrigin != null)
+                    }
+                    TextButton(onClick = {
+                        // A suggested origin must still be confirmed before any catalog request.
+                        serverInput = serverOrigin ?: familyServer?.let(::normalizeNestServer)
+                            ?: "https://nest.malanris.ru"
+                        serverError = false; serverDialog = true
+                    }, enabled = !busy) { Text(stringResource(R.string.nearby_server_settings)) }
+                    if (serverOrigin != null) {
+                        TextButton(onClick = {
+                            catalog = null; catalogLocation = null; catalogQuery = ""; catalogError = false
+                            sources = false; catalogOpen = true
+                        }, enabled = !busy) { Text(stringResource(R.string.nearby_server_catalog)) }
+                    }
+                    HorizontalDivider()
                     Text(stringResource(R.string.nearby_offline_packs), style = MaterialTheme.typography.titleSmall)
                     OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/gzip", "application/x-gzip", "application/octet-stream", "*/*")) },
                         enabled = !busy) { Text(stringResource(R.string.nearby_import_pack)) }
@@ -244,7 +225,7 @@ internal fun NearbyCardsPanel(
                     if (keyConfigured) TextButton(enabled = !busy, onClick = {
                         coroutineScope.launch {
                             keyError = !withContext(Dispatchers.IO) { GeoapifyPlaces.saveApiKey(context.applicationContext, "") }
-                            reloadSources(); NearbyPlaces.clear(); refresh++
+                            reloadSources(); NearbyPlaces.clear()
                         }
                     }) { Text(stringResource(R.string.nearby_geoapify_remove)) }
                     if (keyError && !keyDialog) Text(stringResource(R.string.nearby_key_error), color = MaterialTheme.colorScheme.error)
@@ -256,6 +237,156 @@ internal fun NearbyCardsPanel(
         },
         confirmButton = { TextButton(onClick = { sources = false; packError = false }, enabled = !busy) { Text(stringResource(R.string.nearby_done)) } }
     )
+    if (serverDialog) AlertDialog(
+        onDismissRequest = { serverDialog = false },
+        title = { Text(stringResource(R.string.nearby_server_settings)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.nearby_server_consent), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(serverInput, { serverInput = it.take(512); serverError = false },
+                    singleLine = true, label = { Text(stringResource(R.string.nearby_server_url)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), isError = serverError)
+                if (serverError) Text(stringResource(R.string.nearby_server_url_error), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = { TextButton(onClick = {
+            val value = normalizeNestServer(serverInput)
+            serverError = value == null
+            if (value != null) {
+                serverOrigin = value
+                serverSearch = true
+                prefs.edit().putString(SERVER_ORIGIN, value).putBoolean(SERVER_SEARCH, true).apply()
+                serverDialog = false
+                coroutineScope.launch { NearbyPlaces.clear() }
+            }
+        }) { Text(stringResource(R.string.nearby_save)) } },
+        dismissButton = {
+            Row {
+                if (serverOrigin != null) TextButton(onClick = {
+                    prefs.edit().remove(SERVER_ORIGIN).remove(SERVER_SEARCH).apply()
+                    serverOrigin = null; serverSearch = false; serverDialog = false
+                    coroutineScope.launch { NearbyPlaces.clear() }
+                }) { Text(stringResource(R.string.nearby_server_remove)) }
+                TextButton(onClick = { serverDialog = false }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        }
+    )
+    if (catalogOpen) {
+        val cities = remember(catalog, catalogLocation, catalogQuery) {
+            val all = catalog.orEmpty()
+            val suggested = suggestedNearbyCities(all, catalogLocation)
+            all.groupBy { it.city }.entries
+                .filter { it.key.contains(catalogQuery.trim(), ignoreCase = true) }
+                .sortedWith(compareBy<Map.Entry<String, List<ServerNearbyPack>>> { it.key !in suggested }
+                    .thenBy { it.key })
+        }
+        val suggested = remember(catalog, catalogLocation) { suggestedNearbyCities(catalog.orEmpty(), catalogLocation) }
+        fun downloadCity(selected: List<ServerNearbyPack>) {
+            val origin = serverOrigin ?: return
+            coroutineScope.launch {
+                catalogBusy = true; catalogError = false; catalogInstalled = 0
+                catalogProgress = 0 to selected.size
+                try {
+                    selected.forEachIndexed { index, pack ->
+                        catalogProgress = index to selected.size
+                        withContext(Dispatchers.IO) {
+                            val job = currentCoroutineContext()
+                            ServerNearbyPlaces(origin).download(context.applicationContext, pack) { job.ensureActive() }
+                        }
+                        catalogInstalled++
+                        catalogProgress = (index + 1) to selected.size
+                    }
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { catalogError = true }
+                finally {
+                    catalogBusy = false; catalogProgress = null
+                    // Each file is verified and installed independently. Do not lose earlier
+                    // successes when one source fails. Old copies of failed files remain intact.
+                    reloadSources()
+                    NearbyPlaces.clear()
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { if (!catalogBusy && !locating) { catalogOpen = false; sources = true } },
+            title = { Text(stringResource(R.string.nearby_server_catalog)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.nearby_catalog_help), style = MaterialTheme.typography.bodySmall)
+                    if (catalogBusy) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth())
+                        val progress = catalogProgress
+                        if (progress != null) Text(stringResource(R.string.nearby_catalog_progress, progress.first, progress.second))
+                        else Text(stringResource(R.string.nearby_catalog_loading))
+                    }
+                    if (catalogInstalled > 0) Text(stringResource(R.string.nearby_catalog_installed, catalogInstalled))
+                    if (catalogError) {
+                        Text(stringResource(R.string.nearby_catalog_error), color = MaterialTheme.colorScheme.error)
+                        if (catalog == null) TextButton(onClick = { catalogReload++ }, enabled = !catalogBusy) {
+                            Text(stringResource(R.string.nearby_refresh))
+                        }
+                    }
+                    if (catalog?.isEmpty() == true) Text(stringResource(R.string.nearby_catalog_empty))
+                    if (catalog != null) TextButton(onClick = { catalogReload++ }, enabled = !catalogBusy && !locating) {
+                        Text(stringResource(R.string.nearby_refresh))
+                    }
+                    if (!catalog.isNullOrEmpty()) {
+                        OutlinedTextField(catalogQuery, { catalogQuery = it.take(120) },
+                            singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            label = { Text(stringResource(R.string.nearby_catalog_find_city)) })
+                        if (permission) {
+                            TextButton(onClick = {
+                                locationJob = coroutineScope.launch {
+                                    locating = true
+                                    try {
+                                        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                                            catalogLocation = currentFix(context.applicationContext)?.takeIf {
+                                                it.point.valid && it.accuracyMeters.isFinite() && it.accuracyMeters in 0f..1800f
+                                            }?.point
+                                        }
+                                    } catch (e: CancellationException) { throw e }
+                                    catch (_: Exception) { catalogLocation = null }
+                                    finally { locating = false }
+                                }
+                            }, enabled = !catalogBusy && !locating) {
+                                Text(stringResource(if (locating) R.string.nearby_catalog_locating else R.string.nearby_catalog_locate))
+                            }
+                        } else {
+                            TextButton(onClick = onAllowLocation, enabled = !catalogBusy) {
+                                Text(stringResource(R.string.nearby_allow_location))
+                            }
+                        }
+                        if (suggested.isEmpty()) Text(stringResource(R.string.nearby_catalog_no_city),
+                            style = MaterialTheme.typography.bodySmall)
+                        LazyColumn(Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(cities, key = { it.key }) { city ->
+                                val installed = city.value.all { entry -> packs.any(entry::matches) }
+                                val totalKb = ((city.value.sumOf { it.sizeBytes } + 1023) / 1024).toInt()
+                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(city.key, style = MaterialTheme.typography.titleSmall)
+                                    if (city.key in suggested) Text(stringResource(R.string.nearby_catalog_current_city),
+                                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                    city.value.forEach { entry ->
+                                        Text("${entry.attribution} · ${entry.license}", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    Text(stringResource(R.string.nearby_catalog_size, city.value.size, totalKb),
+                                        style = MaterialTheme.typography.bodySmall)
+                                    if (installed) Text(stringResource(R.string.nearby_catalog_current_version),
+                                        style = MaterialTheme.typography.labelSmall)
+                                    OutlinedButton(onClick = { downloadCity(city.value) }, enabled = !catalogBusy) {
+                                        Text(stringResource(if (installed) R.string.nearby_catalog_redownload else R.string.nearby_catalog_download))
+                                    }
+                                    HorizontalDivider()
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { catalogOpen = false; sources = true },
+                enabled = !catalogBusy && !locating) { Text(stringResource(R.string.nearby_done)) } }
+        )
+    }
     if (keyDialog) AlertDialog(
         onDismissRequest = { keyDialog = false; apiKey = ""; keyError = false },
         title = { Text(stringResource(R.string.nearby_geoapify_key)) },
@@ -273,7 +404,7 @@ internal fun NearbyCardsPanel(
             coroutineScope.launch {
                 val ok = withContext(Dispatchers.IO) { GeoapifyPlaces.saveApiKey(context.applicationContext, apiKey) }
                 keyError = !ok
-                if (ok) { apiKey = ""; keyDialog = false; reloadSources(); NearbyPlaces.clear(); refresh++ }
+                if (ok) { apiKey = ""; keyDialog = false; reloadSources(); NearbyPlaces.clear() }
             }
         }, enabled = apiKey.isNotBlank()) { Text(stringResource(R.string.nearby_save)) } },
         dismissButton = { TextButton(onClick = { keyDialog = false; apiKey = ""; keyError = false }) { Text(stringResource(android.R.string.cancel)) } }
@@ -286,7 +417,7 @@ internal fun NearbyCardsPanel(
             deletePack = null
             coroutineScope.launch {
                 packError = !withContext(Dispatchers.IO) { OfflineNearbyPacks.remove(context.applicationContext, pack.id) }
-                reloadSources(); NearbyPlaces.clear(); refresh++
+                reloadSources(); NearbyPlaces.clear()
             }
         }) { Text(stringResource(R.string.nearby_remove_pack)) } },
         dismissButton = { TextButton(onClick = { deletePack = null }) { Text(stringResource(android.R.string.cancel)) } }

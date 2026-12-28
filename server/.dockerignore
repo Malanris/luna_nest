@@ -3,3 +3,8 @@ __pycache__
 .pytest_cache
 .venv
 tests
+nearby-input/
+.nearby-*
+
+nearby-data.next/
+nearby-data.backup.*/

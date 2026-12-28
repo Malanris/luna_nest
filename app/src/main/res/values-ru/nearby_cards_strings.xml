@@ -1,7 +1,7 @@
 <resources>
     <string name="nearby_title">Карты рядом</string>
     <string name="nearby_enable_summary">Предлагать карты ближайших магазинов.</string>
-    <string name="nearby_enable_explanation">Предлагать карты ближайших магазинов, пока открыт экран «Дом». Если включить, Luna Nest запросит геопозицию на этом экране и отправит сервису Overpass OpenStreetMap (Private.coffee) только округлённый район. Можно выбрать офлайн-базы без передачи геопозиции. Названия и номера карт, штрихкоды, аккаунт и точная геопозиция не передаются. Фонового слежения и истории геопозиции нет.</string>
+    <string name="nearby_enable_explanation">Включить фильтр ближайших карт и сортировку по расстоянию в разделе «Карты». Геопозиция запрашивается при использовании поиска в этом разделе. Если локальной базы недостаточно, настроенному серверу Nest или онлайн-сервису отправляется только округлённый район. Названия и номера карт, штрихкоды, аккаунт и точная геопозиция не передаются. Фонового слежения и истории геопозиции нет.</string>
     <string name="nearby_enable">Включить карты рядом</string>
     <string name="nearby_permission_needed">Разреши доступ к геопозиции при использовании приложения, чтобы находить магазины рядом. Можно выбрать приблизительную геопозицию.</string>
     <string name="nearby_allow_location">Разрешить геопозицию</string>
@@ -21,7 +21,7 @@
     <string name="nearby_save">Сохранить</string>
     <string name="nearby_permission_settings">Настройки разрешений</string>
     <string name="nearby_sources">Источники геопоиска</string>
-    <string name="nearby_sources_help">Сначала используется установленная региональная база. Иначе поиск через OpenStreetMap Overpass, затем Geoapify, если указан собственный ключ. Данные карт не отправляются.</string>
+    <string name="nearby_sources_help">Сначала используется установленная региональная база. Иначе поиск через настроенный сервер Nest, OpenStreetMap Overpass и затем Geoapify, если указан собственный ключ. Данные карт не отправляются.</string>
     <string name="nearby_offline_only">Искать только офлайн</string>
     <string name="nearby_offline_packs">Региональные офлайн-базы</string>
     <string name="nearby_import_pack">Импорт базы региона (.jsonl.gz)</string>
@@ -39,4 +39,33 @@
     <string name="nearby_geoapify_register">Получить бесплатный ключ</string>
     <string name="nearby_geoapify_consent">Сохранение ключа включит резервный поиск через Geoapify. Передаётся только округлённый район и категории; точные координаты и данные карт остаются на устройстве. Ключ хранится зашифрованным и не синхронизируется. Есть лимит запросов на устройство; общий лимит зависит от аккаунта провайдера.</string>
     <string name="nearby_key_error">Не удалось сохранить ключ. Проверь его формат и попробуй снова.</string>
+    <string name="nearby_server_title">Каталог магазинов Nest</string>
+    <string name="nearby_server_source">Сервер Nest · только округлённый район</string>
+    <string name="nearby_server_not_configured">Сервер для геопоиска не настроен.</string>
+    <string name="nearby_server_search">Использовать сервер для геопоиска</string>
+    <string name="nearby_server_settings">Настроить сервер каталога</string>
+    <string name="nearby_server_url">HTTPS-адрес сервера</string>
+    <string name="nearby_server_url_error">Укажи HTTPS-адрес без пути, учётных данных и параметров.</string>
+    <string name="nearby_server_consent">Сохранение адреса включает поиск ближайших магазинов на этом сервере (кроме режима «Только офлайн»). Передаётся только округлённый район, точные координаты и данные карт остаются на устройстве. Каталог городов и загрузка баз не передают координаты. Вход в семью не требуется.</string>
+    <string name="nearby_server_remove">Удалить сервер</string>
+    <string name="nearby_server_catalog">Скачать город с сервера</string>
+    <string name="nearby_catalog_help">Выбери город, чтобы скачать все доступные источники для офлайн-поиска. Кнопка «Определить мой город» сопоставит город с геопозицией на устройстве. Загрузка использует интернет даже в режиме офлайн-поиска.</string>
+    <string name="nearby_catalog_progress">Подготовлено источников: %1$d из %2$d</string>
+    <string name="nearby_catalog_loading">Загружаю список городов…</string>
+    <string name="nearby_catalog_installed">Установлено источников: %1$d</string>
+    <string name="nearby_catalog_error">Не удалось выполнить запрос к серверу или проверить базу. Уже установленные источники сохранены. Проверь соединение и свободное место, затем попробуй ещё раз.</string>
+    <string name="nearby_catalog_empty">На сервере пока нет региональных баз.</string>
+    <string name="nearby_catalog_find_city">Найти город</string>
+    <string name="nearby_catalog_no_city">Выбери город вручную или определи его на устройстве по геопозиции.</string>
+    <string name="nearby_catalog_current_city">Рекомендовано для твоего местоположения</string>
+    <string name="nearby_catalog_size">Источников: %1$d · %2$d КБ</string>
+    <string name="nearby_catalog_current_version">Установлено (метаданные совпадают с каталогом)</string>
+    <string name="nearby_catalog_download">Скачать город</string>
+    <string name="nearby_catalog_redownload">Скачать заново</string>
+    <string name="nearby_settings_title">Геопоиск карт</string>
+    <string name="nearby_settings_summary">Фильтр ближайших магазинов, сортировка по расстоянию, источники и региональные базы.</string>
+    <string name="nearby_map_attributions">Авторы карт и условия использования. Для каждой загруженной базы сохраняется её лицензия и указание источника.</string>
+    <string name="nearby_catalog_locate">Определить мой город</string>
+    <string name="nearby_catalog_locating">Определяю город…</string>
+    <string name="nearby_settings_back">Назад</string>
 </resources>
