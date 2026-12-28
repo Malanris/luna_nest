@@ -91,6 +91,8 @@ internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible
     }
     val settings = remember(context, revision) { nearbySearchSettings(context) }
     val permitted = remember(context, revision, refresh) { hasNearbyPermission(context) }
+    // Distinguish an explicit refresh click from periodic or lifecycle-driven queries.
+    var lastCompletedRefresh by remember(scope) { mutableIntStateOf(refresh) }
 
     var state by remember(scope, settings, permitted, cards, revision, visible, refresh) {
         mutableStateOf(CardsNearbyState(settings.enabled, permitted))
@@ -108,7 +110,8 @@ internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible
                     val mapped = withContext(Dispatchers.Default) { mapNearbyCards(context, scope, cards) }
                     if (state.status != NearbyStatus.READY) state = initial.copy(status = NearbyStatus.SEARCHING)
                     val found = NearbyPlaces.find(context, settings.offlineOnly, mapped, settings.serverOrigin,
-                        includeAllWithinRadius = true)
+                        includeAllWithinRadius = true, forceRefresh = refresh != lastCompletedRefresh)
+                    lastCompletedRefresh = refresh
                     val fix = found.fix
                     val (matches, distances) = withContext(Dispatchers.Default) {
                         val distances = if (found.status == NearbyStatus.READY)
@@ -201,6 +204,7 @@ internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, dis
             if (status != null) Text(stringResource(status))
             if (state.truncated && status != R.string.nearby_cards_partial) Text(stringResource(R.string.nearby_cards_partial))
             if (state.source == NearbySource.OFFLINE) Text(stringResource(R.string.nearby_local_source))
+            if (state.source == NearbySource.SERVER) Text(stringResource(R.string.nearby_server_source))
             state.attributions.distinct().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         } }, confirmButton = { TextButton(onClick = { attributionOpen = false }) { Text(stringResource(R.string.nearby_done)) } })
 }

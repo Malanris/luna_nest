@@ -122,6 +122,9 @@ can see network metadata; choose a trusted server. The downloaded public
 packs are validated by checksum and installed locally. City suggestions and
 distance matching use foreground location on the device. Offline-only mode
 continues to prevent map-provider search requests; downloads are user-initiated.
+From 0.2.17 an explicitly enabled Nest catalogue server is preferred even when
+regional packs are downloaded, so operator corrections are included. Disable
+server geosearch or enable offline-only mode to prefer local data.
 Settings for nearby cards are separate from Home; distance and filter controls
 are on card lists. No background location permission or telemetry is added.
 

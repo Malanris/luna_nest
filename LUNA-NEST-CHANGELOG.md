@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## Android 0.2.17 (test build)
+
+- Prefer the explicitly enabled server catalogue over downloaded snapshots, including operator-added, corrected or removed stores. Keep offline-only mode and automatic offline fallback. Explicit refresh re-queries the server with a short cooldown; automatic refresh uses a shorter five-minute server cache. Show the selected source. No server update.
+
 ## Android 0.2.16 (test build)
 
 - Add a persistent distance-display checkbox beside map information for personal and family cards. Reserve one compact line for distance before geosearch results arrive; hide it entirely when unchecked. Filtering and distance sorting remain independent. No server update.

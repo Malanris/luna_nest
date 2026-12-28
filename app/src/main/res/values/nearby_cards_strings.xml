@@ -1,7 +1,7 @@
 <resources>
     <string name="nearby_title">Cards nearby</string>
     <string name="nearby_enable_summary">Find loyalty cards for nearby stores.</string>
-    <string name="nearby_enable_explanation">Enable nearby filtering and distance sorting in Cards. While the Cards screen is open and nearby search is requested, the app obtains a foreground location fix. If a local pack cannot answer, only a rounded area is sent to your configured Nest server or online map provider. No card name, number, barcode, account or exact location is sent. No background location or location history.</string>
+    <string name="nearby_enable_explanation">Enable nearby filtering and distance sorting in Cards. While the Cards screen is open and nearby search is requested, the app obtains a foreground location fix. If server geosearch is enabled, the configured Nest server is queried first; downloaded packs are the fallback. Without it, local packs are used first. Remote search sends only a rounded area. No card name, number, barcode, account or exact location is sent. No background location or location history.</string>
     <string name="nearby_enable">Enable nearby cards</string>
     <string name="nearby_permission_needed">Allow location while using the app to find nearby stores. You can choose approximate location.</string>
     <string name="nearby_allow_location">Allow location</string>
@@ -21,7 +21,7 @@
     <string name="nearby_save">Save</string>
     <string name="nearby_permission_settings">Open permission settings</string>
     <string name="nearby_sources">Map sources</string>
-    <string name="nearby_sources_help">Use a downloaded regional pack first. Otherwise try your configured Nest server, OpenStreetMap Overpass, then Geoapify if you configured your own key. No card data is sent.</string>
+    <string name="nearby_sources_help">When enabled, the configured Nest server takes priority so operator updates are included. Downloaded packs work without it. Otherwise try local packs, OpenStreetMap Overpass, then Geoapify if configured. Offline-only disables all remote searches. No card data is sent.</string>
     <string name="nearby_offline_only">Offline search only</string>
     <string name="nearby_offline_packs">Regional offline packs</string>
     <string name="nearby_import_pack">Import regional database (.jsonl.gz)</string>
@@ -30,7 +30,7 @@
     <string name="nearby_pack_docs">How to get regional packs</string>
     <string name="nearby_pack_info">%1$d places · %2$s</string>
     <string name="nearby_remove_pack">Remove pack</string>
-    <string name="nearby_local_source">Offline database · no location sent</string>
+    <string name="nearby_local_source">Offline database · local data</string>
     <string name="nearby_no_offline_pack">No offline database covers this location. Import a region or turn off offline-only search.</string>
     <string name="nearby_geoapify_configured">Fallback ready (a key is stored on this device).</string>
     <string name="nearby_geoapify_not_configured">Optional online fallback; your own free API key is required.</string>
@@ -46,7 +46,7 @@
     <string name="nearby_server_settings">Configure catalog server</string>
     <string name="nearby_server_url">HTTPS server address</string>
     <string name="nearby_server_url_error">Enter an HTTPS origin without a path, account or query.</string>
-    <string name="nearby_server_consent">Saving this address enables nearby search on this server (unless offline-only is enabled). Only a rounded area is sent, while exact GPS and card data stay on your device. The city catalog and downloads do not send your coordinates. No family login is required.</string>
+    <string name="nearby_server_consent">Saving this address enables and prioritizes nearby search on this server (unless offline-only is enabled), even with downloaded packs. Only a rounded area is sent, while exact GPS and card data stay on your device. The city catalog and downloads do not send your coordinates. No family login is required.</string>
     <string name="nearby_server_remove">Remove server</string>
     <string name="nearby_server_catalog">Download a city from the server</string>
     <string name="nearby_catalog_help">Choose a city to download all available map sources for offline search. Use Find my current city to match a city on your device. Downloads use the internet even in offline-only search mode.</string>
