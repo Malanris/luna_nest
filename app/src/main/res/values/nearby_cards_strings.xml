@@ -1,7 +1,7 @@
 <resources>
     <string name="nearby_title">Cards nearby</string>
     <string name="nearby_enable_summary">Find loyalty cards for nearby stores.</string>
-    <string name="nearby_enable_explanation">Suggest cards for nearby stores when Home is open. If enabled, Luna Nest will request your location on this screen and send only a rounded area to the Private.coffee OpenStreetMap Overpass service. No card name, number, barcode, account or exact location is sent. No background location or location history.</string>
+    <string name="nearby_enable_explanation">Suggest cards for nearby stores when Home is open. If enabled, Luna Nest will request your location on this screen and send only a rounded area to the Private.coffee OpenStreetMap Overpass service. You can instead choose local offline packs without sending location. No card name, number, barcode, account or exact location is sent. No background location or location history.</string>
     <string name="nearby_enable">Enable nearby cards</string>
     <string name="nearby_permission_needed">Allow location while using the app to find nearby stores. You can choose approximate location.</string>
     <string name="nearby_allow_location">Allow location</string>
@@ -20,4 +20,23 @@
     <string name="nearby_done">Close</string>
     <string name="nearby_save">Save</string>
     <string name="nearby_permission_settings">Open permission settings</string>
+    <string name="nearby_sources">Map sources</string>
+    <string name="nearby_sources_help">Use a downloaded regional store pack first. Otherwise try OpenStreetMap Overpass, then Geoapify if you configured your own key. No card data is sent.</string>
+    <string name="nearby_offline_only">Offline search only</string>
+    <string name="nearby_offline_packs">Regional offline packs</string>
+    <string name="nearby_import_pack">Import regional database (.jsonl.gz)</string>
+    <string name="nearby_pack_error">Could not read the regional pack. Existing packs were not changed.</string>
+    <string name="nearby_pack_empty">No offline database installed yet.</string>
+    <string name="nearby_pack_docs">How to get regional packs</string>
+    <string name="nearby_pack_info">%1$d places · %2$s</string>
+    <string name="nearby_remove_pack">Remove pack</string>
+    <string name="nearby_local_source">Offline database · no location sent</string>
+    <string name="nearby_no_offline_pack">No offline database covers this location. Import a region or turn off offline-only search.</string>
+    <string name="nearby_geoapify_configured">Fallback ready (a key is stored on this device).</string>
+    <string name="nearby_geoapify_not_configured">Optional online fallback; your own free API key is required.</string>
+    <string name="nearby_geoapify_key">Set Geoapify API key</string>
+    <string name="nearby_geoapify_remove">Remove API key</string>
+    <string name="nearby_geoapify_register">Get a free API key</string>
+    <string name="nearby_geoapify_consent">Saving a key enables Geoapify as an online fallback. Only a rounded area and fixed categories are sent; exact coordinates and card details stay on your device. Your key is encrypted locally and is not synced. Usage is capped per device; your provider quota is account-wide.</string>
+    <string name="nearby_key_error">Could not save the key. Check its format and try again.</string>
 </resources>

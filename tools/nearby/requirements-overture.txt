@@ -1,0 +1,3 @@
+overturemaps==2.2.0
+pyarrow==27.0.0
+shapely==2.2.0

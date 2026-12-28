@@ -1,7 +1,7 @@
 <resources>
     <string name="nearby_title">Карты рядом</string>
     <string name="nearby_enable_summary">Предлагать карты ближайших магазинов.</string>
-    <string name="nearby_enable_explanation">Предлагать карты ближайших магазинов, пока открыт экран «Дом». Если включить, Luna Nest запросит геопозицию на этом экране и отправит сервису Overpass OpenStreetMap (Private.coffee) только округлённый район. Названия и номера карт, штрихкоды, аккаунт и точная геопозиция не передаются. Фонового слежения и истории геопозиции нет.</string>
+    <string name="nearby_enable_explanation">Предлагать карты ближайших магазинов, пока открыт экран «Дом». Если включить, Luna Nest запросит геопозицию на этом экране и отправит сервису Overpass OpenStreetMap (Private.coffee) только округлённый район. Можно выбрать офлайн-базы без передачи геопозиции. Названия и номера карт, штрихкоды, аккаунт и точная геопозиция не передаются. Фонового слежения и истории геопозиции нет.</string>
     <string name="nearby_enable">Включить карты рядом</string>
     <string name="nearby_permission_needed">Разреши доступ к геопозиции при использовании приложения, чтобы находить магазины рядом. Можно выбрать приблизительную геопозицию.</string>
     <string name="nearby_allow_location">Разрешить геопозицию</string>
@@ -20,4 +20,23 @@
     <string name="nearby_done">Закрыть</string>
     <string name="nearby_save">Сохранить</string>
     <string name="nearby_permission_settings">Настройки разрешений</string>
+    <string name="nearby_sources">Источники геопоиска</string>
+    <string name="nearby_sources_help">Сначала используется установленная региональная база. Иначе поиск через OpenStreetMap Overpass, затем Geoapify, если указан собственный ключ. Данные карт не отправляются.</string>
+    <string name="nearby_offline_only">Искать только офлайн</string>
+    <string name="nearby_offline_packs">Региональные офлайн-базы</string>
+    <string name="nearby_import_pack">Импорт базы региона (.jsonl.gz)</string>
+    <string name="nearby_pack_error">Не удалось прочитать региональную базу. Установленные базы не изменены.</string>
+    <string name="nearby_pack_empty">Офлайн-базы ещё не установлены.</string>
+    <string name="nearby_pack_docs">Где взять региональные базы</string>
+    <string name="nearby_pack_info">%1$d мест · %2$s</string>
+    <string name="nearby_remove_pack">Удалить базу</string>
+    <string name="nearby_local_source">Офлайн-база · координаты не отправляются</string>
+    <string name="nearby_no_offline_pack">Для этого района нет офлайн-базы. Импортируй регион или выключи режим «Только офлайн».</string>
+    <string name="nearby_geoapify_configured">Резервный поиск готов (ключ сохранён на устройстве).</string>
+    <string name="nearby_geoapify_not_configured">Дополнительный онлайн-поиск. Нужен собственный бесплатный API-ключ.</string>
+    <string name="nearby_geoapify_key">Указать ключ Geoapify</string>
+    <string name="nearby_geoapify_remove">Удалить ключ</string>
+    <string name="nearby_geoapify_register">Получить бесплатный ключ</string>
+    <string name="nearby_geoapify_consent">Сохранение ключа включит резервный поиск через Geoapify. Передаётся только округлённый район и категории; точные координаты и данные карт остаются на устройстве. Ключ хранится зашифрованным и не синхронизируется. Есть лимит запросов на устройство; общий лимит зависит от аккаунта провайдера.</string>
+    <string name="nearby_key_error">Не удалось сохранить ключ. Проверь его формат и попробуй снова.</string>
 </resources>

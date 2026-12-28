@@ -24,11 +24,14 @@ import java.net.URL
 import java.net.URLEncoder
 import kotlin.coroutines.resume
 
-internal enum class NearbyStatus { IDLE, SEARCHING, READY, NO_LOCATION, IMPRECISE, UNAVAILABLE }
+internal enum class NearbyStatus { IDLE, SEARCHING, READY, NO_LOCATION, IMPRECISE, UNAVAILABLE, NO_OFFLINE_PACK }
+internal enum class NearbySource { OVERPASS, GEOAPIFY, OFFLINE }
 internal data class NearbyState(
     val status: NearbyStatus = NearbyStatus.IDLE,
     val fix: GeoFix? = null,
     val places: List<NearbyPlace> = emptyList(),
+    val source: NearbySource? = null,
+    val packs: List<OfflinePack> = emptyList(),
 )
 internal fun hasNearbyPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
@@ -116,7 +119,7 @@ private fun queryPlaces(cell: GeoPoint): List<NearbyPlace> {
         conn.readTimeout = 18_000
         conn.instanceFollowRedirects = false
         conn.doOutput = true
-        conn.setRequestProperty("User-Agent", "LunaNest/0.2.5 (https://github.com/Malanris/luna_nest)")
+        conn.setRequestProperty("User-Agent", "LunaNest/0.2.6 (https://github.com/Malanris/luna_nest)")
         conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
         conn.setRequestProperty("Accept", "application/json")
         val bytes = body.toByteArray(Charsets.UTF_8)
@@ -141,7 +144,7 @@ private fun queryPlaces(cell: GeoPoint): List<NearbyPlace> {
 /** Process-local cache only, bounded to one grid cell. Rate limit protects the public map service. */
 internal object NearbyPlaces {
     private val lock = Mutex()
-    private data class Cache(val cell: GeoPoint, val timestamp: Long, val places: List<NearbyPlace>)
+    private data class Cache(val cell: GeoPoint, val timestamp: Long, val places: List<NearbyPlace>, val source: NearbySource)
     private var cache: Cache? = null
     private var earliestRequest = 0L
     private const val CACHE_TTL = 20 * 60_000L
@@ -150,28 +153,42 @@ internal object NearbyPlaces {
 
     suspend fun clear() = lock.withLock { cache = null }
 
-    suspend fun find(context: Context): NearbyState {
+    suspend fun find(context: Context, offlineOnly: Boolean = false, cards: List<NearbyCard> = emptyList()): NearbyState {
         val fix = try { currentFix(context) } catch (e: CancellationException) { throw e }
             catch (_: Exception) { null } ?: return NearbyState(NearbyStatus.NO_LOCATION)
         if (!fix.point.valid || !fix.accuracyMeters.isFinite() || fix.accuracyMeters !in 0f..1800f)
             return NearbyState(NearbyStatus.IMPRECISE)
+        // A covering downloaded pack is preferred; it needs no connection and never sends GPS.
+        val offline = try { withContext(Dispatchers.IO) { OfflineNearbyPacks.query(context, fix.point) } }
+            catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        val offlineState = offline?.let { NearbyState(NearbyStatus.READY, fix, it.places, NearbySource.OFFLINE, it.packs) }
+        fun useful(places: List<NearbyPlace>) =
+            if (cards.isEmpty()) places.isNotEmpty() else matchNearbyCards(cards, fix, places).isNotEmpty()
+        if (offlineState != null && (offlineOnly || useful(offlineState.places))) return offlineState
+        if (offlineOnly) return NearbyState(NearbyStatus.NO_OFFLINE_PACK)
         val cell = roundedSearchPoint(fix.point)
         return lock.withLock {
             val now = SystemClock.elapsedRealtime()
-            cache?.takeIf { it.cell == cell && now - it.timestamp in 0..CACHE_TTL }?.let {
-                return@withLock NearbyState(NearbyStatus.READY, fix, it.places)
+            val cached = cache?.takeIf { it.cell == cell && now - it.timestamp in 0..CACHE_TTL }
+            var primary = cached?.let { NearbyState(NearbyStatus.READY, fix, it.places, it.source) }
+            if (primary != null && (useful(primary.places) || primary.source == NearbySource.GEOAPIFY))
+                return@withLock primary
+            if (cached == null && now >= earliestRequest) {
+                earliestRequest = now + REQUEST_GAP
+                try {
+                    val places = withContext(Dispatchers.IO) { queryPlaces(cell) }
+                    cache = Cache(cell, SystemClock.elapsedRealtime(), places, NearbySource.OVERPASS)
+                    primary = NearbyState(NearbyStatus.READY, fix, places, NearbySource.OVERPASS)
+                    if (useful(places)) return@withLock primary
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { earliestRequest = SystemClock.elapsedRealtime() + FAILURE_GAP }
             }
-            if (now < earliestRequest) return@withLock NearbyState(NearbyStatus.UNAVAILABLE)
-            earliestRequest = now + REQUEST_GAP
-            try {
-                val places = withContext(Dispatchers.IO) { queryPlaces(cell) }
-                cache = Cache(cell, SystemClock.elapsedRealtime(), places)
-                NearbyState(NearbyStatus.READY, fix, places)
-            } catch (e: CancellationException) { throw e }
-            catch (_: Exception) {
-                earliestRequest = SystemClock.elapsedRealtime() + FAILURE_GAP
-                NearbyState(NearbyStatus.UNAVAILABLE)
-            }
+            // Independent provider limits: do not make a failing Overpass request before every fallback.
+            val places = withContext(Dispatchers.IO) { GeoapifyPlaces.query(context, cell) }
+            if (places != null) {
+                cache = Cache(cell, SystemClock.elapsedRealtime(), places, NearbySource.GEOAPIFY)
+                NearbyState(NearbyStatus.READY, fix, places, NearbySource.GEOAPIFY)
+            } else primary ?: offlineState ?: NearbyState(NearbyStatus.UNAVAILABLE)
         }
     }
 }

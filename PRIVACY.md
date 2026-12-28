@@ -81,3 +81,20 @@ feature can be turned off in Home; the map cache is then cleared. Optional
 card-to-chain aliases remain local to the device and are keyed by card and
 profile/family; they are not sent to Overpass or synced. Map data ©
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+In version 0.2.6, public regional POI packs from Geofabrik or Overture Maps can
+be imported into an indexed on-device cache. The packs contain public store
+coordinates and names, not user coordinates, identities or card data. The
+import and nearest-place lookup need no network. If "Offline search only" is
+enabled, no map-provider requests are made. Packs can be removed separately
+and are not synchronized or included in backups. Source attribution and
+license are displayed for each pack.
+
+Users may additionally choose Geoapify as a fallback by supplying their own
+key. That key is encrypted locally using Android Keystore and is not included
+in requests to other map providers, logs, backups or family sync. Geoapify
+receives the key, rounded area and fixed categories; no exact location, card
+details, account or family identity are included. Geoapify's privacy policy:
+https://www.geoapify.com/privacy-policy/. Only timestamps and request counts
+are stored for quota limiting. The provider account quota is separate from the
+app's conservative per-device limits.

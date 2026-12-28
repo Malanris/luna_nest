@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## 0.2.6 (test build)
+
+- Nearby cards now prefer imported regional offline public-place packs from Geofabrik/OpenStreetMap or Overture Maps, with source attribution, atomic validated imports, indexed on-device lookup and an offline-only switch. Packs are independent of cards and stay on this device.
+- Optional Geoapify fallback when Overpass is unavailable; a user-provided key is encrypted locally and requests use only a rounded region and fixed categories, with conservative quotas. No bundled key or billing account.
+- New source controls in Home → Nearby cards → Map sources. No server update is required.
+
 ## 0.2.5 (test build)
 
 - Optional foreground Nearby cards panel on Home for personal and family cards. Suggests the exact card near any matching branch of the chain; user can set a local chain alias separately from the card name. Rounded area only is sent to OpenStreetMap Overpass, with on-device matching, no background tracking and no persisted position history.
