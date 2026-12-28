@@ -46,6 +46,15 @@ http://:8080 {
     handle @moderator {
         reverse_proxy api:8000
     }
+    @active_logo {
+        method GET HEAD
+        path /v1/logos/images/*
+    }
+    handle @active_logo {
+        reverse_proxy api:8000 {
+            header_up -Authorization
+        }
+    }
     handle {
         respond 404
     }
@@ -216,6 +225,13 @@ def configure(source):
                 with opener.open(Request("http://127.0.0.1:18084/_internal/logos-admin/list",headers={"Authorization":"Bearer "+secret}),timeout=3) as r:
                     result=json.load(r)
                     if not isinstance(result.get("logos"),list) or not isinstance(result.get("pending"),list):raise ValueError("moderator response")
+                for entry in result["logos"]:
+                    id_=entry.get("id","")
+                    if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?",id_):raise ValueError("invalid image ID")
+                    with opener.open("http://127.0.0.1:18084/v1/logos/images/"+id_,timeout=3) as r:
+                        png=r.read(48*1024+1)
+                        if r.headers.get_content_type()!="image/png" or len(png)>48*1024 or not png.startswith(b"\x89PNG\r\n\x1a\n") or hashlib.sha256(png).hexdigest()!=entry.get("sha256"):
+                            raise ValueError("active image integrity")
                 break
             except Exception as exc:last=diagnostic(exc);time.sleep(2)
         else:raise RuntimeError(f"Local moderator API failed readiness check ({last})")
