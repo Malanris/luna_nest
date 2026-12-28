@@ -22,4 +22,9 @@
     <string name="nest_shared_return">Вернуть в работу</string>
     <string name="nest_shared_complete">Отметить готовым</string>
     <string name="nest_shared_reopen">Вернуть в работу</string>
+    <string name="nest_shared_people">От: %1$s · Кому: %2$s</string>
+    <string name="nest_shared_pending_short">Ожидает синхронизации</string>
+    <string name="nest_shared_conflict_short">Конфликт синхронизации</string>
+    <string name="nest_shared_task_actions">Действия с делом</string>
+    <string name="nest_shared_task_close">Закрыть</string>
 </resources>

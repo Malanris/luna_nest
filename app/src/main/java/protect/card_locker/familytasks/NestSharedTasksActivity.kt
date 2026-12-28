@@ -20,11 +20,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,12 +41,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.CancellationException
@@ -100,6 +105,10 @@ internal fun SharedTasksScreen(
     var transfer by remember(current.scope) { mutableStateOf<TransferDialog?>(null) }
     var transferMessage by remember(current.scope) { mutableStateOf<Int?>(null) }
     var loadingTransfer by remember(current.scope) { mutableStateOf(false) }
+    // Resolve these IDs against the current scoped rows, never retain a stale task for an action.
+    var detailId by remember(current.scope) { mutableStateOf<String?>(null) }
+    var deleteId by remember(current.scope) { mutableStateOf<String?>(null) }
+    var conflictId by remember(current.scope) { mutableStateOf<String?>(null) }
     fun openTransfer(row: SharedTaskRow? = null) {
         val expected = current.scope ?: return
         loadingTransfer = true
@@ -113,6 +122,18 @@ internal fun SharedTasksScreen(
             } catch (_: Exception) {
                 transferMessage = R.string.nest_task_transfer_failed
             } finally { loadingTransfer = false }
+        }
+    }
+
+    fun choose(taskId: String, action: SharedTaskMenuAction) {
+        val row = current.rows.firstOrNull { it.envelope.taskId == taskId } ?: return
+        if (action !in row.menuActions(actor) || (action == SharedTaskMenuAction.COPY && loadingTransfer)) return
+        detailId = null
+        when (action) {
+            SharedTaskMenuAction.COPY -> openTransfer(row)
+            SharedTaskMenuAction.EDIT -> editing = row
+            SharedTaskMenuAction.DELETE -> deleteId = taskId
+            else -> action.transition?.let { model.act(account, row, it) }
         }
     }
 
@@ -140,77 +161,50 @@ internal fun SharedTasksScreen(
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(current.conflicts, key = { "blocked-" + it.envelope.opId }) { row ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        SelectionContainer {
-                            Column {
-                                Text(row.details.title, style = MaterialTheme.typography.titleMedium)
-                                if (row.details.note.isNotBlank()) Text(row.details.note)
-                            }
-                        }
-                        Text(stringResource(R.string.nest_shared_conflict))
-                        TextButton(onClick = { model.discardConflict(account, row.envelope.opId) }) {
-                            Text(stringResource(R.string.nest_shared_discard))
-                        }
-                    }
-                }
+                SharedTaskCompactCard(row = row, actor = actor, memberNames = memberNames,
+                    isConflict = true, actions = listOf(SharedTaskMenuAction.DISCARD),
+                    onOpen = { conflictId = row.envelope.opId },
+                    onAction = { if (it == SharedTaskMenuAction.DISCARD) conflictId = row.envelope.opId })
             }
             if (current.rows.isEmpty() && !current.working) item {
                 Text(stringResource(R.string.nest_shared_empty))
             }
             items(current.rows, key = { it.envelope.taskId }) { row ->
-                val person = row.envelope.assigneeId
-                var confirmDelete by remember { mutableStateOf(false) }
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(row.details.title, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(when (row.envelope.status) {
-                            "review" -> R.string.nest_shared_review
-                            "done" -> R.string.nest_shared_done
-                            else -> R.string.nest_shared_open
-                        }), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (person != null) Text(stringResource(R.string.nest_shared_assignee,
-                            if (person == actor) stringResource(R.string.nest_task_me)
-                            else memberNames[person] ?: stringResource(R.string.nest_shared_member)))
-                        if (row.details.note.isNotBlank()) Text(row.details.note)
-                        if (!row.pending && actor != null) {
-                            if (row.incomingCopy(actor) != null)
-                                TextButton(enabled = !loadingTransfer, onClick = { openTransfer(row) },
-                                    modifier = Modifier.testTag("nest_task_transfer_download")) {
-                                    Text(stringResource(R.string.nest_task_transfer_to_device))
-                                }
-                            val positive = listOf(SharedTaskAction.SUBMIT, SharedTaskAction.ACCEPT, SharedTaskAction.COMPLETE,
-                                SharedTaskAction.REOPEN).firstOrNull { row.envelope.result(actor, it) != null }
-                            positive?.let { action ->
-                                Button(onClick = { model.act(account, row, action) }) {
-                                    Text(stringResource(action.label()))
-                                }
-                            }
-                            if (row.envelope.result(actor, SharedTaskAction.RETURN) != null)
-                                TextButton(onClick = { model.act(account, row, SharedTaskAction.RETURN) }) {
-                                    Text(stringResource(R.string.nest_shared_return))
-                                }
-                            if (row.envelope.status == "open" && row.envelope.ownerId == actor)
-                                TextButton(onClick = { editing = row }) { Text(stringResource(R.string.nest_shared_edit)) }
-                            if (row.envelope.result(actor, SharedTaskAction.DELETE) != null)
-                                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.nest_task_delete)) }
-                        }
-                    }
-                }
-                if (confirmDelete) AlertDialog(
-                    onDismissRequest = { confirmDelete = false },
-                    title = { Text(stringResource(R.string.nest_task_delete)) },
-                    text = { Text(stringResource(R.string.nest_task_delete_confirm)) },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            confirmDelete = false
-                            model.act(account, row, SharedTaskAction.DELETE)
-                        }) { Text(stringResource(R.string.nest_task_delete)) }
-                    },
-                    dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(android.R.string.cancel)) } }
-                )
+                SharedTaskCompactCard(row = row, actor = actor, memberNames = memberNames,
+                    actions = row.menuActions(actor), copyEnabled = !loadingTransfer,
+                    onOpen = { detailId = row.envelope.taskId },
+                    onAction = { choose(row.envelope.taskId, it) })
             }
         }
+    }
+
+    // Tapping a row shows the full note and the very same authorized actions as its menu.
+    current.rows.firstOrNull { it.envelope.taskId == detailId }?.let { row ->
+        SharedTaskDetailsDialog(row, actor, memberNames, row.menuActions(actor), !loadingTransfer,
+            onDismiss = { detailId = null }, onAction = { choose(row.envelope.taskId, it) })
+    }
+    current.conflicts.firstOrNull { it.envelope.opId == conflictId }?.let { conflict ->
+        SharedTaskDetailsDialog(conflict, actor, memberNames, listOf(SharedTaskMenuAction.DISCARD),
+            copyEnabled = false, isConflict = true, onDismiss = { conflictId = null },
+            onAction = {
+                if (it == SharedTaskMenuAction.DISCARD) {
+                    conflictId = null
+                    model.discardConflict(account, conflict.envelope.opId)
+                }
+            })
+    }
+    current.rows.firstOrNull { it.envelope.taskId == deleteId && SharedTaskMenuAction.DELETE in it.menuActions(actor) }?.let { row ->
+        AlertDialog(onDismissRequest = { deleteId = null },
+            title = { Text(stringResource(R.string.nest_task_delete)) },
+            text = { Text(stringResource(R.string.nest_task_delete_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteId = null
+                    model.act(account, row, SharedTaskAction.DELETE)
+                }) { Text(stringResource(R.string.nest_task_delete)) }
+            }, dismissButton = {
+                TextButton(onClick = { deleteId = null }) { Text(stringResource(android.R.string.cancel)) }
+            })
     }
 
     transfer?.takeIf { it.preview.scope == current.scope }?.let { dialog ->
@@ -286,13 +280,125 @@ internal fun SharedTasksScreen(
     }
 }
 
-private fun SharedTaskAction.label() = when (this) {
-    SharedTaskAction.SUBMIT -> R.string.nest_shared_submit
-    SharedTaskAction.ACCEPT -> R.string.nest_shared_accept
-    SharedTaskAction.REOPEN -> R.string.nest_shared_reopen
-    SharedTaskAction.RETURN -> R.string.nest_shared_return
-    SharedTaskAction.DELETE -> R.string.nest_task_delete
-    SharedTaskAction.COMPLETE -> R.string.nest_shared_complete
+/** These are view actions; actual mutations still enforce the existing role and status rules. */
+internal enum class SharedTaskMenuAction(val transition: SharedTaskAction?, val label: Int) {
+    COMPLETE(SharedTaskAction.COMPLETE, R.string.nest_shared_complete),
+    SUBMIT(SharedTaskAction.SUBMIT, R.string.nest_shared_submit),
+    ACCEPT(SharedTaskAction.ACCEPT, R.string.nest_shared_accept),
+    RETURN(SharedTaskAction.RETURN, R.string.nest_shared_return),
+    REOPEN(SharedTaskAction.REOPEN, R.string.nest_shared_reopen),
+    COPY(null, R.string.nest_task_transfer_to_device),
+    EDIT(null, R.string.nest_shared_edit),
+    DELETE(SharedTaskAction.DELETE, R.string.nest_task_delete),
+    DISCARD(null, R.string.nest_shared_discard)
+}
+
+internal fun SharedTaskRow.menuActions(actor: String?): List<SharedTaskMenuAction> {
+    if (pending || actor == null || envelope.deleted) return emptyList()
+    return buildList {
+        listOf(SharedTaskMenuAction.SUBMIT, SharedTaskMenuAction.ACCEPT, SharedTaskMenuAction.COMPLETE,
+            SharedTaskMenuAction.REOPEN, SharedTaskMenuAction.RETURN).forEach { action ->
+            if (envelope.result(actor, requireNotNull(action.transition)) != null) add(action)
+        }
+        if (incomingCopy(actor) != null) add(SharedTaskMenuAction.COPY)
+        if (envelope.status == "open" && envelope.ownerId == actor) add(SharedTaskMenuAction.EDIT)
+        if (envelope.result(actor, SharedTaskAction.DELETE) != null) add(SharedTaskMenuAction.DELETE)
+    }
+}
+
+/** A self-assigned task belongs to its creator, even though its assignee ID is null on the wire. */
+internal fun SharedTaskEnvelope.peopleForList(actor: String?): Pair<String,String>? {
+    val recipient = assigneeId ?: ownerId
+    return if (ownerId == actor && recipient == actor) null else ownerId to recipient
+}
+
+@Composable
+private fun sharedTaskPerson(id: String, actor: String?, memberNames: Map<String,String>): String =
+    if (id == actor) stringResource(R.string.nest_task_me)
+    else memberNames[id]?.takeIf { it.isNotBlank() } ?: stringResource(R.string.nest_shared_member)
+
+@Composable
+private fun taskStatus(row: SharedTaskRow, isConflict: Boolean): String {
+    val state = stringResource(if (isConflict) R.string.nest_shared_conflict_short else when (row.envelope.status) {
+        "review" -> R.string.nest_shared_review
+        "done" -> R.string.nest_shared_done
+        else -> R.string.nest_shared_open
+    })
+    return if (row.pending && !isConflict) "$state · ${stringResource(R.string.nest_shared_pending_short)}" else state
+}
+
+@Composable
+private fun taskDatesAndPriority(row: SharedTaskRow): String {
+    val date = row.details.due?.let { planDateLabel(it, FormatStyle.MEDIUM) }
+    val priority = when (row.details.priority) {
+        "high" -> stringResource(R.string.nest_task_priority_high)
+        "low" -> stringResource(R.string.nest_task_priority_low)
+        else -> null
+    }
+    return listOfNotNull(date, priority).joinToString(" · ")
+}
+
+@Composable
+private fun SharedTaskCompactCard(row: SharedTaskRow, actor: String?, memberNames: Map<String,String>,
+    actions: List<SharedTaskMenuAction>, onOpen: () -> Unit, onAction: (SharedTaskMenuAction) -> Unit,
+    copyEnabled: Boolean = true, isConflict: Boolean = false) {
+    var openMenu by remember { mutableStateOf(false) }
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth().testTag("nest_shared_task_row_${row.envelope.taskId}")) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(row.details.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
+                val extra = taskDatesAndPriority(row)
+                Text(listOf(taskStatus(row, isConflict), extra).filter { it.isNotBlank() }.joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = if (isConflict) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                row.envelope.peopleForList(actor)?.let { (owner, recipient) ->
+                    Text(stringResource(R.string.nest_shared_people, sharedTaskPerson(owner, actor, memberNames),
+                        sharedTaskPerson(recipient, actor, memberNames)), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (actions.isNotEmpty()) Box {
+                IconButton(onClick = { openMenu = true }, modifier = Modifier.testTag("nest_shared_task_menu_${row.envelope.taskId}")) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.nest_shared_task_actions))
+                }
+                DropdownMenu(expanded = openMenu, onDismissRequest = { openMenu = false }) {
+                    actions.forEach { action ->
+                        DropdownMenuItem(text = { Text(stringResource(action.label)) },
+                            enabled = action != SharedTaskMenuAction.COPY || copyEnabled,
+                            modifier = Modifier.testTag(if (action == SharedTaskMenuAction.COPY) "nest_task_transfer_download"
+                                else "nest_shared_task_action_${action.name.lowercase()}"),
+                            onClick = { openMenu = false; onAction(action) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharedTaskDetailsDialog(row: SharedTaskRow, actor: String?, memberNames: Map<String,String>,
+    actions: List<SharedTaskMenuAction>, copyEnabled: Boolean, onDismiss: () -> Unit,
+    onAction: (SharedTaskMenuAction) -> Unit, isConflict: Boolean = false) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(row.details.title) }, text = {
+        Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState())
+            .testTag("nest_shared_task_details"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(taskStatus(row, isConflict), color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.nest_shared_people,
+                sharedTaskPerson(row.envelope.ownerId, actor, memberNames),
+                sharedTaskPerson(row.envelope.assigneeId ?: row.envelope.ownerId, actor, memberNames)))
+            val extra = taskDatesAndPriority(row)
+            if (extra.isNotBlank()) Text(extra, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (isConflict) Text(stringResource(R.string.nest_shared_conflict), color = MaterialTheme.colorScheme.error)
+            if (row.details.note.isNotBlank()) SelectionContainer { Text(row.details.note) }
+            actions.forEach { action ->
+                TextButton(onClick = { onAction(action) }, enabled = action != SharedTaskMenuAction.COPY || copyEnabled,
+                    modifier = Modifier.fillMaxWidth()) { Text(stringResource(action.label)) }
+            }
+        }
+    }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.nest_shared_task_close)) } })
 }
 
 

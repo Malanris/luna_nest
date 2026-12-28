@@ -1,5 +1,10 @@
 # Luna Nest changelog
 
+## 0.2.10 (test build)
+
+- Compact family task cards: title, status, due date/priority when present and creator/recipient for tasks involving another member. Tap to see full notes and available actions; the overflow menu exposes the same role-checked actions without expanding the list.
+- Preserve the existing assignment/review and offline synchronization rules, with no server changes.
+
 ## 0.2.9 (test build)
 
 - Remove false-positive Luhn checks for loyalty card numbers and barcodes, including migration of local cards to the family. Preserve independent number, barcode, and QR values exactly; retain actual format and length checks.
