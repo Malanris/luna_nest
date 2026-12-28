@@ -76,6 +76,20 @@ class NearbyCardListTest {
         assertEquals(nearbyQueryKey(first, false, false), nearbyQueryKey(CardsNearbyState(), false, false))
     }
 
+    @Test fun labelForUnmatchedCardsOnlyAfterSuccessfulSearch() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val ready = CardsNearbyState(enabled = true, permission = true, status = NearbyStatus.READY,
+            distances = mapOf("near" to 410.0), searchedIds = setOf("near", "far"))
+        assertEquals(context.getString(R.string.nearby_distance, 400), cardStoreDistanceLabel(context, ready, "near"))
+        assertEquals(context.getString(R.string.nearby_distance_outside_radius), cardStoreDistanceLabel(context, ready, "far"))
+        assertNull(cardStoreDistanceLabel(context, ready, "not-searched"))
+        for (status in NearbyStatus.entries.filter { it != NearbyStatus.READY }) {
+            assertNull(cardStoreDistanceLabel(context, ready.copy(status = status), "far"))
+            assertNull(cardStoreDistanceLabel(context, ready.copy(status = status), "near"))
+        }
+        assertEquals(listOf("near", "far"), sortByStoreDistance(listOf("far", "near"), ready.distances) { it })
+    }
+
     @Test fun nearestFilterIsNarrowerThanDistanceSortAndMissingCardsRemainUnknown() {
         val fix = GeoFix(GeoPoint(55.0, 83.0), 15f)
         val cards = listOf(NearbyCard("nearest", "My store", "Пятёрочка"), NearbyCard("farther", "Магнит"), NearbyCard("unknown", "Лента"))

@@ -28,4 +28,6 @@
     <string name="nest_brand_logo_replace_icon">Сменить иконку карты</string>
     <string name="nest_brand_logo_editor_family_notice">Семейная карта. Своя иконка сохранится только на этом устройстве вместе с картой.</string>
     <string name="nest_brand_logo_card_saved_image_error">Карта сохранена, но не удалось сохранить иконку. Можно выбрать её снова при просмотре карты.</string>
+    <string name="nest_brand_logo_settings_title">Логотипы магазинов</string>
+    <string name="nest_brand_logo_settings_summary">Автоматические логотипы, сервер каталога, обновление, предложения и поиск в Wikimedia.</string>
 </resources>

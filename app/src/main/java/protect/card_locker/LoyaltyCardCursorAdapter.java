@@ -45,16 +45,16 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     protected SparseBooleanArray mSelectedItems;
     protected SparseBooleanArray mAnimationItemsIndex;
     private boolean mReverseAllAnimations = false;
-    private java.util.Map<Integer, Double> nearbyDistances = java.util.Collections.emptyMap();
+    private java.util.Map<Integer, String> nearbyDistanceLabels = java.util.Collections.emptyMap();
 
     private static final Object DISTANCE_PAYLOAD = new Object();
-    public void setNearbyDistances(java.util.Map<Integer, Double> distances) {
-        nearbyDistances = new java.util.HashMap<>(distances);
+    public void setNearbyDistanceLabels(java.util.Map<Integer, String> labels) {
+        nearbyDistanceLabels = new java.util.HashMap<>(labels);
     }
 
-    public void updateNearbyDistances(java.util.Map<Integer, Double> distances) {
-        if (nearbyDistances.equals(distances)) return;
-        setNearbyDistances(distances);
+    public void updateNearbyDistanceLabels(java.util.Map<Integer, String> labels) {
+        if (nearbyDistanceLabels.equals(labels)) return;
+        setNearbyDistanceLabels(labels);
         // Only rendered label payloads; do not reparse records or reload their images.
         if (getItemCount() > 0) notifyItemRangeChanged(0, getItemCount(), DISTANCE_PAYLOAD);
     }
@@ -69,15 +69,9 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     }
 
     private void bindNearbyDistance(LoyaltyCardListItemViewHolder holder, int id) {
-        Double distance = nearbyDistances.get(id);
-        if (distance == null || Double.isNaN(distance) || Double.isInfinite(distance) || distance < 0) {
-            holder.mNearbyDistanceField.setVisibility(View.GONE);
-            holder.mNearbyDistanceField.setText(null);
-        } else {
-            int meters = (int) Math.max(100, Math.round(distance / 100) * 100);
-            holder.mNearbyDistanceField.setText(mContext.getString(R.string.nearby_distance, meters));
-            holder.mNearbyDistanceField.setVisibility(View.VISIBLE);
-        }
+        String label = nearbyDistanceLabels.get(id);
+        holder.mNearbyDistanceField.setText(label);
+        holder.mNearbyDistanceField.setVisibility(label == null ? View.GONE : View.VISIBLE);
     }
     private static final java.util.concurrent.ThreadPoolExecutor THUMBNAIL_WORKER =
             new java.util.concurrent.ThreadPoolExecutor(2, 2, 30, java.util.concurrent.TimeUnit.SECONDS,

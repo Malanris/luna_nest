@@ -28,4 +28,6 @@
     <string name="nest_brand_logo_replace_icon">Change card icon</string>
     <string name="nest_brand_logo_editor_family_notice">Family card. Your custom icon stays on this device and is saved with the card.</string>
     <string name="nest_brand_logo_card_saved_image_error">Card saved, but the image could not be saved. You can choose it again when viewing the card.</string>
+    <string name="nest_brand_logo_settings_title">Store logos</string>
+    <string name="nest_brand_logo_settings_summary">Automatic logos, catalogue server, refresh, suggestions and Wikimedia search.</string>
 </resources>

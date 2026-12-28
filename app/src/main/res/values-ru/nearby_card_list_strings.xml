@@ -3,8 +3,9 @@
     <string name="nearby_cards_sort_distance">По расстоянию до магазина</string>
     <string name="nearby_cards_attribution">Источники карты</string>
     <string name="nearby_cards_enable_in_settings">Включи «Карты рядом» в настройках, чтобы фильтровать и сортировать карты по геопозиции.</string>
-    <string name="nearby_cards_distance_hint">Примерное расстояние по прямой до подходящего магазина. Карты без известного расстояния идут последними.</string>
+    <string name="nearby_cards_distance_hint">Примерное расстояние по прямой. «&gt; 2 км» означает, что в радиусе 2 км не найдено подходящего магазина; данные карты могут быть неполными. При сортировке по расстоянию такие карты идут последними.</string>
     <string name="nearby_cards_empty_filter">Нет ближайших карт, подходящих под текущие фильтры.</string>
     <string name="nearby_cards_wait_filter">Ближайшие карты появятся, когда будут доступны геопозиция и данные карты.</string>
     <string name="nearby_cards_partial">Результаты поиска в этом районе ограничены; некоторые магазины могут отсутствовать.</string>
+    <string name="nearby_distance_outside_radius">&gt; 2 км</string>
 </resources>

@@ -39,6 +39,7 @@ internal data class CardsNearbyState(
     val source: NearbySource? = null,
     val attributions: List<String> = emptyList(),
     val truncated: Boolean = false,
+    val searchedIds: Set<String> = emptySet(),
 )
 
 /** Only membership or relative rank can change the card cursor. Raw metre/status changes cannot. */
@@ -51,6 +52,15 @@ internal fun nearbyQueryKey(state: CardsNearbyState, filtered: Boolean, distance
 /** Accuracy is approximate and no walking route is calculated. Unknown distance has no label. */
 internal fun cardStoreDistanceMeters(distance: Double): Int =
     ((distance / 100).roundToInt() * 100).coerceAtLeast(100)
+
+/** Not found within the search radius is not a measured distance; only show after a successful search. */
+internal fun cardStoreDistanceLabel(context: Context, state: CardsNearbyState, id: String): String? {
+    if (state.status != NearbyStatus.READY) return null
+    val known = state.distances[id]?.takeIf { it.isFinite() && it in 0.0..2000.0 }
+    return if (known != null) context.getString(R.string.nearby_distance, cardStoreDistanceMeters(known))
+        else if (id in state.searchedIds) context.getString(R.string.nearby_distance_outside_radius)
+        else null
+}
 
 /** A stable sort: known nearest distances first, unknowns retain their ordinary card order. */
 internal fun <T> sortByStoreDistance(rows: List<T>, distances: Map<String, Double>, id: (T) -> String): List<T> =
@@ -112,7 +122,9 @@ internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible
                         null -> emptyList()
                     }
                     state = initial.copy(status = found.status, distances = distances,
-                        nearbyIds = matches, source = found.source, attributions = attribution, truncated = found.truncated)
+                        nearbyIds = matches, source = found.source, attributions = attribution, truncated = found.truncated,
+                        searchedIds = if (found.status == NearbyStatus.READY) mapped.filter { networkKey(it.network) != null }
+                            .map { it.id }.toSet() else emptySet())
                     delay(5 * 60_000L)
                 }
             } finally { state = initial }
@@ -131,7 +143,7 @@ internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, dis
     }
     var attributionOpen by remember { mutableStateOf(false) }
     val active = filtered || distanceOrder
-    val showDistanceHint = distanceOrder && state.status == NearbyStatus.READY && state.distances.isNotEmpty()
+    val showDistanceHint = state.status == NearbyStatus.READY && state.searchedIds.isNotEmpty()
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
             FilterChip(selected = filtered, onClick = { onFilter(!filtered) },

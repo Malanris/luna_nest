@@ -148,9 +148,9 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                             binding.expiry.visibility = View.GONE
                             binding.infoDivider.visibility = View.GONE
                             binding.cardId.visibility = View.GONE
-                            val distance = nearby.distances[row.id]
-                            binding.nearbyDistance.visibility = if (distance == null) View.GONE else View.VISIBLE
-                            binding.nearbyDistance.text = distance?.let { context.getString(R.string.nearby_distance, cardStoreDistanceMeters(it)) }
+                            val distanceLabel = cardStoreDistanceLabel(context, nearby, row.id)
+                            binding.nearbyDistance.visibility = if (distanceLabel == null) View.GONE else View.VISIBLE
+                            binding.nearbyDistance.text = distanceLabel
                             binding.store.visibility = if (row.pending || logo != null) View.VISIBLE else View.GONE
                             binding.store.text = if (row.pending && logo != null) card.name + " · " + context.getString(R.string.shared_cards_pending)
                                 else if (row.pending) context.getString(R.string.shared_cards_pending) else card.name

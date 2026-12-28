@@ -205,6 +205,12 @@
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".preferences.LogoSettingsActivity"
+            android:exported="false"
+            android:label="@string/nest_brand_logo_settings_title"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".cardlogo.LogoSuggestionActivity"
             android:exported="false"
             android:label="@string/logo_suggestion_title"

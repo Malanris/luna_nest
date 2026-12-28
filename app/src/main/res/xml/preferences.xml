@@ -85,42 +85,11 @@
             android:summary="@string/nearby_settings_summary"
             app:iconSpaceReserved="false" />
 
-        <SwitchPreferenceCompat
-            android:widgetLayout="@layout/preference_material_switch"
-            android:defaultValue="false"
-            android:key="nest_brand_logos_enabled"
-            android:title="@string/nest_brand_logo_title"
-            android:summary="@string/nest_brand_logo_summary"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
-
         <Preference
-            android:key="nest_brand_logos_server"
-            android:title="@string/nest_brand_logo_server"
-            android:summary="@string/nest_brand_logo_server_unset"
+            android:key="nest_brand_logo_settings"
+            android:title="@string/nest_brand_logo_settings_title"
+            android:summary="@string/nest_brand_logo_settings_summary"
             app:iconSpaceReserved="false" />
-
-        <Preference
-            android:key="nest_brand_logos_refresh"
-            android:title="@string/nest_brand_logo_refresh"
-            android:summary="@string/nest_brand_logo_refresh_summary"
-            app:iconSpaceReserved="false" />
-
-        <Preference
-            android:key="nest_brand_logo_suggestion"
-            android:title="@string/logo_suggestion_title"
-            android:summary="@string/logo_suggestion_settings_summary"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
-
-        <SwitchPreferenceCompat
-            android:widgetLayout="@layout/preference_material_switch"
-            android:key="nest_brand_logos_wiki"
-            android:title="@string/nest_brand_logo_wiki"
-            android:summary="@string/nest_brand_logo_wiki_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
 
         <ListPreference
             android:key="@string/setting_key_column_count_portrait"

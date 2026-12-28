@@ -44,6 +44,7 @@ import protect.card_locker.nearby.CardsNearbyControls
 import protect.card_locker.nearby.rememberCardsNearby
 import protect.card_locker.nearby.NearbyStatus
 import protect.card_locker.nearby.nearbyQueryKey
+import protect.card_locker.nearby.cardStoreDistanceLabel
 import androidx.compose.runtime.LaunchedEffect
 import protect.card_locker.familytasks.NestSharedTasksModel
 import protect.card_locker.familytasks.SharedTaskScope
@@ -762,21 +763,23 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         if (localNearbyState == state) return
         val queryChanged = nearbyQueryKey(localNearbyState, localNearbyFilter, localDistanceOrder) !=
             nearbyQueryKey(state, localNearbyFilter, localDistanceOrder)
-        val distanceChanged = localNearbyState.distances != state.distances
+        val distanceChanged = localDistanceLabels(localNearbyState) != localDistanceLabels(state)
         val statusChanged = localNearbyState.status != state.status
         localNearbyState = state
         if (!::mAdapter.isInitialized) return
         // Metric-only updates must not replace the cursor, close action mode or decode thumbnails again.
         if (queryChanged) updateLoyaltyCardList(false, false)
         else {
-            if (distanceChanged) mAdapter.updateNearbyDistances(localDistanceMap())
+            if (distanceChanged) mAdapter.updateNearbyDistanceLabels(localDistanceLabels(state))
             if (statusChanged && localNearbyFilter) updateNearbyEmptyMessage()
         }
     }
 
-    private fun localDistanceMap() = localNearbyState.distances.mapNotNull { (id, distance) ->
-        id.toIntOrNull()?.let { it to distance }
-    }.toMap()
+    private fun localDistanceLabels(state: CardsNearbyState = localNearbyState): Map<Int, String> =
+        (state.searchedIds + state.distances.keys).mapNotNull { id ->
+            val cardId = id.toIntOrNull() ?: return@mapNotNull null
+            cardStoreDistanceLabel(this, state, id)?.let { cardId to it }
+        }.toMap()
 
     private fun updateNearbyEmptyMessage() {
         if (localNearbyFilter && mAdapter.itemCount == 0 && mLoyaltyCardCount > 0) {
@@ -794,7 +797,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         val archive = if (mAdapter.showingArchivedCards()) DBHelper.LoyaltyCardArchiveFilter.All
             else DBHelper.LoyaltyCardArchiveFilter.Unarchived
         val query = nearbyQueryKey(localNearbyState, localNearbyFilter, localDistanceOrder)
-        mAdapter.setNearbyDistances(localDistanceMap())
+        mAdapter.setNearbyDistanceLabels(localDistanceLabels())
         if (updateCount) mAdapter.invalidateThumbnails()
         val previousCursor = mAdapter.mCursor
         mAdapter.swapCursor(DBHelper.getNearbyLoyaltyCardCursor(

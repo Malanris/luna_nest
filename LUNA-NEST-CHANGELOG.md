@@ -1,5 +1,10 @@
 # Luna Nest changelog
 
+## Android 0.2.13 (test build)
+
+- Show “> 2 km” for cards whose store was not found within the search radius after a successful nearby query; these remain last in distance order. A failed or unavailable location search shows no such label. The info dialog explains incomplete map coverage.
+- Move the five merchant logo settings into their own screen without changing saved preferences. No additional server update required.
+
 ## Server 0.2.13 (test build; works with Android 0.2.12)
 
 - Repair active logo previews through the narrow loopback moderator gateway.
