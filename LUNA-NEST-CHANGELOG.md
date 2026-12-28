@@ -1,5 +1,10 @@
 # Luna Nest changelog
 
+## 0.2.12 (test build)
+
+- Show the Luna Nest title and general Settings entry only on Home. Move card search, sorting and personal card menu to a bottom bar above navigation, in both personal and family spaces; keep the keyboard clear of that bar.
+- Compact the nearby-card controls into a chip and icons, keeping map attribution and the distance explanation behind the information button. No server update.
+
 ## 0.2.11 (test build)
 
 - Show family task participants above the title in both compact cards and expanded details: author → assignee, or name (self) for tasks assigned to their own creator. Use real member display names instead of "Me"; different account IDs with identical names still show both roles. No server update.

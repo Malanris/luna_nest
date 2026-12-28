@@ -344,7 +344,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, windowInsets ->
             val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             val insets = windowInsets.getInsets(
-                if (usesNestInlineEditor(nestSection)) bars or WindowInsetsCompat.Type.ime() else bars
+                if (usesNestKeyboard(nestSection)) bars or WindowInsetsCompat.Type.ime() else bars
             )
             val margins = view.layoutParams as ViewGroup.MarginLayoutParams
             if (margins.leftMargin != insets.left || margins.topMargin != insets.top ||
@@ -426,7 +426,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (nestSection == NestSection.CARDS && mSearchView?.isIconified == false) {
+                if (nestSection == NestSection.CARDS && !nestUsesFamilyRecords && mSearchView?.isIconified == false) {
                     mSearchView?.isIconified = true
                 } else if (opensNestHome && nestSection != NestSection.HOME) {
                     selectNestSection(NestSection.HOME)
@@ -447,7 +447,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             else R.color.md_theme_light_primary
         binding.toolbar.setTitleTextColor(ContextCompat.getColor(this, toolbarColor))
         binding.toolbar.setBackgroundColor(Utils.resolveBackgroundColor(this))
-        supportActionBar?.setTitle(R.string.nest_brand)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
 
         nestUsesFamilyRecords = NestLocalProfileGuard(applicationContext).restrictToPrimary()
         localNearbyFilter = savedState?.getBoolean("nearby_cards_filter", false) ?: false
@@ -597,6 +597,9 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private fun usesNestInlineEditor(section: NestSection): Boolean =
         section == NestSection.SHOPPING || section == NestSection.TASKS
 
+    private fun usesNestKeyboard(section: NestSection): Boolean =
+        section == NestSection.CARDS || usesNestInlineEditor(section)
+
     private fun selectNestSection(target: NestSection) {
         openLocalPlanReminder = false
         selectNestLocalSection(target)
@@ -605,7 +608,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private fun selectNestLocalSection(target: NestSection) {
         val previous = nestSection
         if (previous == target) return
-        if (previous == NestSection.CARDS || usesNestInlineEditor(previous)) {
+        if (usesNestKeyboard(previous)) {
             currentFocus?.clearFocus()
             ViewCompat.getWindowInsetsController(binding.root)?.hide(WindowInsetsCompat.Type.ime())
         }
@@ -617,7 +620,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         )
         cardsWorkActive = false
         nestSection = target
-        if (usesNestInlineEditor(previous) || usesNestInlineEditor(target)) {
+        if (usesNestKeyboard(previous) || usesNestKeyboard(target)) {
             ViewCompat.requestApplyInsets(binding.root)
         }
         nestPageSwitcher.show(nestPage(target), direction) {
@@ -1116,12 +1119,6 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             R.id.action_import_export -> {
                 startActivity(
                     Intent(applicationContext, ImportExportActivity::class.java)
-                )
-                return true
-            }
-            R.id.action_settings -> {
-                mSettingsLauncher.launch(
-                    Intent(applicationContext, SettingsActivity::class.java)
                 )
                 return true
             }

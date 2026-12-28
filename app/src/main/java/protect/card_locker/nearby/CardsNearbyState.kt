@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,13 +125,13 @@ internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible
 @Composable
 internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, distanceOrder: Boolean,
     onFilter: (Boolean) -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     // Permission dialog may return without a full activity lifecycle transition on some Android versions.
     val allowLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         onRefresh()
     }
     var attributionOpen by remember { mutableStateOf(false) }
     val active = filtered || distanceOrder
+    val showDistanceHint = distanceOrder && state.status == NearbyStatus.READY && state.distances.isNotEmpty()
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
             FilterChip(selected = filtered, onClick = { onFilter(!filtered) },
@@ -136,11 +139,11 @@ internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, dis
                 modifier = Modifier.testTag("nearby_cards_filter"))
             if (state.enabled && state.permission && state.status != NearbyStatus.IDLE) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onRefresh, enabled = state.status != NearbyStatus.SEARCHING) {
-                        Text(stringResource(R.string.nearby_refresh))
+                    IconButton(onClick = onRefresh, enabled = state.status != NearbyStatus.SEARCHING) {
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.nearby_refresh))
                     }
-                    if (state.attributions.isNotEmpty()) TextButton(onClick = { attributionOpen = true }) {
-                        Text(stringResource(R.string.nearby_cards_attribution))
+                    if (state.attributions.isNotEmpty() || showDistanceHint) IconButton(onClick = { attributionOpen = true }) {
+                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.nearby_cards_attribution))
                     }
                 }
             }
@@ -162,14 +165,7 @@ internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, dis
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (state.truncated) Text(stringResource(R.string.nearby_cards_partial), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (distanceOrder && state.status == NearbyStatus.READY && state.distances.isNotEmpty()) {
-                Text(stringResource(R.string.nearby_cards_distance_hint), style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (!state.enabled) TextButton(onClick = {
-                context.startActivity(NearbySettingsActivity.intent(context))
-            }) { Text(stringResource(R.string.settings)) }
-            else if (!state.permission) TextButton(onClick = {
+            if (state.enabled && !state.permission) TextButton(onClick = {
                 allowLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
             }) { Text(stringResource(R.string.nearby_allow_location)) }
         }
@@ -178,6 +174,7 @@ internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, dis
         title = { Text(stringResource(R.string.nearby_cards_attribution)) },
         text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (showDistanceHint) Text(stringResource(R.string.nearby_cards_distance_hint))
             if (state.source == NearbySource.OFFLINE) Text(stringResource(R.string.nearby_local_source))
             state.attributions.distinct().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         } }, confirmButton = { TextButton(onClick = { attributionOpen = false }) { Text(stringResource(R.string.nearby_done)) } })

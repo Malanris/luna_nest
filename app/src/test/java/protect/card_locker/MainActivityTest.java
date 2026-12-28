@@ -248,7 +248,7 @@ public class MainActivityTest {
         final Menu menu = shadowOf(activity).getOptionsMenu();
         assertNotNull(menu);
 
-        // The settings, import/export, groups, search and add button should be present
+        // Card controls remain available; general Settings is now only on Home.
         assertEquals(menu.size(), 7);
         assertEquals("Search", menu.findItem(R.id.action_search).getTitle().toString());
         assertEquals("Sort", menu.findItem(R.id.action_sort).getTitle().toString());
@@ -257,6 +257,26 @@ public class MainActivityTest {
         assertEquals("Import/export", menu.findItem(R.id.action_import_export).getTitle().toString());
         assertEquals("About", menu.findItem(R.id.action_about).getTitle().toString());
         assertEquals("Settings", menu.findItem(R.id.action_settings).getTitle().toString());
+        assertFalse(menu.findItem(R.id.action_settings).isVisible());
+    }
+
+    @Test
+    public void cardToolbarIsBelowCardBodyAndHasNoBrandTitle() {
+        MainActivity activity = Robolectric.setupActivity(MainActivity.class);
+        LinearLayout page = activity.findViewById(R.id.nestCardsPage);
+        View body = activity.findViewById(R.id.nestCardsBody);
+        androidx.appcompat.widget.Toolbar toolbar = activity.findViewById(R.id.toolbar);
+        assertEquals(LinearLayout.VERTICAL, page.getOrientation());
+        assertEquals(body, page.getChildAt(0));
+        assertEquals(toolbar, page.getChildAt(1));
+        assertTrue(toolbar.getTitle() == null || toolbar.getTitle().length() == 0);
+        page.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY));
+        page.layout(0, 0, 480, 900);
+        assertTrue(body.getHeight() > 0);
+        assertTrue(toolbar.getHeight() > 0);
+        assertEquals(body.getBottom(), toolbar.getTop());
+        assertEquals(page.getHeight(), toolbar.getBottom());
     }
 
     @Test

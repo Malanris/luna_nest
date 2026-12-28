@@ -1,6 +1,7 @@
 package protect.card_locker
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +29,21 @@ class NestHomeActivityTest {
         assertEquals(1, sizes.map { it.height }.distinct().size)
         assertTrue(sizes.all { it.height > 0 && it.width > 0 })
         assertTrue(sizes.maxOf { it.width } - sizes.minOf { it.width } <= 1)
+    }
+
+    @Test
+    fun onlyHomeDisplaysBrandAndGeneralSettings() {
+        rule.onNodeWithTag("nest_home_header").assertIsDisplayed()
+        rule.onNodeWithTag("nest_home_settings").assertIsDisplayed()
+        for (section in listOf("CARDS", "SHOPPING", "PLANS", "TASKS")) {
+            rule.onNodeWithTag("nest_nav_$section").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithTag("nest_home_header").assertIsNotDisplayed()
+            rule.onNodeWithTag("nest_home_settings").assertIsNotDisplayed()
+        }
+        rule.onNodeWithTag("nest_nav_HOME").performClick()
+        rule.onNodeWithTag("nest_home_header").assertIsDisplayed()
+        rule.onNodeWithTag("nest_home_settings").assertIsDisplayed()
     }
 
     @Test

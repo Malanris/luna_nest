@@ -146,19 +146,21 @@ internal fun NestDashboard(
         modifier = Modifier.fillMaxSize()
     ) {
         Column {
-            Row(
-                Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.nest_brand),
-                    Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                IconButton(onClick = onSettings) {
-                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
+            if (section == NestSection.HOME) {
+                Row(
+                    Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 8.dp).testTag("nest_home_header"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.nest_brand),
+                        Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    IconButton(onClick = onSettings, modifier = Modifier.testTag("nest_home_settings")) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings))
+                    }
                 }
             }
             if (section == NestSection.CARDS && cardsContent != null) {
