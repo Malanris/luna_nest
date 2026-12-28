@@ -1,0 +1,11 @@
+[Unit]
+Description=Process queued Luna Nest signed updates
+
+[Timer]
+OnBootSec=20s
+OnUnitInactiveSec=15s
+AccuracySec=5s
+Unit=luna-nest-update.service
+
+[Install]
+WantedBy=timers.target

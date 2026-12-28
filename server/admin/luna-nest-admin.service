@@ -1,0 +1,34 @@
+[Unit]
+Description=Luna Nest authenticated administration UI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=luna-nest-admin
+Group=luna-nest-admin
+WorkingDirectory=/opt/luna-nest-admin
+EnvironmentFile=/etc/luna-nest-admin/listen.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/luna-nest-admin/venv/bin/python -m uvicorn web:app_factory --factory --host ${LISTEN_IP} --port 18083 --ssl-keyfile /etc/luna-nest-admin/internal-tls.key --ssl-certfile /etc/luna-nest-admin/internal-tls.crt --no-proxy-headers --no-access-log --limit-concurrency 20 --timeout-keep-alive 5
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/luna-nest-admin
+InaccessiblePaths=-/run/docker.sock -/var/run/docker.sock
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

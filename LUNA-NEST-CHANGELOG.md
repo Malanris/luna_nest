@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## Server Admin v1 (test build; separate from Android 0.2.7)
+
+- Optional separate HTTPS admin interface with password + TOTP, signed API update packages, independent restricted web account, fixed host updater, protected backup and preflight checks. Requires one-time operator bootstrap; does not change ordinary family authentication or APK.
+
 ## 0.2.7 (test build)
 
 - Optional Nest HTTPS server provides public nearby-place search, regional catalog and verified city-pack downloads. Matching card names and calculating exact distance remain on the device; offline-only still blocks map-provider requests.
