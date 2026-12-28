@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -36,11 +37,13 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -71,6 +74,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -93,12 +98,21 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import protect.card_locker.R
 import protect.card_locker.pantry.PantryConnection
 import protect.card_locker.pantry.PantryScreen
 import protect.card_locker.pantry.rememberLocalPantry
 
-private enum class ShoppingDialog { CREATE_LIST, RENAME_LIST, DELETE_LIST, EDIT_ITEM, CLEAR_BOUGHT }
+/** Readable green on both AMOLED/dark surfaces and the light theme. */
+@Composable
+internal fun shoppingStockAccent(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.4f) Color(0xFF9AD8B3) else Color(0xFF216B40)
+
+internal fun shoppingProgress(entries: List<ShoppingEntry>): Float =
+    if (entries.isEmpty()) 0f else entries.count { it.bought }.toFloat() / entries.size
+
+private enum class ShoppingDialog { CREATE_LIST, RENAME_LIST, DELETE_LIST, EDIT_ITEM, DELETE_ITEM, CLEAR_BOUGHT }
 
 @Composable
 internal fun NestShoppingScreen(
@@ -108,7 +122,7 @@ internal fun NestShoppingScreen(
     var pantryOpen by rememberSaveable { mutableStateOf(false) }
     val defaultName = stringResource(R.string.nest_shopping_default_list)
     Column(modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = if (pantryOpen) 1 else 0) {
+        TabRow(selectedTabIndex = if (pantryOpen) 1 else 0, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
             Tab(selected = !pantryOpen, onClick = { pantryOpen = false },
                 text = { Text(stringResource(R.string.nest_pantry_shopping_tab)) })
             Tab(selected = pantryOpen, onClick = { pantryOpen = true },
@@ -165,7 +179,7 @@ private fun NestShoppingListContent(
             Box(Modifier.weight(1f)) {
                 TextButton(onClick = { listsMenu = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(list?.name ?: defaultName, modifier = Modifier.weight(1f), maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
+                        overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                     Icon(Icons.Filled.ArrowDropDown, stringResource(R.string.nest_shopping_pick_list))
                 }
                 DropdownMenu(expanded = listsMenu, onDismissRequest = { listsMenu = false }) {
@@ -206,6 +220,18 @@ private fun NestShoppingListContent(
             }
         }
 
+        // The progress line remains compact and makes the list's overall state visible even when
+        // purchased items are hidden in a side drawer.
+        if (entries.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LinearProgressIndicator(progress = { shoppingProgress(entries) },
+                    modifier = Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(4.dp)).testTag("shopping_progress"),
+                    color = shoppingStockAccent(), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+                Text(stringResource(R.string.nest_shopping_progress, bought.size, entries.size),
+                    style = MaterialTheme.typography.labelMedium, color = shoppingStockAccent())
+            }
+        }
         if (canEdit) ShoppingQuickInput(enabled = !state.loading && !state.error) { name, quantity, onFinished ->
             model.addQuick(list?.id, defaultName, name, quantity, onFinished)
         }
@@ -245,17 +271,19 @@ private fun NestShoppingListContent(
                     val toBuyPane: @Composable (Modifier) -> Unit = { paneModifier ->
                         ShoppingPane(
                             pending, boughtPane = false, nothingPurchased = bought.isEmpty(),
-                            scroll = pendingScroll, modifier = paneModifier,
+                            scroll = pendingScroll, modifier = paneModifier, canEdit = canEdit,
                             boughtCountAction = if (side) bought.size else null, onOpenBought = openDrawer,
-                            onToggle = { if (canEdit) model.mark(it, true) }, onEdit = { if (canEdit) open(ShoppingDialog.EDIT_ITEM, it) }
+                            onToggle = { if (canEdit) model.mark(it, true) }, onEdit = { if (canEdit) open(ShoppingDialog.EDIT_ITEM, it) },
+                            onDelete = { if (canEdit) open(ShoppingDialog.DELETE_ITEM, it) }
                         )
                     }
                     val boughtPane: @Composable (Modifier, Boolean) -> Unit = { paneModifier, close ->
                         ShoppingPane(
                             bought, boughtPane = true, nothingPurchased = bought.isEmpty(),
-                            scroll = boughtScroll, modifier = paneModifier,
+                            scroll = boughtScroll, modifier = paneModifier, canEdit = canEdit,
                             onClose = if (close) ({ drawer = false }) else null,
-                            onToggle = { if (canEdit) model.mark(it, false) }, onEdit = { if (canEdit) open(ShoppingDialog.EDIT_ITEM, it) }
+                            onToggle = { if (canEdit) model.mark(it, false) }, onEdit = { if (canEdit) open(ShoppingDialog.EDIT_ITEM, it) },
+                            onDelete = { if (canEdit) open(ShoppingDialog.DELETE_ITEM, it) }
                         )
                     }
                     // Measure against the window only here. The pane split aligns with a physical hinge.
@@ -356,9 +384,15 @@ private fun NestShoppingListContent(
             ) { model.removeBought(existing.id); dismiss() }
         }
         ShoppingDialog.EDIT_ITEM -> chosenEntry?.let { existing ->
-            ShoppingItemDialog(existing, dismiss, { model.remove(existing); dismiss() }) { name, quantity, category ->
+            ShoppingItemDialog(existing, entries.map { it.category }.filter { it.isNotBlank() }.distinct(), dismiss, { model.remove(existing); dismiss() }) { name, quantity, category ->
                 model.edit(existing, name, quantity, category)
                 dismiss()
+            }
+        }
+        ShoppingDialog.DELETE_ITEM -> chosenEntry?.let { existing ->
+            ShoppingConfirmDialog(R.string.nest_shopping_delete_item,
+                stringResource(R.string.nest_shopping_delete_item_confirm, existing.name), dismiss) {
+                model.remove(existing); dismiss()
             }
         }
         null -> Unit
@@ -403,14 +437,14 @@ internal fun ShoppingQuickInput(
             label = { Text(stringResource(R.string.nest_shopping_quick_name)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit(true) }),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(14.dp)
         )
         OutlinedTextField(
-            quantity, { quantity = it }, modifier = Modifier.width(92.dp).then(enterModifier),
+            quantity, { quantity = it }, modifier = Modifier.width(88.dp).then(enterModifier),
             label = { Text(stringResource(R.string.nest_shopping_quick_quantity)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit(true) }),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(14.dp)
         )
         FilledIconButton(onClick = { submit(false) }, enabled = enabled && !saving && name.isNotBlank(),
             modifier = Modifier.padding(top = 5.dp).size(48.dp)) {
@@ -422,18 +456,21 @@ internal fun ShoppingQuickInput(
 @Composable
 private fun ShoppingPane(
     entries: List<ShoppingEntry>, boughtPane: Boolean, nothingPurchased: Boolean, scroll: LazyListState,
-    modifier: Modifier = Modifier, boughtCountAction: Int? = null, onOpenBought: () -> Unit = {},
-    onClose: (() -> Unit)? = null, onToggle: (ShoppingEntry) -> Unit, onEdit: (ShoppingEntry) -> Unit
+    modifier: Modifier = Modifier, canEdit: Boolean, boughtCountAction: Int? = null, onOpenBought: () -> Unit = {},
+    onClose: (() -> Unit)? = null, onToggle: (ShoppingEntry) -> Unit, onEdit: (ShoppingEntry) -> Unit,
+    onDelete: (ShoppingEntry) -> Unit
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.height(48.dp).fillMaxWidth().padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(if (boughtPane) R.string.nest_shopping_show_bought else R.string.nest_shopping_to_buy_count,
                 entries.size), Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.titleMedium)
+                style = MaterialTheme.typography.titleMedium,
+                color = if (boughtPane) shoppingStockAccent() else MaterialTheme.colorScheme.onSurface)
             if (boughtCountAction != null) {
                 TextButton(onClick = onOpenBought) {
-                    Text(stringResource(R.string.nest_shopping_show_bought, boughtCountAction), maxLines = 1)
+                    Text(stringResource(R.string.nest_shopping_show_bought, boughtCountAction), maxLines = 1,
+                        color = shoppingStockAccent())
                 }
             }
             if (onClose != null) {
@@ -450,20 +487,16 @@ private fun ShoppingPane(
             contentPadding = PaddingValues(top = 6.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (entries.isEmpty()) {
                 item("empty") {
-                    Text(stringResource(when {
-                        boughtPane -> R.string.nest_shopping_none_bought
-                        nothingPurchased -> R.string.nest_shopping_first_item
-                        else -> R.string.nest_shopping_all_bought
-                    }), Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    ShoppingEmptyPane(boughtPane, nothingPurchased)
                 }
             }
             categories.forEach { (category, group) ->
-                if (category.isNotBlank()) item("category-$category") {
-                    Text(category, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                if (category.isNotBlank() || categories.size > 1) item("category-$category") {
+                    Text(category.ifBlank { stringResource(R.string.nest_shopping_uncategorized) }, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 items(group, key = { "item-${it.id}" }) { entry ->
-                    ShoppingEntryRow(entry, { onToggle(entry) }, { onEdit(entry) })
+                    ShoppingEntryRow(entry, canEdit, { onToggle(entry) }, { onEdit(entry) }, { onDelete(entry) })
                 }
             }
             if (boughtPane && entries.isNotEmpty()) item("reuse-hint") {
@@ -475,28 +508,65 @@ private fun ShoppingPane(
 }
 
 @Composable
-private fun ShoppingEntryRow(entry: ShoppingEntry, onToggle: () -> Unit, onEdit: () -> Unit) {
+private fun ShoppingEmptyPane(boughtPane: Boolean, nothingPurchased: Boolean) {
+    val complete = !boughtPane && !nothingPurchased
+    Surface(Modifier.fillMaxWidth().padding(top = 7.dp), shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 22.dp, horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(if (complete) Icons.Filled.Check else Icons.Filled.ShoppingCart, contentDescription = null,
+                tint = if (complete) shoppingStockAccent() else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp))
+            Text(stringResource(when {
+                boughtPane -> R.string.nest_shopping_none_bought
+                nothingPurchased -> R.string.nest_shopping_empty_title
+                else -> R.string.nest_shopping_all_bought
+            }), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            if (!boughtPane) Text(stringResource(if (complete) R.string.nest_shopping_keep_buying else R.string.nest_shopping_first_item),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun ShoppingEntryRow(entry: ShoppingEntry, canEdit: Boolean, onToggle: () -> Unit,
+    onEdit: () -> Unit, onDelete: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
+    var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).toggleable(value = entry.bought, role = Role.Checkbox,
-            onValueChange = { onToggle() }).padding(start = 10.dp, top = 13.dp, bottom = 13.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Icon(if (entry.bought) Icons.Filled.Check else Icons.Filled.RadioButtonUnchecked, contentDescription = null,
-                tint = if (entry.bought) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(20.dp))
+        Row(Modifier.weight(1f).toggleable(value = entry.bought, enabled = canEdit, role = Role.Checkbox,
+            onValueChange = { onToggle() }).padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Checkbox(checked = entry.bought, onCheckedChange = null, modifier = Modifier.size(24.dp),
+                colors = CheckboxDefaults.colors(checkedColor = shoppingStockAccent()))
             Column(Modifier.weight(1f)) {
                 Text(entry.name, style = MaterialTheme.typography.bodyLarge,
-                    textDecoration = if (entry.bought) TextDecoration.LineThrough else TextDecoration.None)
-                val details = listOf(entry.quantity, if (entry.bought) entry.category else "")
-                    .filter { it.isNotBlank() }.joinToString(" · ")
-                if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    textDecoration = if (entry.bought) TextDecoration.LineThrough else TextDecoration.None,
+                    color = if (entry.bought) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
+                if (entry.bought && entry.category.isNotBlank()) Text(entry.category,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            if (entry.quantity.isNotBlank()) Text(entry.quantity,
+                modifier = Modifier.widthIn(max = 92.dp), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.End)
         }
-        IconButton(onClick = onEdit) {
-            Icon(Icons.Filled.Edit, stringResource(R.string.nest_shopping_edit_item), Modifier.size(17.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (canEdit) Box {
+            IconButton(onClick = { menu = true }) {
+                Icon(Icons.Filled.MoreVert, stringResource(R.string.nest_shopping_manage_item),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.nest_shopping_edit_item)) }, onClick = {
+                    menu = false; onEdit()
+                })
+                DropdownMenuItem(text = { Text(stringResource(R.string.nest_shopping_delete_item),
+                    color = MaterialTheme.colorScheme.error) }, onClick = {
+                    menu = false; onDelete()
+                })
+            }
         }
     }
 }
@@ -521,12 +591,18 @@ private fun ListNameDialog(@StringRes title: Int, initial: String, onDismiss: ()
 }
 
 @Composable
-private fun ShoppingItemDialog(entry: ShoppingEntry, onDismiss: () -> Unit, onDelete: () -> Unit,
+private fun ShoppingItemDialog(entry: ShoppingEntry, existingCategories: List<String>, onDismiss: () -> Unit, onDelete: () -> Unit,
                                onSave: (String, String, String) -> Unit) {
     var name by rememberSaveable(entry.id) { mutableStateOf(entry.name) }
     var quantity by rememberSaveable(entry.id) { mutableStateOf(entry.quantity) }
     var category by rememberSaveable(entry.id) { mutableStateOf(entry.category) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var categoryMenu by remember { mutableStateOf(false) }
+    val presets = listOf(
+        stringResource(R.string.nest_shopping_category_produce), stringResource(R.string.nest_shopping_category_dairy),
+        stringResource(R.string.nest_shopping_category_meat), stringResource(R.string.nest_shopping_category_bakery),
+        stringResource(R.string.nest_shopping_category_grocery), stringResource(R.string.nest_shopping_category_household)
+    )
     if (confirmDelete) {
         ShoppingConfirmDialog(R.string.nest_shopping_delete_item,
             stringResource(R.string.nest_shopping_delete_item_confirm, name), { confirmDelete = false }, onDelete)
@@ -543,6 +619,19 @@ private fun ShoppingItemDialog(entry: ShoppingEntry, onDismiss: () -> Unit, onDe
                     modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.nest_shopping_quantity)) })
                 OutlinedTextField(category, { category = it }, singleLine = true,
                     modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.nest_shopping_category)) })
+                Box {
+                    TextButton(onClick = { categoryMenu = true }) {
+                        Text(stringResource(R.string.nest_shopping_pick_category))
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+                    }
+                    DropdownMenu(categoryMenu, { categoryMenu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.nest_shopping_uncategorized)) },
+                            onClick = { category = ""; categoryMenu = false })
+                        (existingCategories + presets).distinct().forEach { label ->
+                            DropdownMenuItem(text = { Text(label) }, onClick = { category = label; categoryMenu = false })
+                        }
+                    }
+                }
                 TextButton(onClick = { confirmDelete = true }) {
                     Text(stringResource(R.string.nest_shopping_delete_item), color = MaterialTheme.colorScheme.error)
                 }

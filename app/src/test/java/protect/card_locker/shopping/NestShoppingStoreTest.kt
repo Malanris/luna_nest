@@ -14,6 +14,25 @@ import org.robolectric.annotation.Config
 class NestShoppingStoreTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
+    @Test fun progressReflectsOnlySelectedListAndRestoringUpdatesCount() {
+        val file = "shopping-progress-test.db"
+        context.deleteDatabase(file)
+        NestShoppingDb(context, file).use { store ->
+            assertEquals(0f, shoppingProgress(emptyList()), 0f)
+            val a = store.createList("A")
+            val b = store.createList("B")
+            val milk = store.addItem(a, "Milk", "1 l", "Dairy")
+            store.addItem(a, "Bread", "1", "Bakery")
+            store.addItem(b, "Apples", "2 kg", "Produce")
+            val item = store.snapshot().entries.first { it.id == milk }
+            store.setBought(item, true)
+            assertEquals(.5f, shoppingProgress(NestShoppingState(store.snapshot(), a).selectedEntries), 0f)
+            assertEquals(0f, shoppingProgress(NestShoppingState(store.snapshot(), b).selectedEntries), 0f)
+            store.setBought(item, false)
+            assertEquals(0f, shoppingProgress(NestShoppingState(store.snapshot(), a).selectedEntries), 0f)
+        }
+    }
+
     @Test
     fun multipleListsQuantitiesAndPurchasedStatusSurviveReopen() {
         val file = "shopping-reopen-test.db"

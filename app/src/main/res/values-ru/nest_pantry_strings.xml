@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nest_pantry_shopping_tab">Списки</string>
-    <string name="nest_pantry_tab">Дома</string>
+    <string name="nest_pantry_tab">Запасы</string>
     <string name="nest_pantry_add">Пополнить запасы</string>
     <string name="nest_pantry_from_bought">Из купленного</string>
     <string name="nest_pantry_empty">Пока ничего не записано.</string>
@@ -18,4 +18,18 @@
     <string name="nest_pantry_already_copied">Эта покупка уже добавлена.</string>
     <string name="nest_pantry_server">Для семейных запасов нужно обновить сервер. Остальные разделы синхронизируются как раньше.</string>
     <string name="nest_pantry_unavailable">Семейные запасы пока недоступны. Проверьте подключение к серверу.</string>
+    <string name="nest_pantry_add_short">Пополнить</string>
+    <string name="nest_pantry_search">Поиск по запасам</string>
+    <string name="nest_pantry_clear_search">Очистить поиск</string>
+    <string name="nest_pantry_empty_title">Твои запасы дома</string>
+    <string name="nest_pantry_empty_description">Добавь товары вручную или перенеси покупки из списка.</string>
+    <string name="nest_pantry_low_title">Заканчивается</string>
+    <string name="nest_pantry_available_title">В наличии</string>
+    <string name="nest_pantry_low_count">Заканчивается · %1$d</string>
+    <string name="nest_pantry_available_count">В наличии · %1$d</string>
+    <string name="nest_pantry_minimum">Минимальный остаток</string>
+    <string name="nest_pantry_minimum_hint">Запас попадёт в раздел «Заканчивается», когда останется указанное количество (%1$s) или меньше. Ноль — только когда товар закончился.</string>
+    <string name="nest_pantry_minimum_value">Мин. %1$s %2$s</string>
+    <string name="nest_pantry_more">Действия с запасом</string>
+    <string name="nest_pantry_no_matches">Ничего не найдено.</string>
 </resources>

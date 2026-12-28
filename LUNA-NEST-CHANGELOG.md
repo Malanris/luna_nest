@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## Android 0.2.14 (test build)
+
+- Refresh shopping lists with compact progress, checked rows, quantity at the right, item menus, category suggestions and helpful empty states. Keep the existing narrow slide-out or stacked view and wide/foldable two-pane layout.
+- Rename the home-stock tab to Stock (Запасы). Add local search, compact quantity controls, grouped low/in-stock rows, and equal-size add/import actions.
+- Configure minimum stock per product: migrate the local stock database additively and use the existing versioned encrypted family descriptor for shared minima. Existing stock balances and shopping purchase history remain intact. No additional server update required.
+
 ## Android 0.2.13 (test build)
 
 - Show “> 2 km” for cards whose store was not found within the search radius after a successful nearby query; these remain last in distance order. A failed or unavailable location search shows no such label. The info dialog explains incomplete map coverage.

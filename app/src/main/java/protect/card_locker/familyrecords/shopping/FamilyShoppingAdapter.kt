@@ -4,6 +4,7 @@ import android.graphics.Rect
 import java.util.UUID
 import protect.card_locker.pantry.PantryConnection
 import protect.card_locker.pantry.pantrySnapshot
+import protect.card_locker.pantry.pantryMinimumWrite
 import protect.card_locker.pantry.toPantryWrite
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,7 +122,10 @@ internal fun FamilyShoppingAdapter(records: List<FamilyRecord>, canWrite: Boolea
     NestShoppingScreen(NestShoppingState(snapshot, listId, loading = false, error = failed),
         actions, active, hinge, canEdit = canWrite,
         familyPantry = PantryConnection(pantry, available = pantryAvailable, loading = false,
-            needsUpgrade = pantryNeedsUpgrade) { item, movement, done ->
+            needsUpgrade = pantryNeedsUpgrade, setMinimum = { item, minimum, done ->
+                val change = pantryMinimumWrite(records, item.id, minimum)
+                if (change == null) done(false) else write(listOf(change), done)
+            }) { item, movement, done ->
             write(listOfNotNull(item?.toPantryWrite(), movement?.toPantryWrite()), done)
         })
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nest_pantry_shopping_tab">Lists</string>
-    <string name="nest_pantry_tab">At home</string>
+    <string name="nest_pantry_tab">Stock</string>
     <string name="nest_pantry_add">Add stock</string>
     <string name="nest_pantry_from_bought">From purchased</string>
     <string name="nest_pantry_empty">No stock recorded yet.</string>
@@ -18,4 +18,18 @@
     <string name="nest_pantry_already_copied">This purchase was already added.</string>
     <string name="nest_pantry_server">Family stock needs a server update. Other sections still sync.</string>
     <string name="nest_pantry_unavailable">Could not load family stock. Try again when the server is reachable.</string>
+    <string name="nest_pantry_add_short">Add stock</string>
+    <string name="nest_pantry_search">Search stock</string>
+    <string name="nest_pantry_clear_search">Clear search</string>
+    <string name="nest_pantry_empty_title">Your home stock</string>
+    <string name="nest_pantry_empty_description">Add products manually or bring them over from your shopping list.</string>
+    <string name="nest_pantry_low_title">Running low</string>
+    <string name="nest_pantry_available_title">In stock</string>
+    <string name="nest_pantry_low_count">Running low · %1$d</string>
+    <string name="nest_pantry_available_count">In stock · %1$d</string>
+    <string name="nest_pantry_minimum">Minimum stock</string>
+    <string name="nest_pantry_minimum_hint">Show the product under Running low when its balance is at or below this amount (%1$s). Zero means out of stock.</string>
+    <string name="nest_pantry_minimum_value">Min. %1$s %2$s</string>
+    <string name="nest_pantry_more">Stock actions</string>
+    <string name="nest_pantry_no_matches">No stock matches your search.</string>
 </resources>

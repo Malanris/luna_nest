@@ -165,4 +165,13 @@
     <string name="nest_task_active_profile">Profile: %1$s</string>
     <string name="nest_task_primary_profile">%1$s (primary)</string>
     <string name="nest_task_switch_profile">Switch local profile</string>
+    <string name="nest_shopping_manage_item">Item actions</string>
+    <string name="nest_shopping_uncategorized">Uncategorized</string>
+    <string name="nest_shopping_pick_category">Choose category</string>
+    <string name="nest_shopping_category_produce">Produce</string>
+    <string name="nest_shopping_category_dairy">Dairy</string>
+    <string name="nest_shopping_category_meat">Meat and fish</string>
+    <string name="nest_shopping_category_bakery">Bakery</string>
+    <string name="nest_shopping_category_grocery">Groceries</string>
+    <string name="nest_shopping_category_household">Household</string>
 </resources>

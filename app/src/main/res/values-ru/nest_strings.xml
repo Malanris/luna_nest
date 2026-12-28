@@ -150,4 +150,13 @@
     <string name="nest_task_active_profile">Профиль: %1$s</string>
     <string name="nest_task_primary_profile">%1$s (основной)</string>
     <string name="nest_task_switch_profile">Переключить локальный профиль</string>
+    <string name="nest_shopping_manage_item">Действия с товаром</string>
+    <string name="nest_shopping_uncategorized">Без категории</string>
+    <string name="nest_shopping_pick_category">Выбрать категорию</string>
+    <string name="nest_shopping_category_produce">Овощи и фрукты</string>
+    <string name="nest_shopping_category_dairy">Молочное</string>
+    <string name="nest_shopping_category_meat">Мясо и рыба</string>
+    <string name="nest_shopping_category_bakery">Хлеб и выпечка</string>
+    <string name="nest_shopping_category_grocery">Бакалея</string>
+    <string name="nest_shopping_category_household">Бытовое</string>
 </resources>

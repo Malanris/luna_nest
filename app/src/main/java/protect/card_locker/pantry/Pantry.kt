@@ -8,9 +8,11 @@ import protect.card_locker.familyrecords.FamilyRecordWrite
 import java.math.BigDecimal
 import java.util.UUID
 
-internal data class PantryItem(val id: String, val name: String, val unit: String)
+internal data class PantryItem(val id: String, val name: String, val unit: String, val minimum: BigDecimal = BigDecimal.ZERO)
 internal data class PantryMovement(val id: String, val parent: String, val delta: BigDecimal, val purchase: String? = null)
-internal data class PantryStock(val item: PantryItem, val amount: BigDecimal)
+internal data class PantryStock(val item: PantryItem, val amount: BigDecimal) {
+    val low get() = amount <= item.minimum
+}
 internal data class PantrySnapshot(val items: List<PantryItem>, val movements: List<PantryMovement>) {
     fun stock(): List<PantryStock> {
         val amounts = mutableMapOf<String, BigDecimal>()
@@ -41,11 +43,28 @@ internal fun pantryAmount(input: String): BigDecimal? = input.trim().replace(','
 
 internal fun BigDecimal.pantryText(): String = stripTrailingZeros().toPlainString()
 
+internal fun pantryMinimum(value: String): BigDecimal? = pantryAmount(value)?.takeIf { it.signum() >= 0 }
+
+internal fun PantryStock.matchesSearch(query: String): Boolean =
+    item.name.contains(query.trim(), ignoreCase = true) || item.unit.contains(query.trim(), ignoreCase = true)
+
+internal fun PantrySnapshot.stockSections(query: String): Pair<List<PantryStock>, List<PantryStock>> =
+    stock().filter { it.matchesSearch(query) }.partition { it.low }
+
 internal fun pantryIdentity(name: String, unit: String): Pair<String, String> =
     name.trim().lowercase(java.util.Locale.ROOT) to unit.trim().lowercase(java.util.Locale.ROOT)
 
 internal fun PantryItem.toPantryWrite() = FamilyRecordWrite(FamilyRecordKind.PANTRY_ITEM,
-    JSONObject().put("name", name).put("unit", unit), id)
+    JSONObject().put("name", name).put("unit", unit).put("minimum", minimum.pantryText()), id)
+/** A minimum edit is a normal versioned descriptor update, not a balance movement.
+ * Keep every existing encrypted field intact and never overwrite a queued descriptor. */
+internal fun pantryMinimumWrite(rows: List<FamilyRecord>, id: String, minimum: BigDecimal): FamilyRecordWrite? {
+    val checked = pantryMinimum(minimum.pantryText()) ?: return null
+    val current = rows.firstOrNull { it.id == id && it.kind == FamilyRecordKind.PANTRY_ITEM && !it.pending } ?: return null
+    return FamilyRecordWrite(current.kind, JSONObject(current.payload.toString()).put("minimum", checked.pantryText()),
+        current.id, current.version)
+}
+
 internal fun PantryMovement.toPantryWrite() = FamilyRecordWrite(FamilyRecordKind.PANTRY_MOVEMENT,
     JSONObject().put("parent_id", parent).put("delta", delta.pantryText()).apply {
         purchase?.let { put("purchase_source", it) }
@@ -55,7 +74,7 @@ internal fun pantrySnapshot(rows: List<FamilyRecord>): PantrySnapshot {
     val items = rows.filter { it.kind == FamilyRecordKind.PANTRY_ITEM }.mapNotNull { row ->
         val name = row.payload.optString("name")
         val unit = row.payload.optString("unit")
-        if (name.isBlank() || name.length > 120 || unit.isBlank() || unit.length > 24) null else PantryItem(row.id, name, unit)
+        if (name.isBlank() || name.length > 120 || unit.isBlank() || unit.length > 24) null else PantryItem(row.id, name, unit, pantryMinimum(row.payload.optString("minimum")) ?: BigDecimal.ZERO)
     }
     val movements = rows.filter { it.kind == FamilyRecordKind.PANTRY_MOVEMENT }.mapNotNull { row ->
         val parent = row.payload.optString("parent_id")
