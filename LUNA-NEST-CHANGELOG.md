@@ -1,5 +1,12 @@
 # Luna Nest changelog
 
+## 0.2.8 (test build)
+
+- Add an optional HTTPS Nest merchant icon catalogue for personal and family cards. Refresh a bounded public catalogue, validate image data by SHA-256, and match exact aliases locally without transmitting the card set.
+- Keep downloaded images available offline with attribution, preserve front/back photos and barcode/QR data; manually selected card icons take precedence. Generic Luna Nest badges are not official brand marks.
+- Delay geolocation/family refresh and logo work until the card tab transition settles; calculate nearest stores off the UI thread, update distance labels without reloading unchanged card lists, and decode thumbnails asynchronously.
+- Server update uses a signed API-only package with existing regional POI data retained.
+
 ## Server Admin v1 (test build; separate from Android 0.2.7)
 
 - Optional separate HTTPS admin interface with password + TOTP, signed API update packages, independent restricted web account, fixed host updater, protected backup and preflight checks. Requires one-time operator bootstrap; does not change ordinary family authentication or APK.

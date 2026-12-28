@@ -7,6 +7,10 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.preference.PreferenceManager
 import org.json.JSONObject
+import protect.card_locker.family.normalizeNestServer
+import protect.card_locker.family.NestFamilySecrets
+import protect.card_locker.nearby.NEARBY_PREFS
+import protect.card_locker.nearby.SERVER_ORIGIN
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -23,6 +27,35 @@ import java.util.concurrent.TimeUnit
 object BrandLogos {
     const val ENABLED_KEY = "nest_brand_logos_enabled"
     const val REVISION_KEY = "nest_brand_logos_revision"
+    const val SERVER_KEY = "nest_brand_logos_server"
+    const val WIKI_KEY = "nest_brand_logos_wiki"
+    @JvmStatic fun serverOrigin(context: Context): String? =
+        preferences(context).getString(SERVER_KEY, null)?.let(::normalizeNestServer)
+    @JvmStatic fun suggestedOrigin(context: Context): String =
+        serverOrigin(context) ?: runCatching {
+            NestFamilySecrets(context).loadSession()?.let { JSONObject(it).optString("server") }?.let(::normalizeNestServer)
+        }.getOrNull() ?: context.getSharedPreferences(NEARBY_PREFS, Context.MODE_PRIVATE)
+            .getString(SERVER_ORIGIN, null)?.let(::normalizeNestServer) ?: "https://nest.malanris.ru"
+    @JvmStatic fun setServerOrigin(context: Context, value: String): Boolean {
+        if (value.isBlank()) {
+            preferences(context).edit().remove(SERVER_KEY).apply()
+            notifyChange(context)
+            return true
+        }
+        val normalized = normalizeNestServer(value) ?: return false
+        preferences(context).edit().putString(SERVER_KEY, normalized).putBoolean(ENABLED_KEY, true).apply()
+        notifyChange(context)
+        refreshCatalog(context, true)
+        return true
+    }
+    @JvmStatic fun wikiEnabled(context: Context): Boolean =
+        enabled(context) && preferences(context).getBoolean(WIKI_KEY, false)
+    @JvmStatic fun refreshCatalog(context: Context, force: Boolean = false) =
+        ServerBrandCatalog.refresh(context, force)
+    internal fun notifyChange(context: Context) {
+        val p = preferences(context)
+        synchronized(lock) { p.edit().putLong(REVISION_KEY, p.getLong(REVISION_KEY, 0) + 1).apply() }
+    }
     private const val BACKOFF_KEY = "nest_brand_logos_backoff"
     private const val MISS_TTL = 24 * 60 * 60 * 1000L
     private const val ERROR_TTL = 5 * 60 * 1000L
@@ -51,7 +84,7 @@ object BrandLogos {
     internal fun validUntil(now: Long, expires: Long): Boolean = expires > now && expires - now <= MISS_TTL
 
     private fun load(context: Context, raw: String): Cached? {
-        if (!enabled(context)) return null
+        if (!wikiEnabled(context)) return null
         val key = key(raw) ?: return null
         synchronized(lock) { memory.get(key)?.let { return it } }
         return try {
@@ -69,14 +102,27 @@ object BrandLogos {
         } catch (_: Exception) { null }
     }
 
-    @JvmStatic fun cachedBitmap(context: Context, store: String): Bitmap? = load(context, store)?.bitmap
-    @JvmStatic fun sourcePage(context: Context, store: String): String? = load(context, store)?.source?.pageUrl
-    @JvmStatic fun sourceLicense(context: Context, store: String): String? = load(context, store)?.source?.license
+    @JvmStatic fun cachedBitmap(context: Context, store: String): Bitmap? =
+        ServerBrandCatalog.bitmap(context, store) ?: load(context, store)?.bitmap
+    @JvmStatic fun sourcePage(context: Context, store: String): String? =
+        ServerBrandCatalog.source(context, store)?.sourceUrl ?: load(context, store)?.source?.pageUrl
+    @JvmStatic fun sourceLicense(context: Context, store: String): String? =
+        ServerBrandCatalog.source(context, store)?.license ?: load(context, store)?.source?.license
+    @JvmStatic fun sourceAttribution(context: Context, store: String): String? =
+        ServerBrandCatalog.source(context, store)?.attribution
+    @JvmStatic fun sourceIsGeneric(context: Context, store: String): Boolean =
+        ServerBrandCatalog.source(context, store)?.kind == "generic"
+    @JvmStatic fun sourceIsOperatorProvided(context: Context, store: String): Boolean =
+        ServerBrandCatalog.source(context, store)?.kind == "operator_provided"
 
     /** Save/open only; never queue lookup from every visible row or RecyclerView bind. */
     @JvmStatic fun fetchIfEnabled(context: Context, store: String, force: Boolean = false) {
         val app = context.applicationContext
         if (!enabled(app)) return
+        refreshCatalog(app, force)
+        // Do not leak a merchant search while the separately opted-in server catalogue may match.
+        if (!wikiEnabled(app) || ServerBrandCatalog.source(app, store) != null) return
+        if (serverOrigin(app) != null && !force) return
         val query = safeBrandQuery(store) ?: return
         val key = hashedBrand(query)
         val now = System.currentTimeMillis()
@@ -87,14 +133,14 @@ object BrandLogos {
             executor.execute {
                 var retry = ERROR_TTL
                 try {
-                    if (!enabled(app) || preferences(app).getLong(BACKOFF_KEY, 0) > System.currentTimeMillis()) return@execute
+                    if (!wikiEnabled(app) || preferences(app).getLong(BACKOFF_KEY, 0) > System.currentTimeMillis()) return@execute
                     val source = BrandLogoLookup.find(query) {
                         JSONObject(String(download(app, it, MAX_DOWNLOAD), Charsets.UTF_8))
                     }
                     val dir = directory(app)
                     if (source != null) {
                         val bitmap = decodeThumbnail(download(app, source.imageUrl, MAX_DOWNLOAD))
-                        if (bitmap != null && enabled(app)) {
+                        if (bitmap != null && wikiEnabled(app)) {
                             writeCache(dir, key, bitmap, source)
                             synchronized(lock) { memory.put(key, Cached(bitmap, source)) }
                             miss(dir, key).delete()
@@ -113,7 +159,7 @@ object BrandLogos {
                 } finally {
                     synchronized(lock) { pending.remove(key) }
                 }
-                if (enabled(app)) try {
+                if (wikiEnabled(app)) try {
                     val dir = directory(app)
                     dir.mkdirs()
                     miss(dir, key).writeText((System.currentTimeMillis() + retry).toString())
@@ -128,7 +174,7 @@ object BrandLogos {
     private class RateLimited(val delayMillis: Long) : IOException()
 
     private fun download(context: Context, address: String, limit: Int): ByteArray {
-        if (!enabled(context)) throw IOException("disabled")
+        if (!wikiEnabled(context)) throw IOException("disabled")
         if (!(allowedHttpsUrl(address, "www.wikidata.org", "/w/api.php") ||
             allowedHttpsUrl(address, "commons.wikimedia.org", "/w/api.php") ||
             allowedLogoImageUrl(address))) throw IOException("unsupported host")
@@ -152,7 +198,7 @@ object BrandLogos {
                 val buffer = ByteArray(8192)
                 var total = 0
                 while (true) {
-                    if (!enabled(context)) throw IOException("disabled")
+                    if (!wikiEnabled(context)) throw IOException("disabled")
                     val n = input.read(buffer)
                     if (n < 0) break
                     total += n

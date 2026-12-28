@@ -6,6 +6,8 @@ import protect.card_locker.cardlogo.BrandLogos;
 import android.content.res.Resources;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.LruCache;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.SparseBooleanArray;
@@ -45,12 +47,121 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     private boolean mReverseAllAnimations = false;
     private java.util.Map<Integer, Double> nearbyDistances = java.util.Collections.emptyMap();
 
+    private static final Object DISTANCE_PAYLOAD = new Object();
     public void setNearbyDistances(java.util.Map<Integer, Double> distances) {
         nearbyDistances = new java.util.HashMap<>(distances);
     }
+
+    public void updateNearbyDistances(java.util.Map<Integer, Double> distances) {
+        if (nearbyDistances.equals(distances)) return;
+        setNearbyDistances(distances);
+        // Only rendered label payloads; do not reparse records or reload their images.
+        if (getItemCount() > 0) notifyItemRangeChanged(0, getItemCount(), DISTANCE_PAYLOAD);
+    }
+
+    @Override public void onBindViewHolder(@NonNull LoyaltyCardListItemViewHolder holder, int position,
+            @NonNull java.util.List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.stream().allMatch(payload -> payload == DISTANCE_PAYLOAD)) {
+            bindNearbyDistance(holder, (int) getItemId(position));
+        } else {
+            super.onBindViewHolder(holder, position, payloads);
+        }
+    }
+
+    private void bindNearbyDistance(LoyaltyCardListItemViewHolder holder, int id) {
+        Double distance = nearbyDistances.get(id);
+        if (distance == null || Double.isNaN(distance) || Double.isInfinite(distance) || distance < 0) {
+            holder.mNearbyDistanceField.setVisibility(View.GONE);
+            holder.mNearbyDistanceField.setText(null);
+        } else {
+            int meters = (int) Math.max(100, Math.round(distance / 100) * 100);
+            holder.mNearbyDistanceField.setText(mContext.getString(R.string.nearby_distance, meters));
+            holder.mNearbyDistanceField.setVisibility(View.VISIBLE);
+        }
+    }
+    private static final java.util.concurrent.ThreadPoolExecutor THUMBNAIL_WORKER =
+            new java.util.concurrent.ThreadPoolExecutor(2, 2, 30, java.util.concurrent.TimeUnit.SECONDS,
+                    new java.util.concurrent.ArrayBlockingQueue<>(32));
+    private static class Thumbnail {
+        final Bitmap bitmap;
+        final boolean automatic;
+        Thumbnail(Bitmap bitmap, boolean automatic) { this.bitmap = bitmap; this.automatic = automatic; }
+    }
+    private final LruCache<Integer, Thumbnail> thumbnailCache = new LruCache<Integer, Thumbnail>(12 * 1024 * 1024) {
+        @Override protected int sizeOf(Integer id, Thumbnail result) {
+            return 64 * 1024 + (result.bitmap == null ? 0 : result.bitmap.getByteCount());
+        }
+    };
+    private int thumbnailGeneration;
+
+    public void invalidateThumbnails() {
+        thumbnailGeneration++;
+        thumbnailCache.evictAll();
+    }
+
+    private Thumbnail readThumbnail(Context context, int id, String store) {
+        // Bounded-size list thumbnails, not the original full-resolution card photo.
+        java.io.File file = Utils.retrieveCardImageAsFile(context, id, ImageLocationType.icon);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+        Bitmap icon = null;
+        if (options.outWidth > 0 && options.outHeight > 0) {
+            int sample = 1;
+            while (Math.max(options.outWidth, options.outHeight) / sample > 512) sample *= 2;
+            options.inSampleSize = sample;
+            options.inJustDecodeBounds = false;
+            icon = BitmapFactory.decodeFile(file.getAbsolutePath(), options);
+        }
+        if (icon != null) return new Thumbnail(icon, false);
+        icon = BrandLogos.cachedBitmap(context, store);
+        return new Thumbnail(icon, icon != null);
+    }
+
+    private void renderThumbnail(LoyaltyCardListItemViewHolder holder, LoyaltyCard card, Thumbnail thumbnail) {
+        Bitmap bitmap = thumbnail == null ? null : thumbnail.bitmap;
+        boolean automatic = thumbnail != null && thumbnail.automatic;
+        holder.setStoreField(automatic || (bitmap != null && mLoyaltyCardListDisplayOptions.showingNameBelowThumbnail())
+                ? card.store : null);
+        Utils.setIconOrTextWithBackground(mContext, card, bitmap, holder.mCardIcon, holder.mCardText,
+                new Settings(mContext).getPreferredColumnCount());
+        if (automatic) holder.mCardIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    }
+
+    private void requestThumbnail(LoyaltyCardListItemViewHolder holder, LoyaltyCard card, int token) {
+        int generation = thumbnailGeneration;
+        Context app = mContext.getApplicationContext();
+        try {
+            THUMBNAIL_WORKER.execute(() -> {
+                Thumbnail decoded;
+                try { decoded = readThumbnail(app, card.id, card.store); }
+                catch (RuntimeException error) { decoded = new Thumbnail(null, false); }
+                final Thumbnail result = decoded;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (generation != thumbnailGeneration) return;
+                    thumbnailCache.put(card.id, result);
+                    if (holder.thumbnailToken != token || holder.boundCardId != card.id) return;
+                    renderThumbnail(holder, card, result);
+                    boolean top = holder.mStoreField.getVisibility() == View.VISIBLE || holder.mNoteField.getVisibility() == View.VISIBLE;
+                    boolean bottom = holder.mCardIdField.getVisibility() == View.VISIBLE || holder.mBalanceField.getVisibility() == View.VISIBLE
+                            || holder.mValidFromField.getVisibility() == View.VISIBLE || holder.mExpiryField.getVisibility() == View.VISIBLE;
+                    holder.mDivider.setVisibility(top && bottom ? View.VISIBLE : View.GONE);
+                });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // Fast scroll may saturate the bounded queue; the next bind can retry, never block UI.
+        }
+    }
+
+    @Override public void onViewRecycled(@NonNull LoyaltyCardListItemViewHolder holder) {
+        holder.thumbnailToken++;
+        holder.boundCardId = -1;
+        super.onViewRecycled(holder);
+    }
+
     private final SharedPreferences.OnSharedPreferenceChangeListener logoListener = (preferences, key) -> {
-        if (BrandLogos.REVISION_KEY.equals(key) || BrandLogos.ENABLED_KEY.equals(key)) {
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(this::notifyDataSetChanged);
+        if (BrandLogos.REVISION_KEY.equals(key) || BrandLogos.ENABLED_KEY.equals(key) || BrandLogos.SERVER_KEY.equals(key) || BrandLogos.WIKI_KEY.equals(key)) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { invalidateThumbnails(); notifyDataSetChanged(); });
         }
     };
 
@@ -114,19 +225,12 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
         inputHolder.mDivider.setVisibility(View.GONE);
 
         LoyaltyCard loyaltyCard = LoyaltyCard.fromCursor(mContext, inputCursor);
-        Bitmap icon = loyaltyCard.getImageThumbnail(mContext);
-        boolean automaticLogo = false;
-        if (icon == null) {
-            icon = BrandLogos.cachedBitmap(mContext, loyaltyCard.store);
-            automaticLogo = icon != null;
-        }
-
-        if (automaticLogo || (mLoyaltyCardListDisplayOptions.showingNameBelowThumbnail() && icon != null)) {
-            showDivider = true;
-            inputHolder.setStoreField(loyaltyCard.store);
-        } else {
-            inputHolder.setStoreField(null);
-        }
+        Thumbnail thumbnail = thumbnailCache.get(loyaltyCard.id);
+        inputHolder.boundCardId = loyaltyCard.id;
+        int token = ++inputHolder.thumbnailToken;
+        renderThumbnail(inputHolder, loyaltyCard, thumbnail);
+        if (thumbnail == null) requestThumbnail(inputHolder, loyaltyCard, token);
+        showDivider = inputHolder.mStoreField.getVisibility() == View.VISIBLE;
 
         if (mLoyaltyCardListDisplayOptions.showingNote() && !loyaltyCard.note.isEmpty()) {
             showDivider = true;
@@ -159,18 +263,8 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
             inputHolder.setExtraField(inputHolder.mExpiryField, null, null, false);
         }
 
-        Double distance = nearbyDistances.get(loyaltyCard.id);
-        if (distance == null || Double.isNaN(distance) || Double.isInfinite(distance) || distance < 0) {
-            inputHolder.mNearbyDistanceField.setVisibility(View.GONE);
-            inputHolder.mNearbyDistanceField.setText(null);
-        } else {
-            int meters = (int) Math.max(100, Math.round(distance / 100) * 100);
-            inputHolder.mNearbyDistanceField.setText(mContext.getString(R.string.nearby_distance, meters));
-            inputHolder.mNearbyDistanceField.setVisibility(View.VISIBLE);
-        }
+        bindNearbyDistance(inputHolder, loyaltyCard.id);
         inputHolder.mCardIcon.setContentDescription(loyaltyCard.store);
-        Utils.setIconOrTextWithBackground(mContext, loyaltyCard, icon, inputHolder.mCardIcon, inputHolder.mCardText, new Settings(mContext).getPreferredColumnCount());
-        if (automaticLogo) inputHolder.mCardIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
 
         inputHolder.toggleCardStateIcon(loyaltyCard.starStatus != 0, loyaltyCard.archiveStatus != 0);
 
@@ -262,6 +356,8 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
         public MaterialCardView mRow;
         public ConstraintLayout mStar, mArchived;
         public View mDivider;
+        private int thumbnailToken;
+        private int boundCardId = -1;
 
         protected LoyaltyCardListItemViewHolder(LoyaltyCardLayoutBinding loyaltyCardLayoutBinding, CardAdapterListener inputListener) {
             super(loyaltyCardLayoutBinding.getRoot());

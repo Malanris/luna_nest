@@ -168,10 +168,11 @@ internal object NearbyPlaces {
         val offline = try { withContext(Dispatchers.IO) { OfflineNearbyPacks.query(context, fix.point) } }
             catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         val offlineState = offline?.let { NearbyState(NearbyStatus.READY, fix, it.places, NearbySource.OFFLINE, it.packs) }
-        fun useful(places: List<NearbyPlace>) =
+        suspend fun useful(places: List<NearbyPlace>) = withContext(Dispatchers.Default) {
             if (cards.isEmpty()) places.isNotEmpty()
             else if (includeAllWithinRadius) distancesToNearbyStores(cards, fix, places).isNotEmpty()
             else matchNearbyCards(cards, fix, places).isNotEmpty()
+        }
         if (offlineState != null && (offlineOnly || useful(offlineState.places))) return offlineState
         if (offlineOnly) return NearbyState(NearbyStatus.NO_OFFLINE_PACK, fix)
         val cell = roundedSearchPoint(fix.point)

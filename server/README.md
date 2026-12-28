@@ -226,3 +226,90 @@ python -m pytest -q tests/test_nearby.py
 Документация: [Server Admin v1](admin/README.md). Отдельная учётная запись,
 TOTP, подписанные пакеты и изолированный установщик API. Не подключается
 к обычной семейной авторизации. Включается вручную на хосте.
+
+
+## Reviewed merchant logo catalogue (0.2.8)
+
+Public, account-independent endpoints:
+
+| Request | Response |
+|---|---|
+| `GET /v1/logos/catalog` | `{"schema":1,"logos":[...]}` |
+| `GET /v1/logos/bundle` | Same metadata plus a `data_base64` PNG for each entry (all logos in one bounded request) |
+| `GET /v1/logos/images/{id}` | Raw `image/png`; unknown IDs return 404 |
+
+Each entry has a stable ASCII `id`, `brand`, reviewed exact `aliases`,
+`sha256`, `size_bytes`, `mime`, `kind`, `license`, `attribution`
+and `source_url`. The client downloads the public bundle without a family
+session and matches card names locally; the server does not receive card
+names, identifiers, codes, photos or private account data. The per-image
+endpoint is available for interoperability, but a full-bundle download does
+not reveal which merchants a client matched. Nothing is fetched dynamically
+by the API, and there is no user upload/submission endpoint.
+
+The initial corpus contains reviewed Wikimedia Commons merchant marks
+(`kind: merchant_mark`) and, where no appropriately licensed mark was
+available, an original non-official generic icon (`kind: generic`). Generic
+icons are clearly labeled, not imitations or official branding. The source
+and license of each asset are included in every catalogue response. The
+merchant marks identify merchants only; their inclusion does not imply
+affiliation, endorsement, or a trademark-license grant. The images retain
+their individual copyright licenses separately from the GPL application.
+
+### Curate and prepare the catalogue offline
+
+The source corpus is a directory with `manifest.json` and an `images/`
+subdirectory. The manifest contains schema 1 and entries with exactly the
+same metadata as the served catalogue, plus a safe PNG basename
+(`filename`). Older manifest entries without `kind` are treated as merchant
+marks. Record the exact reviewed Commons file page, named reusable license,
+attribution and modifications for each mark. The generator does not look up
+permissions or acquire new assets. Only explicitly reviewed Commons file
+pages are accepted for merchant marks; original generic icons require
+CC0-1.0, Luna Nest's repository as source and explicit non-official
+attribution. A signed server-specific catalogue may also carry an image
+supplied by its operator (`kind: operator_provided`). Such an entry must
+have `license: User-provided (not verified)`, an empty `source_url`, and
+the attribution `Image provided by server owner; copyright license not verified; trademark identification only`.
+This status does not establish a right to redistribute a logo. Keep
+unverified assets out of the public distribution; only deploy them where
+the operator is authorized to serve them. No upload endpoint is enabled.
+
+Prepare PNGs offline: normalize to 8-bit RGB/RGBA, non-interlaced, at most
+256x256 pixels, no metadata/ancillary chunks and at most 48 KiB. Then, from
+the server directory with the project's pinned Python dependencies installed:
+
+```bash
+python3 brand_logo_prepare.py --input /path/to/reviewed-logo-assets
+python3 -m pytest -q tests/test_brand_logo_catalog.py
+```
+
+This deterministically builds `brand_logo_catalog_data.py`; image lengths,
+SHA-256, CRCs, dimensions and bounded decompression are validated in the
+generator and at API startup. Invalid/unknown/oversized data preserves the
+previous generated file when packaging and serves an empty safe catalogue
+if installed accidentally. The optional module is entirely immutable
+runtime data. No database migration or admin-worker change is required.
+The existing signed API updater accepts this module as an `app/*.py`
+file; retain the existing geographic dataset when updating. The logotypes
+and their source files are separately attributable assets, not user data.
+
+After deployment verify health, the logo catalogue and full bundle without
+credentials:
+
+```bash
+curl -fsS https://nest.example.org/healthz
+curl -fsS https://nest.example.org/v1/logos/catalog
+curl -fsS https://nest.example.org/v1/logos/bundle -o /tmp/luna-logos.json
+```
+
+The catalogue endpoints are independent of nearby places and family sync.
+
+Public catalogue asset inputs: `logo-assets/` (12 reviewed icons). See
+[asset notices and regeneration](logo-assets/README.md). A self-host operator's
+own supplied icon can be included in their signed update as
+`operator_provided`, with explicit unverified copyright attribution and no
+fabricated source URL. Such an image is served by that operator's public
+catalogue and is not included in the public repository assets. Only the
+generated immutable module is included in the signed API package. This type
+does not provide an upload endpoint or remove signature checks.

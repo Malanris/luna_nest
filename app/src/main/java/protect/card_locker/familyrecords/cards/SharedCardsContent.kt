@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ImageView
 import protect.card_locker.cardlogo.BrandLogos
+import protect.card_locker.cardlogo.FamilyLogoOverrides
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -22,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.graphics.Bitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import protect.card_locker.LoyaltyCard
 import protect.card_locker.R
 import protect.card_locker.Utils
@@ -42,7 +46,7 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
     var logoRevision by remember { mutableIntStateOf(0) }
     DisposableEffect(logoPreferences) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == BrandLogos.REVISION_KEY || key == BrandLogos.ENABLED_KEY) logoRevision++
+            if (key in setOf(BrandLogos.REVISION_KEY, BrandLogos.ENABLED_KEY, BrandLogos.SERVER_KEY, BrandLogos.WIKI_KEY)) logoRevision++
         }
         logoPreferences.registerOnSharedPreferenceChangeListener(listener)
         onDispose { logoPreferences.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -66,7 +70,9 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
     var refresh by remember { mutableIntStateOf(0) }
     val nearby = rememberCardsNearby(nearbyCards, nearbyScope, active, refresh)
     val distanceOrder = remember(usage, revision) { usage.isDistanceOrder() }
-    val matches = remember(rows, query, revision, nearbyFilter, nearby.distances, nearby.nearbyIds, distanceOrder) {
+    val relevantIds = if (nearbyFilter) nearby.nearbyIds else emptySet()
+    val relevantDistances = if (distanceOrder) nearby.distances else emptyMap()
+    val matches = remember(rows, query, revision, nearbyFilter, relevantDistances, relevantIds, distanceOrder) {
         val filtered = rows.filter { it.payload.optString("name").contains(query.trim(), ignoreCase = true) &&
             (!nearbyFilter || it.id in nearby.nearbyIds) }
         val ordinary = orderFamilyCards(filtered, usage.getOrder(), usage.getDirection(), usage::stats)
@@ -93,7 +99,7 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                     Icon(painterResource(R.drawable.ic_baseline_sort_24), contentDescription = stringResource(R.string.sort))
                 }
             }
-            if (active && rows.isNotEmpty()) CardsNearbyControls(nearby, nearbyFilter, distanceOrder,
+            if (rows.isNotEmpty()) CardsNearbyControls(nearby, nearbyFilter, distanceOrder,
                 { nearbyFilter = it }, { refresh++ })
             if (matches.isEmpty()) {
                 Text(stringResource(when {
@@ -108,8 +114,14 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(matches, key = { it.id }) { row ->
-                    val logo = remember(row.payload.optString("name"), logoRevision) {
-                        BrandLogos.cachedBitmap(context, row.payload.optString("name"))
+                    val name = row.payload.optString("name")
+                    var logo by remember(row.id, nearbyScope, name, logoRevision) { mutableStateOf<Bitmap?>(null) }
+                    LaunchedEffect(row.id, nearbyScope, name, logoRevision, active) {
+                        if (active && logo == null) logo = withContext(Dispatchers.IO) {
+                            val app = context.applicationContext
+                            FamilyLogoOverrides.bitmap(app, FamilyLogoOverrides.key(scope.server, scope.accountId, scope.familyId, row.id))
+                                ?: BrandLogos.cachedBitmap(app, name)
+                        }
                     }
                     AndroidView(modifier = Modifier.fillMaxWidth(), factory = { ctx ->
                         LoyaltyCardLayoutBinding.inflate(LayoutInflater.from(ctx)).root

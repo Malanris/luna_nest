@@ -5,6 +5,9 @@ import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import protect.card_locker.cardlogo.BrandLogos;
+import protect.card_locker.cardlogo.FamilyLogoOverrides;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.database.sqlite.SQLiteDatabase;
@@ -71,6 +74,16 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     private FamilyCardBridge familyCards;
     private FamilyCardBridge.Snapshot familySnapshot;
     private boolean deletingFamilyCard;
+    private String pendingFamilyLogo;
+    private final ActivityResultLauncher<String> familyLogoPicker =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                String key = pendingFamilyLogo;
+                pendingFamilyLogo = null;
+                if (uri == null || key == null) return;
+                FamilyLogoOverrides.choose(this, key, uri, ok -> {
+                    if (!ok && !isFinishing()) Toast.makeText(this, R.string.nest_brand_logo_custom_error, Toast.LENGTH_LONG).show();
+                });
+            });
     private boolean nestDisplayCounted;
     private static final String STATE_NEST_DISPLAY_COUNTED = "nest_display_counted";
 
@@ -332,7 +345,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         );
 
         binding.iconContainer.setOnClickListener(view -> {
-            if (loyaltyCard.getImageThumbnail(this) != null) {
+            if (familyLogoBitmap() != null) {
+                chooseCustomLogo();
+            } else if (loyaltyCard.getImageThumbnail(this) != null) {
                 openImage(LoyaltyCardImageType.ICON);
             } else if (BrandLogos.cachedBitmap(this, loyaltyCard.store) != null) {
                 showBrandLogoSource();
@@ -539,7 +554,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     }
 
     private final SharedPreferences.OnSharedPreferenceChangeListener brandLogoListener = (preferences, key) -> {
-        if (BrandLogos.REVISION_KEY.equals(key) || BrandLogos.ENABLED_KEY.equals(key)) {
+        if (BrandLogos.REVISION_KEY.equals(key) || BrandLogos.ENABLED_KEY.equals(key) || BrandLogos.SERVER_KEY.equals(key) || BrandLogos.WIKI_KEY.equals(key)) {
             runOnUiThread(() -> {
                 if (loyaltyCard == null || isFinishing() || binding == null) return;
                 showHideElementsForScreenSize();
@@ -748,8 +763,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         editButtonIcon.setTint(ForegroundColorHelper.Companion.needsDarkForeground(complementaryColor) ? Color.BLACK : Color.WHITE);
         binding.fabEdit.setImageDrawable(editButtonIcon);
 
-        Bitmap icon = loyaltyCard.getImageThumbnail(this);
-        boolean automatic = false;
+        Bitmap icon = familyLogoBitmap();
+        boolean automatic = icon != null;
+        if (icon == null) icon = loyaltyCard.getImageThumbnail(this);
         if (icon == null) {
             icon = BrandLogos.cachedBitmap(this, loyaltyCard.store);
             automatic = icon != null;
@@ -874,13 +890,15 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         super.onPrepareOptionsMenu(menu);
         boolean logoAction = loyaltyCard != null && BrandLogos.enabled(this)
                 && loyaltyCard.getImageThumbnail(this) == null;
+        boolean customAction = loyaltyCard != null && (familyCards == null || familySnapshot != null);
+        menu.findItem(R.id.nest_brand_logo_custom).setVisible(customAction);
         menu.findItem(R.id.nest_brand_logo_action).setVisible(logoAction);
 
         if (familyCards != null) {
             boolean writable = familySnapshot != null && familySnapshot.getEditable() && !deletingFamilyCard;
             menu.findItem(R.id.action_share).setVisible(false);
             menu.findItem(R.id.action_star_unstar).setVisible(false);
-            menu.findItem(R.id.action_overflow).setVisible(writable || logoAction);
+            menu.findItem(R.id.action_overflow).setVisible(writable || logoAction || customAction);
             menu.findItem(R.id.nest_edit_card_action).setVisible(writable);
             menu.findItem(R.id.action_delete).setVisible(writable);
             menu.findItem(R.id.action_archive).setVisible(false);
@@ -913,6 +931,10 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.nest_brand_logo_custom && loyaltyCard != null) {
+            chooseCustomLogo();
+            return true;
+        }
         if (id == R.id.nest_brand_logo_action && loyaltyCard != null && BrandLogos.enabled(this)) {
             showBrandLogoSource();
             return true;
@@ -1025,6 +1047,39 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         return super.onOptionsItemSelected(item);
     }
 
+    private Bitmap familyLogoBitmap() {
+        return familyCards != null && familySnapshot != null
+                ? FamilyLogoOverrides.bitmap(this, familyCards.localIconKey()) : null;
+    }
+
+    private void chooseCustomLogo() {
+        if (familyCards == null) {
+            // Reuse the established personal card thumbnail editor. Other photo/code fields are unchanged.
+            Intent intent = new Intent(getApplicationContext(), LoyaltyCardEditActivity.class);
+            intent.putExtra(LoyaltyCardEditActivity.BUNDLE_ID, loyaltyCardId);
+            intent.putExtra(LoyaltyCardEditActivity.BUNDLE_UPDATE, true);
+            intent.putExtra(LoyaltyCardEditActivity.BUNDLE_OPEN_SET_ICON_MENU, true);
+            startActivity(intent);
+            finish();
+            return;
+        }
+        if (familySnapshot == null || familyCards.localIconKey() == null) return;
+        String key = familyCards.localIconKey();
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.nest_brand_logo_custom)
+                .setMessage(R.string.nest_brand_logo_custom_family)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.nest_brand_logo_choose_image, (d, w) -> {
+                    pendingFamilyLogo = key;
+                    familyLogoPicker.launch("image/*");
+                });
+        if (FamilyLogoOverrides.bitmap(this, key) != null) {
+            dialog.setNeutralButton(R.string.nest_brand_logo_remove_custom,
+                    (d, w) -> FamilyLogoOverrides.remove(this, key));
+        }
+        dialog.show();
+    }
+
     private void showBrandLogoSource() {
         String store = loyaltyCard.store;
         String page = BrandLogos.sourcePage(this, store);
@@ -1033,8 +1088,15 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
                 .setTitle(R.string.nest_brand_logo_action)
                 .setNegativeButton(android.R.string.cancel, null);
         if (page != null && license != null) {
-            dialog.setMessage(getString(R.string.nest_brand_logo_source, license, page))
-                    .setPositiveButton(R.string.nest_brand_logo_open_source, (d, which) -> {
+            String attribution = BrandLogos.sourceAttribution(this, store);
+            String details = attribution == null ? getString(R.string.nest_brand_logo_source, license, page)
+                    : getString(R.string.nest_brand_logo_server_source, license, attribution, page);
+            if (BrandLogos.sourceIsOperatorProvided(this, store))
+                details = getString(R.string.nest_brand_logo_operator_provided, attribution);
+            else if (BrandLogos.sourceIsGeneric(this, store))
+                details = getString(R.string.nest_brand_logo_generic) + "\n" + details;
+            dialog.setMessage(details);
+            if (!page.isEmpty()) dialog.setPositiveButton(R.string.nest_brand_logo_open_source, (d, which) -> {
                         try {
                             startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(page)));
                         } catch (android.content.ActivityNotFoundException ignored) {}
@@ -1055,7 +1117,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         boolean isSmallHeight = getResources().getDisplayMetrics().heightPixels < (getResources().getDisplayMetrics().widthPixels * 1.5);
 
         if (orientation == Configuration.ORIENTATION_LANDSCAPE || isSmallHeight
-                || (loyaltyCard.getImageThumbnail(this) == null && BrandLogos.cachedBitmap(this, loyaltyCard.store) == null)) {
+                || (loyaltyCard.getImageThumbnail(this) == null && familyLogoBitmap() == null && BrandLogos.cachedBitmap(this, loyaltyCard.store) == null)) {
             Log.d(TAG, "Detected landscape mode or square-ish screen");
             binding.iconContainer.setVisibility(View.GONE);
         } else {

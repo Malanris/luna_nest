@@ -21,6 +21,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import protect.card_locker.R
 import kotlin.math.roundToInt
 
@@ -35,6 +37,13 @@ internal data class CardsNearbyState(
     val attributions: List<String> = emptyList(),
     val truncated: Boolean = false,
 )
+
+/** Only membership or relative rank can change the card cursor. Raw metre/status changes cannot. */
+internal data class NearbyQueryKey(val filteredIds: Set<Int>?, val rankedIds: List<Int>)
+internal fun nearbyQueryKey(state: CardsNearbyState, filtered: Boolean, distanceOrder: Boolean): NearbyQueryKey =
+    NearbyQueryKey(if (filtered) state.nearbyIds.mapNotNull(String::toIntOrNull).toSet() else null,
+        if (distanceOrder) state.distances.entries.sortedWith(compareBy<Map.Entry<String, Double>> { it.value }
+            .thenBy { it.key }).mapNotNull { it.key.toIntOrNull() } else emptyList())
 
 /** Accuracy is approximate and no walking route is calculated. Unknown distance has no label. */
 internal fun cardStoreDistanceMeters(distance: Double): Int =
@@ -53,7 +62,9 @@ internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible
     val prefs = remember(context) { context.getSharedPreferences(NEARBY_PREFS, Context.MODE_PRIVATE) }
     var revision by remember(scope) { mutableIntStateOf(0) }
     DisposableEffect(prefs, lifecycle) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key in setOf(NEARBY_ENABLED, OFFLINE_ONLY, SERVER_ORIGIN, SERVER_SEARCH) || key.startsWith("chain_")) revision++
+        }
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) revision++ }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         lifecycle.addObserver(observer)
@@ -64,27 +75,31 @@ internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible
     }
     val settings = remember(context, revision) { nearbySearchSettings(context) }
     val permitted = remember(context, revision, refresh) { hasNearbyPermission(context) }
-    val mapped = remember(cards, scope, revision) { mapNearbyCards(context, scope, cards) }
-    var state by remember(scope, settings, permitted, mapped, visible, refresh) {
+
+    var state by remember(scope, settings, permitted, cards, revision, visible, refresh) {
         mutableStateOf(CardsNearbyState(settings.enabled, permitted))
     }
-    LaunchedEffect(scope, settings, permitted, mapped, visible, refresh, lifecycle) {
+    LaunchedEffect(scope, settings, permitted, cards, revision, visible, refresh, lifecycle) {
         val initial = CardsNearbyState(settings.enabled, permitted)
-        if (!visible || !settings.enabled || !permitted || mapped.isEmpty()) {
+        if (!visible || !settings.enabled || !permitted || cards.isEmpty()) {
             state = initial
             return@LaunchedEffect
         }
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
                 while (true) {
-                    state = initial.copy(status = NearbyStatus.SEARCHING)
+                    // Mapping aliases and hashing card IDs are unnecessary on the UI thread.
+                    val mapped = withContext(Dispatchers.Default) { mapNearbyCards(context, scope, cards) }
+                    if (state.status != NearbyStatus.READY) state = initial.copy(status = NearbyStatus.SEARCHING)
                     val found = NearbyPlaces.find(context, settings.offlineOnly, mapped, settings.serverOrigin,
                         includeAllWithinRadius = true)
                     val fix = found.fix
-                    val matches = if (fix != null && found.status == NearbyStatus.READY)
-                        matchNearbyCards(mapped, fix, found.places).map { it.card.id }.toSet() else emptySet()
-                    val distances = if (found.status == NearbyStatus.READY)
-                        distancesToNearbyStores(mapped, fix, found.places) else emptyMap()
+                    val (matches, distances) = withContext(Dispatchers.Default) {
+                        val distances = if (found.status == NearbyStatus.READY)
+                            distancesToNearbyStores(mapped, fix, found.places) else emptyMap()
+                        val range = ((fix?.accuracyMeters ?: 0f) + 350.0).coerceIn(500.0, 1800.0)
+                        distances.filterValues { it <= range }.keys.toSet() to distances
+                    }
                     val attribution = when (found.source) {
                         NearbySource.OFFLINE -> found.packs.map { "${it.region} · ${it.attribution} · ${it.license}" }
                         NearbySource.SERVER -> found.attributions

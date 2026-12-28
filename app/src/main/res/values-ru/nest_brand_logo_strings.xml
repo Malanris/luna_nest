@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nest_brand_logo_title">Искать логотипы магазинов в интернете</string>
-    <string name="nest_brand_logo_summary">Общая необязательная настройка. При сохранении или открытии карты в Wikidata и Wikimedia Commons отправляется только название магазина для поиска свободного логотипа, не номер карты или QR. Логотипы есть не у всех магазинов.</string>
-    <string name="nest_brand_logo_action">Логотип магазина из интернета</string>
+    <string name="nest_brand_logo_title">Автоматические логотипы магазинов</string>
+    <string name="nest_brand_logo_summary">Необязательно. Каталог логотипов целиком загружается на устройство, где подбираются названия. Ваши фотографии карт не заменяются.</string>
+    <string name="nest_brand_logo_action">Источник логотипа</string>
     <string name="nest_brand_logo_source">Источник: Wikimedia Commons\nЛицензия: %1$s\n%2$s</string>
     <string name="nest_brand_logo_open_source">Открыть источник</string>
     <string name="nest_brand_logo_unavailable">Подтверждённый логотип ещё не найден. Можно повторить поиск или оставить обычную иконку.</string>
     <string name="nest_brand_logo_retry">Повторить поиск</string>
     <string name="nest_brand_logo_searching">Поиск логотипа в фоновом режиме</string>
+    <string name="nest_brand_logo_server">Сервер каталога логотипов</string>
+    <string name="nest_brand_logo_server_unset">Не подключён</string>
+    <string name="nest_brand_logo_server_consent">Введите доверенный HTTPS-адрес сервера Luna Nest. Каталог загружается целиком без передачи аккаунта, данных карт и геопозиции.</string>
+    <string name="nest_brand_logo_server_invalid">Введите корректный HTTPS-адрес сервера</string>
+    <string name="nest_brand_logo_disconnect">Отключить</string>
+    <string name="nest_brand_logo_refresh">Обновить каталог логотипов</string>
+    <string name="nest_brand_logo_refresh_summary">Обновляет скачанный каталог для работы офлайн</string>
+    <string name="nest_brand_logo_wiki">Дополнительный поиск в Wikimedia</string>
+    <string name="nest_brand_logo_wiki_summary">Необязательно: если логотипа нет в каталоге, можно вручную найти магазин в Wikidata и Wikimedia Commons по названию. Номера карт и QR не отправляются.</string>
+    <string name="nest_brand_logo_generic">Условная иконка магазина (не официальный логотип)</string>
+    <string name="nest_brand_logo_custom">Выбрать иконку карты</string>
+    <string name="nest_brand_logo_custom_family">Своя картинка используется только для этой семейной карты на этом устройстве. Она не отправляется на сервер и не заменяет фотографии карты.</string>
+    <string name="nest_brand_logo_choose_image">Выбрать изображение</string>
+    <string name="nest_brand_logo_remove_custom">Удалить свою картинку</string>
+    <string name="nest_brand_logo_custom_error">Не удалось сохранить изображение</string>
+    <string name="nest_brand_logo_server_source">Источник: каталог Luna Nest\nЛицензия: %1$s\n%2$s\n%3$s</string>
+    <string name="nest_brand_logo_operator_provided">Изображение предоставлено владельцем сервера. Официальность и права на использование не подтверждены.\n%1$s</string>
 </resources>

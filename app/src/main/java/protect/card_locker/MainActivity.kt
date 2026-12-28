@@ -43,6 +43,7 @@ import protect.card_locker.nearby.CardsNearbyState
 import protect.card_locker.nearby.CardsNearbyControls
 import protect.card_locker.nearby.rememberCardsNearby
 import protect.card_locker.nearby.NearbyStatus
+import protect.card_locker.nearby.nearbyQueryKey
 import androidx.compose.runtime.LaunchedEffect
 import protect.card_locker.familytasks.NestSharedTasksModel
 import protect.card_locker.familytasks.SharedTaskScope
@@ -102,6 +103,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private var nestCardCount by mutableIntStateOf(-1)
     private var nearbyLocalCards by mutableStateOf<List<NearbyCard>>(emptyList())
     private var localNearbyState = CardsNearbyState()
+    private var cardsWorkActive by mutableStateOf(false)
     private var localNearbyFilter by mutableStateOf(false)
     private var localDistanceOrder by mutableStateOf(false)
     private var localNearbyRefresh by mutableIntStateOf(0)
@@ -452,18 +454,12 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         localDistanceOrder = getSharedPreferences("nest_local_card_distance_sort", MODE_PRIVATE).getBoolean("enabled", false)
         binding.nearbyControls.setContent {
             NestTheme(this@MainActivity) {
-                val visible = nestSection == NestSection.CARDS && !nestUsesFamilyRecords
+                val visible = cardsWorkActive && !nestUsesFamilyRecords
                 val state = rememberCardsNearby(nearbyLocalCards, "local", visible, localNearbyRefresh)
-                LaunchedEffect(state) {
-                    if (localNearbyState != state) {
-                        val changed = localNearbyState.distances != state.distances ||
-                            localNearbyState.nearbyIds != state.nearbyIds ||
-                            (localNearbyFilter && localNearbyState.status != state.status)
-                        localNearbyState = state
-                        if (changed) updateLoyaltyCardList(false, false)
-                    }
+                LaunchedEffect(state, cardsWorkActive) {
+                    if (cardsWorkActive && !nestUsesFamilyRecords) applyNearbyPresentation(state)
                 }
-                if (visible && nestCardCount > 0) {
+                if (nestCardCount > 0) {
                     CardsNearbyControls(state, localNearbyFilter, localDistanceOrder,
                         ::changeLocalNearbyFilter, { localNearbyRefresh++ })
                 }
@@ -471,7 +467,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         }
         nestPages[NestSection.CARDS to false] = binding.nestCardsPage
         nestPageSwitcher = NestPageSwitcher(binding.nestPageFrame)
-        nestPageSwitcher.show(nestPage(nestSection), 0)
+        nestPageSwitcher.show(nestPage(nestSection), 0) { cardsWorkActive = nestSection == NestSection.CARDS }
         binding.nestNavigation.setContent {
             NestTheme(this) { NestNavigation(nestSection, ::selectNestSection) }
         }
@@ -479,7 +475,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 if (!nestUsesFamilyRecords) return@repeatOnLifecycle
                 familyAccount.restoreStoredSession()
-                combine(snapshotFlow { if (openLocalPlanReminder) 0 else familySyncGroup(nestSection) },
+                combine(snapshotFlow { if (openLocalPlanReminder || (nestSection == NestSection.CARDS && !cardsWorkActive)) 0 else familySyncGroup(nestSection) },
                     familyAccount.state) { group, state ->
                     group to state.activeFamily?.id?.takeIf { state.hasFamilyKey }?.let { familyId ->
                         state.account?.id?.let { actor -> SharedTaskScope(state.serverUrl.orEmpty(), actor, familyId) }
@@ -577,7 +573,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
                         cardsContent = if (section == NestSection.CARDS && nestUsesFamilyRecords) {
                             { modifier: androidx.compose.ui.Modifier ->
                                 FamilyRecordsScreen(SharedSection.CARDS, familyAccount, familyRecords, ::openFamilyAccount, modifier,
-                                    active = nestSection == NestSection.CARDS)
+                                    active = cardsWorkActive)
                             }
                         } else null,
                         familyConnected = nestUsesFamilyRecords
@@ -619,12 +615,27 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             binding.nestPageFrame.layoutDirection == View.LAYOUT_DIRECTION_RTL,
             Settings(this).getNestDisableTabAnimation()
         )
+        cardsWorkActive = false
         nestSection = target
         if (usesNestInlineEditor(previous) || usesNestInlineEditor(target)) {
             ViewCompat.requestApplyInsets(binding.root)
         }
-        nestPageSwitcher.show(nestPage(target), direction)
-        if (target == NestSection.CARDS && !nestUsesFamilyRecords) mWearSyncPermissionRequester.synchronize()
+        nestPageSwitcher.show(nestPage(target), direction) {
+            if (nestSection != target) return@show
+            if (target != NestSection.CARDS) {
+                // Discard the old page's metrics only after it has left the screen.
+                applyNearbyPresentation(CardsNearbyState())
+            } else {
+                cardsWorkActive = true
+                // Optional services must not compete with the incoming page's first layout or slide.
+                binding.nestPageFrame.post {
+                    if (cardsWorkActive && nestSection == target && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                        protect.card_locker.cardlogo.BrandLogos.refreshCatalog(this)
+                        if (!nestUsesFamilyRecords) mWearSyncPermissionRequester.synchronize()
+                    }
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -645,12 +656,14 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
     override fun onResume() {
         super.onResume()
+        if (nestSection == NestSection.CARDS) protect.card_locker.cardlogo.BrandLogos.refreshCatalog(this)
         PlanReminderScheduler.refresh(this)
         nestTasksModel.refresh()
         val familyMode = NestLocalProfileGuard(applicationContext).restrictToPrimary()
         if (nestUsesFamilyRecords != familyMode) {
             nestUsesFamilyRecords = familyMode
-            nestPageSwitcher.show(nestPage(nestSection), 0)
+            cardsWorkActive = false
+            nestPageSwitcher.show(nestPage(nestSection), 0) { cardsWorkActive = nestSection == NestSection.CARDS }
             invalidateOptionsMenu()
         }
 
@@ -742,6 +755,33 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         }
     }
 
+    private fun applyNearbyPresentation(state: CardsNearbyState) {
+        if (localNearbyState == state) return
+        val queryChanged = nearbyQueryKey(localNearbyState, localNearbyFilter, localDistanceOrder) !=
+            nearbyQueryKey(state, localNearbyFilter, localDistanceOrder)
+        val distanceChanged = localNearbyState.distances != state.distances
+        val statusChanged = localNearbyState.status != state.status
+        localNearbyState = state
+        if (!::mAdapter.isInitialized) return
+        // Metric-only updates must not replace the cursor, close action mode or decode thumbnails again.
+        if (queryChanged) updateLoyaltyCardList(false, false)
+        else {
+            if (distanceChanged) mAdapter.updateNearbyDistances(localDistanceMap())
+            if (statusChanged && localNearbyFilter) updateNearbyEmptyMessage()
+        }
+    }
+
+    private fun localDistanceMap() = localNearbyState.distances.mapNotNull { (id, distance) ->
+        id.toIntOrNull()?.let { it to distance }
+    }.toMap()
+
+    private fun updateNearbyEmptyMessage() {
+        if (localNearbyFilter && mAdapter.itemCount == 0 && mLoyaltyCardCount > 0) {
+            contentMainBinding.noGroupCardsText.setText(if (localNearbyState.status == NearbyStatus.READY)
+                R.string.nearby_cards_empty_filter else R.string.nearby_cards_wait_filter)
+        }
+    }
+
     private fun updateLoyaltyCardList(updateCount: Boolean, updateExternalDisplays: Boolean = true) {
         var group: Group? = null
         if (mGroup != null) {
@@ -750,15 +790,14 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
 
         val archive = if (mAdapter.showingArchivedCards()) DBHelper.LoyaltyCardArchiveFilter.All
             else DBHelper.LoyaltyCardArchiveFilter.Unarchived
-        val distanceIds = if (localDistanceOrder) localNearbyState.distances.entries
-            .sortedBy { it.value }.mapNotNull { it.key.toIntOrNull() } else emptyList()
-        val filteredIds = if (localNearbyFilter) localNearbyState.nearbyIds.mapNotNull(String::toIntOrNull) else null
-        mAdapter.setNearbyDistances(localNearbyState.distances.mapNotNull { (id, distance) ->
-            id.toIntOrNull()?.let { it to distance }
-        }.toMap())
+        val query = nearbyQueryKey(localNearbyState, localNearbyFilter, localDistanceOrder)
+        mAdapter.setNearbyDistances(localDistanceMap())
+        if (updateCount) mAdapter.invalidateThumbnails()
+        val previousCursor = mAdapter.mCursor
         mAdapter.swapCursor(DBHelper.getNearbyLoyaltyCardCursor(
-            mDatabase, mFilter, group, mOrder, mOrderDirection, archive, filteredIds, distanceIds
+            mDatabase, mFilter, group, mOrder, mOrderDirection, archive, query.filteredIds?.toList(), query.rankedIds
         ))
+        if (previousCursor !== mAdapter.mCursor) previousCursor?.close()
 
         if (updateCount) {
             updateLoyaltyCardCount()

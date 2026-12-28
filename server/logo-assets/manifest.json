@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "logos": [
+    {
+      "id": "magnit",
+      "brand": "Магнит",
+      "aliases": [
+        "Magnit"
+      ],
+      "filename": "magnit.png",
+      "sha256": "68bc5ce0829756729d649561a9be51342cf154d38a2ad1045e9eca50e0e500b3",
+      "size_bytes": 7300,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Креативное агентство «MORE»; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Magnit_logo.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "lenta",
+      "brand": "Лента",
+      "aliases": [
+        "Lenta"
+      ],
+      "filename": "lenta.png",
+      "sha256": "33180c950a1ce043dae2260721262dbb40403f6c4feaf4c1c4f16af3534c9e18",
+      "size_bytes": 12014,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "МЕЖДУНАРОДНАЯ КОМПАНИЯ ПУБЛИЧНОЕ АКЦИОНЕРНОЕ ОБЩЕСТВО \"ЛЕНТА\".; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Lenta-sunflower.png",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "vkusvill",
+      "brand": "ВкусВилл",
+      "aliases": [
+        "VkusVill"
+      ],
+      "filename": "vkusvill.png",
+      "sha256": "7f9239e124eb2ef64844d85bfbf489f994e3caea2e53d1bb9e96e0870a8ab297",
+      "size_bytes": 9586,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Vkusvill; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Vkusvill_textlogo_2021.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "dixy",
+      "brand": "Дикси",
+      "aliases": [
+        "Dixy",
+        "Diksi"
+      ],
+      "filename": "dixy.png",
+      "sha256": "6d482f8a3f8c9bbc197ceb44074e4b8bfc0bb9dceeda2872821c4cfc435aa84e",
+      "size_bytes": 9036,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Дикси/Dixy; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Diksi_logo_(rebranded).svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "auchan",
+      "brand": "Ашан",
+      "aliases": [
+        "Auchan"
+      ],
+      "filename": "auchan.png",
+      "sha256": "5e9d468af208ba4ae7029b3fb89d1b09ee79684227f0bfcedae4892a11043778",
+      "size_bytes": 8142,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Auchan; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Auchan_Retail_logo.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "metro",
+      "brand": "METRO",
+      "aliases": [
+        "Метро",
+        "Metro Cash & Carry",
+        "Метро Кэш энд Керри"
+      ],
+      "filename": "metro.png",
+      "sha256": "fbb563ee9c3fe38bcd8d5589a8bc99c71e6dd6e0dfe6caafae4dd10c1332ce14",
+      "size_bytes": 6335,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Own work; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Logo_METRO.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "mvideo",
+      "brand": "М.Видео",
+      "aliases": [
+        "М Видео",
+        "МВидео",
+        "M.Video",
+        "MVideo"
+      ],
+      "filename": "mvideo.png",
+      "sha256": "13247c119291a91a74b1bc12a1f8024fceda64536fe021e064d6c9b8d471f9d3",
+      "size_bytes": 21705,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "ПАО «М.Видео»; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:M.Video2023.jpg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "dns",
+      "brand": "DNS",
+      "aliases": [
+        "ДНС",
+        "DNS-Shop"
+      ],
+      "filename": "dns.png",
+      "sha256": "619d4482aba8ee55afc7fb6119a9a9976da8141b01d6256038ecce870309ca97",
+      "size_bytes": 22517,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Unknown author Unknown author; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:DNS_Logo.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "ozon",
+      "brand": "Ozon",
+      "aliases": [
+        "Озон"
+      ],
+      "filename": "ozon.png",
+      "sha256": "ffdb4a71e9bc5b96f84c57af824cdf9c19162d2f0998ff4186dbe847251292ab",
+      "size_bytes": 8851,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Ozon; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Ozon_logo_clear.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "wildberries",
+      "brand": "Wildberries",
+      "aliases": [
+        "Вайлдберриз",
+        "WB"
+      ],
+      "filename": "wildberries.png",
+      "sha256": "5430cc53541415cabc302b0f3dd200b85a005e733679ac5d721d4b0305008131",
+      "size_bytes": 11564,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "ООО «Вайлдберриз», Letterhead Studio, Юрий Гордон (дизайнер); Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Wildberries_2023_Pink.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "magnit-market",
+      "brand": "Магнит Маркет",
+      "aliases": [
+        "Magnit Market"
+      ],
+      "filename": "magnit-market.png",
+      "sha256": "59951b5d009c54845374786b088523623e3dc08dc018e64b2c5d9e41d5cf3c7a",
+      "size_bytes": 15872,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "Unknown author Unknown author; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Magnit_market_logo.svg",
+      "kind": "merchant_mark"
+    },
+    {
+      "id": "pyaterochka",
+      "brand": "Пятёрочка",
+      "aliases": [
+        "Пятерочка",
+        "Pyaterochka",
+        "Pyatyorochka"
+      ],
+      "filename": "pyaterochka.png",
+      "sha256": "94ba7b96e20555290739417e568e4fe88f6426a2638629fb035a48d36fedd1bd",
+      "size_bytes": 1018,
+      "mime": "image/png",
+      "license": "CC0-1.0",
+      "attribution": "Luna Nest original generic icon — not an official logo",
+      "source_url": "https://github.com/Malanris/luna_nest",
+      "kind": "generic"
+    }
+  ]
+}

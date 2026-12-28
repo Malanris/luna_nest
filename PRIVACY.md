@@ -40,16 +40,28 @@ is open. See [security boundaries](docs/luna-nest/family-security.md).
 ## Optional online store logos
 
 Disabled by default, this setting can be enabled in the card editor or card
-preferences. On saving or opening a card without a custom icon, Luna Nest may
-send its short store name to Wikidata and Wikimedia Commons over HTTPS. Those
-services receive the network address as with any web request. Card numbers,
-barcodes, QR codes, notes, photos, user/account identifiers and location are not
-included. Names resembling account numbers, emails or web addresses are skipped.
-Only an unambiguous merchant match and freely reusable public-domain/CC0 logo
-are accepted. Automatic logos and their source/license information are cached
-locally, never exported or synced, and do not replace user photos. Disabling the
-setting stops new requests and hides automatic logos. Source pages are opened
-only by an explicit tap.
+preferences. With an explicitly configured HTTPS Nest catalogue server,
+the app can download the public merchant icon catalogue and image assets
+together. Exact matching by store name and aliases happens on-device.
+No card names, card numbers, barcodes, QR codes, notes, photos, user/account
+identifiers or location are included in those catalogue requests.
+The server sees ordinary connection metadata. The catalogue contains
+reviewed reusable merchant marks and separately labelled original generic
+badges. Self-host operators may add their own supplied image, labelled as
+operator-provided with copyright license unverified, independently of the
+publicly published source assets; the marks do not imply endorsement. Source/license attribution is
+displayed for each asset. The cache is private to the device and not synced.
+
+Optional Wikidata/Wikimedia lookup is a separate provider. If explicitly
+enabled, unmatched safe short store names may be sent over HTTPS to those
+providers; card details, identities and location are not included. Names
+resembling account numbers, emails or web addresses are skipped.
+Automatic logo lookup never overwrites a user's own card image.
+A manually selected local family card icon is stored privately on that
+device, separately scoped to the current family/account/card, not shared
+with the catalogue server. Disabling automatic logos stops new requests
+and hides automatic logo previews; manually selected icons remain.
+Source pages open only on an explicit tap.
 
 ## Permissions
 

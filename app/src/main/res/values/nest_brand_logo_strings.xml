@@ -1,11 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nest_brand_logo_title">Find store logos online</string>
-    <string name="nest_brand_logo_summary">Optional for all cards. When saving or opening a card, its store name alone is sent to Wikidata and Wikimedia Commons to find a freely usable logo, never the card number or QR. Not all shops have logos.</string>
-    <string name="nest_brand_logo_action">Online store logo</string>
+    <string name="nest_brand_logo_title">Automatic store icons</string>
+    <string name="nest_brand_logo_summary">Optional. Downloads the whole store logo catalogue; card names are matched on your device. Your card photos are never replaced.</string>
+    <string name="nest_brand_logo_action">Store logo source</string>
     <string name="nest_brand_logo_source">Source: Wikimedia Commons\nLicense: %1$s\n%2$s</string>
     <string name="nest_brand_logo_open_source">Open source page</string>
     <string name="nest_brand_logo_unavailable">No verified logo is cached for this store yet. You can try again or keep the default icon.</string>
     <string name="nest_brand_logo_retry">Try again</string>
     <string name="nest_brand_logo_searching">Trying logo lookup in background</string>
+    <string name="nest_brand_logo_server">Store logo catalogue server</string>
+    <string name="nest_brand_logo_server_unset">Not connected</string>
+    <string name="nest_brand_logo_server_consent">Enter a trusted HTTPS Luna Nest server. The entire public catalogue is downloaded without sending account, card, or location details.</string>
+    <string name="nest_brand_logo_server_invalid">Enter a valid HTTPS server address</string>
+    <string name="nest_brand_logo_disconnect">Disconnect</string>
+    <string name="nest_brand_logo_refresh">Refresh store logo catalogue</string>
+    <string name="nest_brand_logo_refresh_summary">Updates the cached catalogue for offline use</string>
+    <string name="nest_brand_logo_wiki">Wikimedia fallback</string>
+    <string name="nest_brand_logo_wiki_summary">Optional: if no catalogue logo exists, manually try looking up the store name in Wikidata and Wikimedia Commons. No card numbers or QR codes are sent.</string>
+    <string name="nest_brand_logo_generic">Generic store icon (not an official merchant logo)</string>
+    <string name="nest_brand_logo_custom">Choose card icon</string>
+    <string name="nest_brand_logo_custom_family">A custom image applies to this family card on this device only. It will not be sent to the server or replace any card photos.</string>
+    <string name="nest_brand_logo_choose_image">Choose image</string>
+    <string name="nest_brand_logo_remove_custom">Remove custom image</string>
+    <string name="nest_brand_logo_custom_error">Could not save this image</string>
+    <string name="nest_brand_logo_server_source">Source: Luna Nest catalogue\nLicense: %1$s\n%2$s\n%3$s</string>
+    <string name="nest_brand_logo_operator_provided">Image supplied by the server owner. Official status and reuse rights are not verified.\n%1$s</string>
 </resources>

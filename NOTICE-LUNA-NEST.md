@@ -14,3 +14,12 @@ and third-party notice sources in About are preserved.
 See the Gradle version catalog for exact direct dependency versions, the Gradle
 runtime dependency reports for transitive versions, and the upstream About view
 for the original library credits.
+
+## Merchant logo catalogue assets (0.2.8)
+The independently licensed public catalogue images, exact source URLs and
+attribution are recorded in `server/logo-assets/manifest.json`. Brand names
+and trademarks are used for identification only, not endorsement. The
+original generic Luna Nest badge for Pyaterochka is CC0-1.0, not an official
+logo. Self-host operators may supply their own separately designated image;
+operator-provided files are not included in the repository's public asset set
+and their copyright license is explicitly unverified.

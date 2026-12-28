@@ -75,6 +75,12 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
             SharedLoyaltyCard.charsetOrUtf8(data.qrEncoding), data)
     }
 
+    fun localIconKey(): String? {
+        val scope = scope ?: return null
+        val id = id ?: return null
+        return protect.card_locker.cardlogo.FamilyLogoOverrides.key(scope.server, scope.accountId, scope.familyId, id)
+    }
+
     fun recordDisplay(nowMillis: Long) {
         val scope = scope ?: return
         val id = id ?: return

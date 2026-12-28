@@ -94,6 +94,27 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
+        <Preference
+            android:key="nest_brand_logos_server"
+            android:title="@string/nest_brand_logo_server"
+            android:summary="@string/nest_brand_logo_server_unset"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            android:key="nest_brand_logos_refresh"
+            android:title="@string/nest_brand_logo_refresh"
+            android:summary="@string/nest_brand_logo_refresh_summary"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:widgetLayout="@layout/preference_material_switch"
+            android:key="nest_brand_logos_wiki"
+            android:title="@string/nest_brand_logo_wiki"
+            android:summary="@string/nest_brand_logo_wiki_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
         <ListPreference
             android:key="@string/setting_key_column_count_portrait"
             android:title="@string/settings_column_count_portrait"

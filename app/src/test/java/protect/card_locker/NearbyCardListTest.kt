@@ -63,6 +63,19 @@ class NearbyCardListTest {
         assertFalse(usage.isDistanceOrder())
     }
 
+    @Test fun locationRefreshOnlyChangesSqlWhenMembershipOrRankChanges() {
+        val first = CardsNearbyState(status = NearbyStatus.READY,
+            distances = mapOf("1" to 100.0, "2" to 550.0), nearbyIds = setOf("1"))
+        val moved = first.copy(distances = mapOf("1" to 130.0, "2" to 600.0))
+        val crossed = moved.copy(distances = mapOf("1" to 610.0, "2" to 120.0), nearbyIds = setOf("2"))
+        assertEquals(nearbyQueryKey(first, false, false), nearbyQueryKey(crossed, false, false))
+        assertEquals(nearbyQueryKey(first, true, true), nearbyQueryKey(moved, true, true))
+        assertEquals(nearbyQueryKey(first, false, true), nearbyQueryKey(moved, false, true))
+        assertNotEquals(nearbyQueryKey(first, true, false), nearbyQueryKey(crossed, true, false))
+        assertNotEquals(nearbyQueryKey(first, false, true), nearbyQueryKey(crossed, false, true))
+        assertEquals(nearbyQueryKey(first, false, false), nearbyQueryKey(CardsNearbyState(), false, false))
+    }
+
     @Test fun nearestFilterIsNarrowerThanDistanceSortAndMissingCardsRemainUnknown() {
         val fix = GeoFix(GeoPoint(55.0, 83.0), 15f)
         val cards = listOf(NearbyCard("nearest", "My store", "Пятёрочка"), NearbyCard("farther", "Магнит"), NearbyCard("unknown", "Лента"))
