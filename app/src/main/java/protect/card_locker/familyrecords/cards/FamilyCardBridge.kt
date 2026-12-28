@@ -10,6 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import protect.card_locker.DBHelper
+import protect.card_locker.cardlogo.FamilyLogoDraft
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import protect.card_locker.LoyaltyCard
@@ -35,6 +36,7 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
     )
     fun interface Loaded { fun accept(snapshot: Snapshot?) }
     fun interface Saved { fun accept(ok: Boolean) }
+    fun interface SavedWithLogo { fun accept(cardSaved: Boolean, logoSaved: Boolean) }
     fun interface LocalQr { fun accept(qr: String?, showFirst: Boolean) }
     private var copiedQr: SharedLoyaltyCard? = null
 
@@ -130,18 +132,31 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
     fun valid(card: LoyaltyCard, snapshot: Snapshot): Boolean =
         draft(card, snapshot).allowed()
 
-    fun save(card: LoyaltyCard, snapshot: Snapshot, done: Saved) {
+    fun save(card: LoyaltyCard, snapshot: Snapshot, logoChange: FamilyLogoDraft.Change?, done: SavedWithLogo) {
         val value = draft(card, snapshot)
-        if (!editing || !value.allowed()) { done.accept(false); return }
-        submit(snapshot, value.payload(), false, done)
+        val key = localIconKey()
+        if (!editing || !value.allowed() || key == null) { done.accept(false, false); return }
+        // The card UUID is stable for both Add and Edit. Attach no image bytes to the encrypted record.
+        // Only commit the local decoration once its card has been accepted into the offline outbox.
+        val app = activity.applicationContext
+        submit(snapshot, value.payload(), false, notifyDestroyed = true) { ok ->
+            if (!ok) {
+                if (!activity.isFinishing && !activity.isDestroyed) done.accept(false, false)
+            } else {
+                FamilyLogoDraft.commit(app, key, logoChange) { imageOk ->
+                    if (!activity.isFinishing && !activity.isDestroyed) done.accept(true, imageOk)
+                }
+            }
+        }
     }
 
     fun delete(snapshot: Snapshot, done: Saved) {
         if (editing || snapshot.version <= 0) { done.accept(false); return }
-        submit(snapshot, JSONObject(), true, done)
+        submit(snapshot, JSONObject(), true, done = done)
     }
 
-    private fun submit(snapshot: Snapshot, payload: JSONObject, deleted: Boolean, done: Saved) {
+    private fun submit(snapshot: Snapshot, payload: JSONObject, deleted: Boolean,
+        notifyDestroyed: Boolean = false, done: Saved) {
         val scope = scope
         val id = id
         if (scope == null || id == null || !snapshot.editable) { done.accept(false); return }
@@ -150,7 +165,7 @@ class FamilyCardBridge(private val activity: ComponentActivity) {
             // The main activity owns server sync. Avoid a second concurrent session refresh here.
             records.submit(account, scope, listOf(FamilyRecordWrite(FamilyRecordKind.CARD, payload,
                 id, snapshot.version, deleted)), refreshAfter = false) { ok ->
-                if (!activity.isFinishing && !activity.isDestroyed) done.accept(ok)
+                if (notifyDestroyed || (!activity.isFinishing && !activity.isDestroyed)) done.accept(ok)
             }
         }
     }

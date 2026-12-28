@@ -244,8 +244,9 @@ and `source_url`. The client downloads the public bundle without a family
 session and matches card names locally; the server does not receive card
 names, identifiers, codes, photos or private account data. The per-image
 endpoint is available for interoperability, but a full-bundle download does
-not reveal which merchants a client matched. Nothing is fetched dynamically
-by the API, and there is no user upload/submission endpoint.
+not reveal which merchants a client matched. Nothing is fetched dynamically by the API. Since 0.2.9, a separate explicit
+artwork proposal can be submitted only while authenticated to a server with
+moderation enabled; normal automatic matching is still entirely on-device.
 
 The initial corpus contains reviewed Wikimedia Commons merchant marks
 (`kind: merchant_mark`) and, where no appropriately licensed mark was
@@ -273,7 +274,9 @@ have `license: User-provided (not verified)`, an empty `source_url`, and
 the attribution `Image provided by server owner; copyright license not verified; trademark identification only`.
 This status does not establish a right to redistribute a logo. Keep
 unverified assets out of the public distribution; only deploy them where
-the operator is authorized to serve them. No upload endpoint is enabled.
+the operator is authorized to serve them. The 0.2.9 public moderation path
+accepts only reviewed reusable merchant marks (or original generic icons
+entered by the administrator), not unverified operator assets.
 
 Prepare PNGs offline: normalize to 8-bit RGB/RGBA, non-interlaced, at most
 256x256 pixels, no metadata/ancillary chunks and at most 48 KiB. Then, from
@@ -289,7 +292,8 @@ SHA-256, CRCs, dimensions and bounded decompression are validated in the
 generator and at API startup. Invalid/unknown/oversized data preserves the
 previous generated file when packaging and serves an empty safe catalogue
 if installed accidentally. The optional module is entirely immutable
-runtime data. No database migration or admin-worker change is required.
+runtime defaults. Since 0.2.9, additive PostgreSQL catalogue overrides
+are applied over these defaults; the signed root updater code is unchanged.
 The existing signed API updater accepts this module as an `app/*.py`
 file; retain the existing geographic dataset when updating. The logotypes
 and their source files are separately attributable assets, not user data.
@@ -303,7 +307,9 @@ curl -fsS https://nest.example.org/v1/logos/catalog
 curl -fsS https://nest.example.org/v1/logos/bundle -o /tmp/luna-logos.json
 ```
 
-The catalogue endpoints are independent of nearby places and family sync.
+The catalogue remains independent of family membership and nearby places.
+The 0.2.9 durable overrides live in PostgreSQL; if that connection is
+unavailable the API returns 503 so clients can retain their prior cache.
 
 Public catalogue asset inputs: `logo-assets/` (12 reviewed icons). See
 [asset notices and regeneration](logo-assets/README.md). A self-host operator's
@@ -313,3 +319,48 @@ fabricated source URL. Such an image is served by that operator's public
 catalogue and is not included in the public repository assets. Only the
 generated immutable module is included in the signed API package. This type
 does not provide an upload endpoint or remove signature checks.
+
+
+### 0.2.9: durable catalog editing and moderated proposals
+
+The signed release adds three **separate public-artwork-only** PostgreSQL
+tables (`nest_logo_override`, `nest_logo_pending`, `nest_logo_proposal_rate`)
+without touching the encrypted family records. Baked defaults remain in the
+signed source; catalog changes are validated, transactional overrides/tombstones,
+so API restarts and later signed updates do not erase them. Normal root updater
+backups already cover the DB. The existing 100-logo, 1 MB total-image, 48 KiB
+per-image, and 256px dimension limits still apply. The updater still cannot be
+used to run arbitrary host code. See [optional setup](admin/README.md#029-logo-catalog-administration).
+
+| Request | Response |
+|---|---|
+| `GET /v1/logos/suggestions/capabilities` | `enabled`, `max_image_bytes`, `max_image_dimension`, `licenses` |
+| `POST /v1/logos/suggestions` | Verified normal account only; `202 {"status":"pending","suggestion_id":"…"}` |
+
+The explicit proposal body is JSON with `brand`, `aliases` (1–16), `license`,
+`attribution`, a precise HTTPS Commons `source_url`, `image_base64` (a
+metadata-free, noninterlaced RGB/RGBA PNG), and optional stable ASCII `id`.
+No card payload, account profile, family ID, card number, barcode, QR or
+personal photo is accepted as an API field. The app must never derive a
+proposal from a card without an explicit user action. The contributor should
+submit public store branding only; the operator manually checks image contents
+and provenance before publication. Accepting a proposal is **not** automatic
+publication. Source/license assertions require operator review; a trademark
+notice or reusable copyright tag is not permission for unrelated use.
+
+The queue is capped at 100 pending entries, five accepted submissions per
+verified account and 50 global submissions per rolling day, with atomic
+rate checks. Pending proposals expire after 30 days; old rate rows and
+expired queue entries are pruned on the next proposal/moderator access.
+No submitter account ID, email or family relation is displayed or published.
+A token-keyed pseudonymous identifier is used only for the throttling window.
+The moderator secret is separate from the Auth and update-signing credentials;
+ordinary family administrators cannot modify the catalog.
+
+Approval/replacement checks revision, alias uniqueness, asset limits and
+license structure again inside the same transaction. Conflicting updates
+leave the pending proposal untouched; rejection deletes it. A future signed
+release must avoid alias conflicts with operator overrides; if the merged
+catalog becomes invalid, clients get a 503 rather than silently losing logos.
+New admin UI installation is optional; if disabled, the catalog remains
+readable and previous overrides remain active, but suggestions are disabled.

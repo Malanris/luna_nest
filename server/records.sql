@@ -56,3 +56,20 @@ CREATE TABLE IF NOT EXISTS nest_account_profile (
     display_name VARCHAR(80)
 );
 ALTER TABLE nest_member ADD COLUMN IF NOT EXISTS name_override VARCHAR(80);
+
+-- 0.2.9: independent public-artwork catalog metadata; never store card or family content here.
+-- NULL payload is a tombstone for a baked default. Root updater backups already include this DB.
+CREATE TABLE IF NOT EXISTS nest_logo_override (
+    id VARCHAR(64) PRIMARY KEY, payload JSONB,
+    CHECK (payload IS NULL OR (jsonb_typeof(payload)='object' AND octet_length(payload::text)<=76800))
+);
+CREATE TABLE IF NOT EXISTS nest_logo_pending (
+    id UUID PRIMARY KEY, payload JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (jsonb_typeof(payload)='object' AND octet_length(payload::text)<=76800)
+);
+CREATE TABLE IF NOT EXISTS nest_logo_proposal_rate (
+    actor_hash CHAR(64) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS nest_logo_pending_ts ON nest_logo_pending(created_at);
+CREATE INDEX IF NOT EXISTS nest_logo_rate_ts ON nest_logo_proposal_rate(created_at);

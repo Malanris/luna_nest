@@ -106,6 +106,13 @@
             android:summary="@string/nest_brand_logo_refresh_summary"
             app:iconSpaceReserved="false" />
 
+        <Preference
+            android:key="nest_brand_logo_suggestion"
+            android:title="@string/logo_suggestion_title"
+            android:summary="@string/logo_suggestion_settings_summary"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
         <SwitchPreferenceCompat
             android:widgetLayout="@layout/preference_material_switch"
             android:key="nest_brand_logos_wiki"

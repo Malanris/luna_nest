@@ -1,7 +1,6 @@
-"""Public, read-only catalogue of reviewed logo assets.
+"""Public read-only catalogue of reviewed brand artwork; signed defaults and moderated overrides.
 
-Only static, signed release data is accepted. No user/card data, uploads,
-outbound network requests or caller-provided filesystem paths are involved.
+No card data, outbound network requests or caller-provided filesystem paths.
 """
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ import unicodedata
 from urllib.parse import unquote, urlsplit
 import zlib
 
-from fastapi import APIRouter, FastAPI, HTTPException, Response
+from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 
 LOG = logging.getLogger(__name__)
 SCHEMA = 1
@@ -239,7 +238,7 @@ def load_embedded_rows():
 
 
 def register_logo_routes(app: FastAPI):
-    """Optional read-only feature, independent of DB, Auth and the geo catalogue."""
+    """Public reads use the durable catalogue when the API is initialized."""
     try:
         logos = prepare_logos(load_embedded_rows())
         catalogue = catalog_bytes(logos)
@@ -254,19 +253,23 @@ def register_logo_routes(app: FastAPI):
     router = APIRouter(prefix="/v1/logos")
 
     @router.get("/catalog")
-    def catalog():
-        return Response(catalogue, media_type="application/json",
+    def catalog(request: Request):
+        registry = getattr(request.app.state, "logo_registry", None)
+        return Response(catalog_bytes(registry.catalog()) if registry else catalogue, media_type="application/json",
                         headers={"X-Content-Type-Options": "nosniff"})
 
     @router.get("/bundle")
-    def bundle_download():
+    def bundle_download(request: Request):
         # One public download avoids disclosing which merchant names a user matches locally.
-        return Response(bundle, media_type="application/json",
+        registry = getattr(request.app.state, "logo_registry", None)
+        return Response(bundle_bytes(registry.catalog()) if registry else bundle, media_type="application/json",
                         headers={"X-Content-Type-Options": "nosniff"})
 
     @router.get("/images/{id}")
-    def image(id: str):
-        logo = by_id.get(id) if ID.fullmatch(id) else None
+    def image(id: str, request: Request):
+        registry = getattr(request.app.state, "logo_registry", None)
+        current = {l.meta["id"]: l for l in registry.catalog()} if registry else by_id
+        logo = current.get(id) if ID.fullmatch(id) else None
         if logo is None:
             raise HTTPException(404, detail="logo_not_found")
         return Response(logo.image, media_type=MIME,

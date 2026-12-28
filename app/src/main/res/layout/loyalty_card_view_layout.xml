@@ -24,127 +24,246 @@
         android:layout_height="match_parent"
         android:layout_marginTop="?attr/actionBarSize"
         android:layout_marginBottom="72dp"
-        android:orientation="vertical"
-        android:layout_marginStart="0dp"
-        android:layout_marginEnd="0dp">
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/icon_container"
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:gravity="center"
-            android:visibility="gone">
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/icon_holder"
-                android:layout_width="72dp"
-                android:layout_height="44dp"
-                app:cardCornerRadius="10dp">
-                <ImageView
-                    android:id="@+id/icon_image"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerInside" />
-                <TextView
-                    android:id="@+id/icon_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:maxLines="1" />
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
-
-        <com.google.android.material.button.MaterialButtonToggleGroup
-            android:id="@+id/nest_code_toggle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone"
-            app:singleSelection="true"
-            app:selectionRequired="true">
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/nest_show_barcode"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/nest_code_barcode" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/nest_show_qr"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/nest_code_qr" />
-        </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginStart="0dp"
-            android:layout_marginEnd="0dp"
-            android:layoutDirection="ltr">
-
-            <!-- We don't use these buttons for Talkback -->
-            <ImageButton
-                android:importantForAccessibility="no"
-                android:id="@+id/main_left_button"
-                android:layout_width="28dp"
-                android:layout_height="match_parent"
-                app:srcCompat="@drawable/ic_baseline_chevron_left_24"
-                android:background="@android:color/transparent"/>
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:clipToPadding="false">
 
             <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/card_holder"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1">
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="32dp">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/main_card_view"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    app:cardCornerRadius="8dp"
-                    android:layout_margin="10dp"
+                <LinearLayout
+                    android:id="@+id/nest_card_content"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    app:layout_constraintWidth_max="520dp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent">
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintVertical_bias="0">
+
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/nest_code_toggle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        android:visibility="gone"
+                        app:singleSelection="true"
+                        app:selectionRequired="true">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/nest_show_barcode"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/nest_code_barcode" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/nest_show_qr"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:text="@string/nest_code_qr" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:id="@+id/card_holder"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/main_card_view"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:cardBackgroundColor="@android:color/white"
+                            app:cardCornerRadius="22dp"
+                            app:cardElevation="5dp"
+                            app:strokeWidth="0dp"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+
+                                <ImageView
+                                    android:id="@+id/main_image"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="190dp"
+                                    android:layout_margin="16dp"
+                                    android:scaleType="fitCenter" />
+
+                                <!-- The shop name and logo sit below, never over the scannable code. -->
+                                <LinearLayout
+                                    android:id="@+id/nest_brand_footer"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:minHeight="80dp"
+                                    android:orientation="horizontal"
+                                    android:paddingStart="18dp"
+                                    android:paddingEnd="18dp"
+                                    android:paddingTop="12dp"
+                                    android:paddingBottom="12dp">
+
+                                    <LinearLayout
+                                        android:id="@+id/icon_container"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginEnd="14dp"
+                                        android:gravity="center"
+                                        android:visibility="gone">
+                                        <com.google.android.material.card.MaterialCardView
+                                            android:id="@+id/icon_holder"
+                                            android:layout_width="56dp"
+                                            android:layout_height="56dp"
+                                            app:cardCornerRadius="14dp"
+                                            app:strokeWidth="0dp"
+                                            app:cardElevation="0dp">
+                                            <ImageView
+                                                android:id="@+id/icon_image"
+                                                android:layout_width="match_parent"
+                                                android:layout_height="match_parent"
+                                                android:scaleType="fitCenter"
+                                                android:importantForAccessibility="no" />
+                                            <TextView
+                                                android:id="@+id/icon_text"
+                                                android:layout_width="match_parent"
+                                                android:layout_height="match_parent"
+                                                android:gravity="center"
+                                                android:maxLines="1" />
+                                        </com.google.android.material.card.MaterialCardView>
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/nest_card_merchant"
+                                        android:layout_width="0dp"
+                                        android:layout_weight="1"
+                                        android:layout_height="wrap_content"
+                                        android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                                        android:textStyle="bold"
+                                        android:gravity="center_vertical"
+                                        android:maxLines="3"
+                                        android:ellipsize="end" />
+                                </LinearLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:layout_margin="4dp"
-                        android:orientation="vertical">
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:layoutDirection="ltr">
 
-                            <ImageView
-                                android:id="@+id/main_image"
-                                android:layout_width="match_parent"
-                                android:layout_height="0dp"
-                                android:layout_weight="1"/>
+                        <!-- Existing image navigation retained, below the code so it cannot hide bars. -->
+                        <ImageButton
+                            android:id="@+id/main_left_button"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/previousCard"
+                            app:srcCompat="@drawable/ic_baseline_chevron_left_24"
+                            android:background="?attr/selectableItemBackgroundBorderless"/>
+                        <ImageButton
+                            android:id="@+id/main_right_button"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@string/nextCard"
+                            app:srcCompat="@drawable/ic_baseline_chevron_right_24"
+                            android:background="?attr/selectableItemBackgroundBorderless"/>
+                    </LinearLayout>
 
+                    <TextView
+                        android:id="@+id/nest_value_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:layout_marginBottom="6dp"
+                        android:textAppearance="?attr/textAppearanceLabelLarge"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/nest_value_panel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:minHeight="64dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="4dp">
                             <TextView
                                 android:id="@+id/main_image_description"
-                                android:layout_width="match_parent"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
                                 android:layout_height="wrap_content"
-                                android:textSize="@dimen/text_size_large"
+                                android:paddingTop="10dp"
+                                android:paddingBottom="10dp"
+                                android:textAppearance="?attr/textAppearanceBodyLarge"
+                                android:fontFamily="monospace"
+                                android:maxLines="3"
                                 android:ellipsize="end"
-                                android:singleLine="true"
-                                android:gravity="center"/>
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </androidx.constraintlayout.widget.ConstraintLayout>
+                                android:textIsSelectable="false" />
+                            <ImageButton
+                                android:id="@+id/nest_copy_code"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="4dp"
+                                android:contentDescription="@string/copy_value"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                app:srcCompat="@drawable/ic_nest_copy_code"
+                                app:tint="?attr/colorPrimary"/>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
-            <!-- We don't use these buttons for Talkback -->
-            <ImageButton
-                android:importantForAccessibility="no"
-                android:id="@+id/main_right_button"
-                android:layout_width="28dp"
-                android:layout_height="match_parent"
-                app:srcCompat="@drawable/ic_baseline_chevron_right_24"
-                android:background="@android:color/transparent"/>
-        </LinearLayout>
+                    <TextView
+                        android:id="@+id/nest_card_number"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textIsSelectable="true"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/nest_brightness"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:minHeight="56dp"
+                        app:cornerRadius="16dp"
+                        android:text="@string/nest_card_brighten"
+                        app:icon="@drawable/ic_nest_screen_light"
+                        app:iconGravity="textStart" />
+
+                </LinearLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.core.widget.NestedScrollView>
     </LinearLayout>
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/fullscreen_layout"

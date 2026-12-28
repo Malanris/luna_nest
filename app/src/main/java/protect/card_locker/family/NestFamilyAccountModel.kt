@@ -189,6 +189,39 @@ internal class NestFamilyAccountModel(application: Application) : AndroidViewMod
         }
     }
 
+    /**
+     * Public logo contributions do not use a card, family key or membership. Scope-check
+     * the authenticated account and its exact HTTPS origin; never send a token to the
+     * independently configured, potentially third-party catalog server.
+     */
+    suspend fun logoSuggestionCapabilities(origin: String, accountId: String) = withContext(Dispatchers.IO) {
+        lock.withLock {
+            checkLogoSuggestionScope(origin, accountId)
+            NestFamilyApi(origin).logoSuggestionCapabilities()
+        }
+    }
+
+    suspend fun submitLogoSuggestion(origin: String, accountId: String, payload: JSONObject): String =
+        withContext(Dispatchers.IO) {
+            lock.withLock {
+                // A resumed settings or family screen may have switched the stored account.
+                session = protectedStorage { secrets.loadSession()?.let(Session::read) }
+                checkLogoSuggestionScope(origin, accountId)
+                authorized { api, token ->
+                    checkLogoSuggestionScope(origin, accountId)
+                    require(api.baseUrl == origin)
+                    api.suggestLogo(token, payload)
+                }
+            }
+        }
+
+    private fun checkLogoSuggestionScope(origin: String, accountId: String) {
+        val saved = requireSession()
+        if (saved.server != origin || saved.account.id != accountId) throw FamilyActionError(NestFamilyProblem.WRONG_SCOPE)
+        val catalog = protect.card_locker.cardlogo.BrandLogos.serverOrigin(getApplication<Application>())
+        if (catalog != null && catalog != origin) throw FamilyActionError(NestFamilyProblem.WRONG_SCOPE)
+    }
+
     private fun familyScope(): NestFamilyLocalScope? {
         val saved = session ?: return null
         val family = saved.families.firstOrNull { it.id == saved.activeId } ?: return null

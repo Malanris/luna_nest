@@ -204,6 +204,12 @@
             android:label="@string/nearby_settings_title"
             android:theme="@style/AppTheme.NoActionBar"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".cardlogo.LogoSuggestionActivity"
+            android:exported="false"
+            android:label="@string/logo_suggestion_title"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:windowSoftInputMode="adjustResize" />
         <!-- FIXME: ImportExportActivity cancels import on rotation -->
         <activity
             android:name=".ImportExportActivity"

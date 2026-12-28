@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import protect.card_locker.LoyaltyCard
 import protect.card_locker.LoyaltyCardField
 import protect.card_locker.async.TaskHandler
+import protect.card_locker.cardlogo.FamilyLogoDraft
 
 class LoyaltyCardEditActivityViewModel : ViewModel() {
+    val familyLogoDraft = FamilyLogoDraft()
     var initialized: Boolean = false
     var hasChanged: Boolean = false
 

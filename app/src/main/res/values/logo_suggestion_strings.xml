@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logo_suggestion_title">Suggest a merchant logo</string>
+    <string name="logo_suggestion_settings_summary">Propose a public logo for moderator review</string>
+    <string name="logo_suggestion_intro">Suggest a public merchant mark from Wikimedia Commons for everyone using this server. Use the merchant’s public artwork only, never a photo of your loyalty card, barcodes, QR codes or personal information. Saved cards and their photos will not be sent.</string>
+    <string name="logo_suggestion_destination">Destination: %1$s (your signed-in server)</string>
+    <string name="logo_suggestion_wrong_server">The logo catalog and signed-in account use different servers. To suggest a logo, use your account’s server as the catalog server. Your credentials will not be sent to another catalog.</string>
+    <string name="logo_suggestion_signin">Sign in to your server before suggesting a logo. If already signed in, renew your session and try again.</string>
+    <string name="logo_suggestion_unavailable">This server does not currently accept logo suggestions. Contact its administrator or try again later.</string>
+    <string name="logo_suggestion_brand">Public merchant name</string>
+    <string name="logo_suggestion_aliases">Alternative names, separated by commas (optional)</string>
+    <string name="logo_suggestion_source">Exact Wikimedia Commons file page URL</string>
+    <string name="logo_suggestion_attribution">Author / attribution from the file page</string>
+    <string name="logo_suggestion_license">Select the file’s copyright license</string>
+    <string name="logo_suggestion_preview">Exact normalized logo image to be submitted</string>
+    <string name="logo_suggestion_pick">Choose public logo image</string>
+    <string name="logo_suggestion_remove">Remove image</string>
+    <string name="logo_suggestion_image_error">Unable to prepare the logo image. Choose a PNG, JPEG or WebP under 8 MiB.</string>
+    <string name="logo_suggestion_consent">I reviewed the image and attribution. They contain only a public merchant logo, not private card data. I understand the suggestion may become publicly available after moderation.</string>
+    <string name="logo_suggestion_send">Submit for review</string>
+    <string name="logo_suggestion_pending">Suggestion received. A moderator must approve it before it appears in the shared catalog.</string>
+    <string name="logo_suggestion_invalid">Check the merchant names, exact Commons file page, license, attribution and image. Names must not contain card numbers or contact details.</string>
+    <string name="logo_suggestion_rate_limited">Too many logo suggestions. Please wait before submitting again.</string>
+    <string name="logo_suggestion_network_error">Could not confirm submission or connect to the server. Check your connection before trying again.</string>
+    <string name="logo_suggestion_retry">Retry connection</string>
+</resources>

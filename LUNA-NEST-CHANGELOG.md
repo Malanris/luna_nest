@@ -1,5 +1,13 @@
 # Luna Nest changelog
 
+## 0.2.9 (test build)
+
+- Remove false-positive Luhn checks for loyalty card numbers and barcodes, including migration of local cards to the family. Preserve independent number, barcode, and QR values exactly; retain actual format and length checks.
+- Redesign the personal and family card viewer with a rounded scanning panel, merchant footer, separate code field with full-value copy, and brightness control; display PDF417 horizontally where space permits without changing its encoded value.
+- Choose, replace or remove a card image directly from the editor, including new family cards. Family-specific icon overrides remain device-local, and are committed only after the card is saved.
+- Add reviewed SPAR logo to the merchant catalogue, with source and trademark attribution.
+- Add optional server-side moderated merchant logo suggestions and catalogue administration; public downloads remain independent of private card data. See server admin instructions.
+
 ## 0.2.8 (test build)
 
 - Add an optional HTTPS Nest merchant icon catalogue for personal and family cards. Refresh a bounded public catalogue, validate image data by SHA-256, and match exact aliases locally without transmitting the card set.

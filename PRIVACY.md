@@ -124,3 +124,17 @@ distance matching use foreground location on the device. Offline-only mode
 continues to prevent map-provider search requests; downloads are user-initiated.
 Settings for nearby cards are separate from Home; distance and filter controls
 are on card lists. No background location permission or telemetry is added.
+
+## Merchant logo contributions (0.2.9)
+
+The optional proposal form is separate from the card editor. Only after
+explicit review and confirmation does it submit the entered merchant name,
+aliases, Commons file URL, license, attribution, and normalized metadata-free
+PNG to the same trusted HTTPS Nest account server. It uses the authenticated
+account so the server can moderate and rate-limit proposals. Pending proposals
+are visible to authorized moderators, not the public; approved merchant assets
+and their attribution become public catalogue entries. No card numbers,
+barcodes, QR contents, location or existing card photos are supplied by the
+form. Never propose personal documents or card photographs as logos. Manual
+family icon overrides remain scoped to the current account/family/card on that
+device and are not submitted for moderation or synchronized.

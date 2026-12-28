@@ -16,6 +16,7 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from nearby import register_nearby_routes
 from brand_logo_catalog import register_logo_routes
+from logo_registry import LogoRegistry, read_moderator_token, register_moderation_routes
 
 MAX_SQL_INT = 2**63 - 1
 DEFAULT_FAMILY_LIMIT = 5
@@ -38,6 +39,7 @@ class Settings:
     auth_url: str
     auth_api_key: str = ""
     deployment_mode: Literal["self_hosted", "hosted"] = "self_hosted"
+    logo_moderator_token_file: str | None = None
 
     @classmethod
     def from_env(cls):
@@ -52,7 +54,7 @@ class Settings:
         if mode not in ("self_hosted", "hosted"):
             raise ValueError("NEST_DEPLOYMENT_MODE must be self_hosted or hosted")
         return cls(database_url, os.environ.get("AUTH_INTERNAL_URL", "http://auth:9999"),
-                   os.environ.get("AUTH_API_KEY", ""), mode)
+                   os.environ.get("AUTH_API_KEY", ""), mode, os.environ.get("NEST_LOGO_ADMIN_TOKEN_FILE"))
 
 @dataclass(frozen=True)
 class User:
@@ -167,6 +169,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                              options="-c statement_timeout=15000") as conn:
             conn.execute("SELECT pg_advisory_xact_lock(174002)")
             conn.execute(Path(__file__).with_name("records.sql").read_text(encoding="utf-8"))
+        app.state.logo_registry = LogoRegistry(config.database_url, read_moderator_token(config.logo_moderator_token_file))
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(8.0, connect=3.0),
             follow_redirects=False,
@@ -232,6 +235,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
             raise err(401, "verified_email_required") from None
 
     Actor = Annotated[User, Depends(identity)]
+    register_moderation_routes(app, identity)
 
     def account_profile(conn, actor: User):
         # Store only email obtained from the verified Auth identity, never an invite or user body.

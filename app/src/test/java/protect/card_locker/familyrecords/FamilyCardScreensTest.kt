@@ -69,8 +69,45 @@ class FamilyCardScreensTest {
         assertTrue(updated.allowed())
         assertEquals(text, SharedLoyaltyCard.read(updated.payload()).qr)
         assertNotNull(updated.matrix(true))
-        assertFalse(SharedLoyaltyCard("Demo", number = "1111111111111117").allowed())
+        assertTrue(SharedLoyaltyCard("Demo", number = "0790000000000004").allowed())
         assertFalse(SharedLoyaltyCard("Demo", code = "OFQR.non-qr-field").allowed())
+    }
+
+    @Test fun loyaltyNumberWithChecksumSurvivesFamilyEditorAndReopen() {
+        // Synthetic loyalty ID, deliberately passes Luhn and starts with a zero.
+        val number = "0790000000000004"
+        val card = protect.card_locker.LoyaltyCard().apply {
+            store = "Loyalty demo"
+            cardId = number
+            barcodeType = CatimaBarcode.fromBarcode(BarcodeFormat.CODE_128)
+            barcodeEncoding = Charsets.UTF_8
+            // The editor's “as number” mode leaves the explicit barcode field unset.
+            barcodeId = null
+        }
+        val created = SharedLoyaltyCard.fromEditor(card, null)
+        assertTrue(created.allowed())
+        assertNotNull(created.matrix(false))
+        assertEquals(number, created.number)
+        assertEquals(number, created.code)
+        assertEquals("", created.qr)
+        assertEquals(BarcodeFormat.CODE_128, created.format)
+
+        val reopened = SharedLoyaltyCard.read(created.payload()).toLoyaltyCard()
+        assertEquals(number, reopened.cardId)
+        assertEquals(number, reopened.barcodeId)
+        assertTrue(reopened.hasSeparateBarcode())
+        reopened.nestQr = "  loyalty-QR Пример\n  "
+        reopened.nestQrFirst = true
+        val edited = SharedLoyaltyCard.fromEditor(reopened, created)
+        assertTrue(edited.allowed())
+        assertEquals(number, edited.number)
+        assertEquals(number, edited.code)
+        assertEquals(reopened.nestQr, SharedLoyaltyCard.read(edited.payload()).qr)
+        assertNotNull(edited.matrix(true))
+        assertTrue(edited.qrFirst)
+        assertFalse(edited.copy(number = "x".repeat(251)).allowed())
+        assertFalse(edited.copy(code = "x".repeat(2001)).allowed())
+        assertFalse(edited.copy(format = BarcodeFormat.EAN_13).allowed())
     }
 
     @Test fun copyingRetainsOpaqueQrAndSeparateBarcodeWhileRejectingOversizePayloads() {
@@ -140,6 +177,41 @@ class FamilyCardScreensTest {
         assertEquals("", cards.getValue("Oversize").qr)
         assertEquals(1, preview.lostQr)
         assertEquals(0, preview.skippedCards)
+    }
+
+    @Test fun firstImportPreservesChecksumLoyaltyNumberAndBarcodeFromSQLiteWithOrWithoutQr() {
+        val code = "0790000000000004"
+        val qr = "  loyalty-QR Пример\r\n  "
+        val names = listOf("Loyalty without QR", "Loyalty with QR", "Equal number and QR")
+        DBHelper(context).use { db ->
+            val sqlite = db.writableDatabase
+            fun insert(name: String, barcode: String?, text: String?) {
+                val row = DBHelper.insertLoyaltyCard(sqlite, context, name, "", null, null,
+                    BigDecimal.ZERO, null, code, barcode,
+                    CatimaBarcode.fromBarcode(BarcodeFormat.CODE_128), Charsets.UTF_8, null, 0, null, 0)
+                if (text != null) DBHelper.setNestCodes(sqlite, row.toInt(), text, true)
+            }
+            // Exercise both the "as number" and independent barcode entry modes.
+            insert(names[0], null, null)
+            insert(names[1], code, qr)
+            insert(names[2], code, code)
+        }
+        val preview = readFamilyImport(context)
+        val cards = preview.writes.filter { it.kind == FamilyRecordKind.CARD }
+            .associate { it.payload.getString("name") to SharedLoyaltyCard.read(it.payload) }
+        assertEquals(3, preview.cards)
+        assertEquals(0, preview.skippedCards)
+        assertEquals(0, preview.lostQr)
+        names.forEachIndexed { index, name ->
+            val card = cards.getValue(name)
+            assertEquals(code, card.number)
+            assertEquals(code, card.code)
+            assertEquals(BarcodeFormat.CODE_128, card.format)
+            assertEquals("UTF-8", card.encoding)
+            assertEquals(listOf("", qr, code)[index], card.qr)
+            assertEquals(index != 0, card.qrFirst)
+            assertTrue(card.allowed())
+        }
     }
 
     @Test fun familyEntryPointsAreExplicitPrivateAndDoNotIncludePayload() {

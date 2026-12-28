@@ -20,6 +20,7 @@ final class LoyaltyCardMainImageRenderer {
     private final Context context;
     private final TaskHandler tasks = new TaskHandler();
     private final BarcodeImageWriterResultCallback barcodeCallback;
+    private long renderGeneration;
 
     LoyaltyCardMainImageRenderer(
             Context context,
@@ -27,6 +28,11 @@ final class LoyaltyCardMainImageRenderer {
     ) {
         this.context = context;
         this.barcodeCallback = barcodeCallback;
+    }
+
+    void close() {
+        renderGeneration++;
+        tasks.flushTaskList(TaskHandler.TYPE.BARCODE, true, false, false);
     }
 
     void renderCurrent(
@@ -43,13 +49,13 @@ final class LoyaltyCardMainImageRenderer {
             boolean isFullscreen,
             boolean waitForResize
     ) {
-        boolean qr = imageType == LoyaltyCardImageType.BARCODE && format != null &&
-                format.format() == com.google.zxing.BarcodeFormat.QR_CODE;
-        mainImageDescription.setVisibility(qr ? View.GONE : View.VISIBLE);
+        mainImageDescription.setVisibility(View.VISIBLE);
+        long request = ++renderGeneration;
+        tasks.flushTaskList(TaskHandler.TYPE.BARCODE, true, false, false);
         if (imageType == LoyaltyCardImageType.NONE) {
             // With no renderable media left, show the raw card ID instead of an empty card area.
             barcodeRenderTarget.setVisibility(View.GONE);
-            mainCardView.setCardBackgroundColor(Color.TRANSPARENT);
+            mainCardView.setCardBackgroundColor(Color.WHITE);
             mainImageDescription.setTextColor(
                     MaterialColors.getColor(
                             mainImageDescription,
@@ -61,8 +67,9 @@ final class LoyaltyCardMainImageRenderer {
         }
 
         if (imageType == LoyaltyCardImageType.BARCODE) {
-            barcodeRenderTarget.setBackgroundColor(isFullscreen ? Color.WHITE : Color.TRANSPARENT);
-            mainCardView.setCardBackgroundColor(Color.TRANSPARENT);
+            barcodeRenderTarget.setBackgroundColor(Color.WHITE);
+            barcodeRenderTarget.setImageDrawable(null);
+            mainCardView.setCardBackgroundColor(Color.WHITE);
             mainImageDescription.setTextColor(MaterialColors.getColor(
                     mainImageDescription, com.google.android.material.R.attr.colorOnSurfaceVariant));
 
@@ -74,7 +81,8 @@ final class LoyaltyCardMainImageRenderer {
                         format,
                         barcodeEncoding,
                         !isFullscreen,
-                        isFullscreen
+                        isFullscreen,
+                        request
                 );
             } else {
                 drawBarcode(
@@ -84,7 +92,8 @@ final class LoyaltyCardMainImageRenderer {
                         format,
                         barcodeEncoding,
                         !isFullscreen,
-                        isFullscreen
+                        isFullscreen,
+                        request
                 );
             }
 
@@ -93,9 +102,10 @@ final class LoyaltyCardMainImageRenderer {
                     context.getString(R.string.barcodeImageDescriptionWithType, format.prettyName())
             );
         } else if (imageType == LoyaltyCardImageType.IMAGE_FRONT) {
+            barcodeRenderTarget.setPadding(0, 0, 0, 0);
             barcodeRenderTarget.setImageBitmap(frontImageBitmap);
             barcodeRenderTarget.setBackgroundColor(Color.TRANSPARENT);
-            mainCardView.setCardBackgroundColor(Color.TRANSPARENT);
+            mainCardView.setCardBackgroundColor(Color.WHITE);
             mainImageDescription.setTextColor(
                     MaterialColors.getColor(
                             mainImageDescription,
@@ -105,9 +115,10 @@ final class LoyaltyCardMainImageRenderer {
             mainImageDescription.setText(context.getString(R.string.frontImageDescription));
             barcodeRenderTarget.setContentDescription(context.getString(R.string.frontImageDescription));
         } else if (imageType == LoyaltyCardImageType.IMAGE_BACK) {
+            barcodeRenderTarget.setPadding(0, 0, 0, 0);
             barcodeRenderTarget.setImageBitmap(backImageBitmap);
             barcodeRenderTarget.setBackgroundColor(Color.TRANSPARENT);
-            mainCardView.setCardBackgroundColor(Color.TRANSPARENT);
+            mainCardView.setCardBackgroundColor(Color.WHITE);
             mainImageDescription.setTextColor(
                     MaterialColors.getColor(
                             mainImageDescription,
@@ -130,7 +141,8 @@ final class LoyaltyCardMainImageRenderer {
             CatimaBarcode format,
             Charset barcodeEncoding,
             boolean addPadding,
-            boolean isFullscreen
+            boolean isFullscreen,
+            long request
     ) {
         if (format == null) {
             return;
@@ -149,7 +161,8 @@ final class LoyaltyCardMainImageRenderer {
                                 format,
                                 barcodeEncoding,
                                 addPadding,
-                                isFullscreen
+                                isFullscreen,
+                                request
                         );
                     }
                 });
@@ -162,10 +175,12 @@ final class LoyaltyCardMainImageRenderer {
             CatimaBarcode format,
             Charset barcodeEncoding,
             boolean addPadding,
-            boolean isFullscreen
+            boolean isFullscreen,
+            long request
     ) {
-        // Barcodes are regenerated eagerly because zoom/fullscreen changes affect the output bitmap.
-        tasks.flushTaskList(TaskHandler.TYPE.BARCODE, true, false, false);
+        // A previous layout callback must not re-render the wrong code after QR/barcode switching.
+        if (request != renderGeneration || barcodeRenderTarget.getWidth() <= 0
+                || barcodeRenderTarget.getHeight() <= 0) return;
         if (format == null) {
             return;
         }
@@ -180,7 +195,9 @@ final class LoyaltyCardMainImageRenderer {
                 false,
                 barcodeCallback,
                 addPadding,
-                isFullscreen
+                isFullscreen,
+                true,
+                () -> request == renderGeneration
         );
         tasks.executeTask(TaskHandler.TYPE.BARCODE, barcodeWriter);
     }

@@ -125,6 +125,38 @@
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/inputPadding"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/nest_icon_choose_button"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/nest_brand_logo_custom" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/nest_icon_remove_button"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:visibility="gone"
+                        android:text="@string/nest_brand_logo_remove_custom" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/nest_family_icon_notice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/inputPadding"
+                    android:visibility="gone"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:text="@string/nest_brand_logo_editor_family_notice" />
+
                 <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/nest_auto_brand_logo"
                     android:layout_width="match_parent"

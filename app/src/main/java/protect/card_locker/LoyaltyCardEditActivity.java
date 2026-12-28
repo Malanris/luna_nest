@@ -88,6 +88,7 @@ import java.util.Objects;
 import java.util.concurrent.Callable;
 
 import protect.card_locker.async.TaskHandler;
+import protect.card_locker.cardlogo.FamilyLogoDraft;
 import protect.card_locker.databinding.LayoutChipChoiceBinding;
 import protect.card_locker.databinding.LoyaltyCardEditActivityBinding;
 import protect.card_locker.shared.ForegroundColorHelper;
@@ -100,6 +101,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     private FamilyCardBridge familyCards;
     private FamilyCardBridge.Snapshot familySnapshot;
     private boolean familySaving;
+    private ActivityResultLauncher<String> familyLogoPicker;
 
     private static final int TAB_CARD = 0;
     private static final int TAB_BARCODE = 1;
@@ -346,8 +348,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             binding.fabSave.setVisibility(View.INVISIBLE);
             binding.tabs.removeTabAt(TAB_PHOTOS);
             binding.tabs.removeTabAt(TAB_OPTIONS);
-            binding.thumbnailEditIcon.setVisibility(View.GONE);
-            binding.cardPart.addView(familyHint());
+            binding.nestFamilyIconNotice.setVisibility(View.VISIBLE);
         } else {
             mDatabase = new DBHelper(this).getWritableDatabase();
         }
@@ -378,6 +379,30 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
         thumbnail = binding.thumbnail;
         thumbnailEditIcon = binding.thumbnailEditIcon;
+        binding.nestIconChooseButton.setOnClickListener(v -> chooseEditorIcon());
+        binding.nestIconRemoveButton.setOnClickListener(v -> {
+            if (familyCards != null) viewModel.getFamilyLogoDraft().remove();
+            else {
+                setThumbnailImage(null);
+                viewModel.setHasChanged(true);
+            }
+        });
+        thumbnail.setOnClickListener(v -> chooseEditorIcon());
+        thumbnailEditIcon.setOnClickListener(v -> chooseEditorIcon());
+        if (familyCards != null) {
+            familyLogoPicker = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) viewModel.getFamilyLogoDraft().select(getApplicationContext(), uri);
+            });
+            viewModel.getFamilyLogoDraft().getState().observe(this, state -> {
+                if (state.getChange() != null) viewModel.setHasChanged(true);
+                if (state.getError()) {
+                    Toast.makeText(this, R.string.nest_brand_logo_custom_error, Toast.LENGTH_LONG).show();
+                    viewModel.getFamilyLogoDraft().acknowledgeError();
+                }
+                if (storeFieldEdit != null) generateIcon(storeFieldEdit.getText().toString().trim());
+                refreshIconControls();
+            });
+        }
         // Explicit opt-in; toggling does not initiate a request until a card is saved/opened.
         binding.nestAutoBrandLogo.setChecked(protect.card_locker.cardlogo.BrandLogos.enabled(this));
         binding.nestAutoBrandLogo.setOnCheckedChangeListener((button, checked) ->
@@ -880,12 +905,14 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
     private void saveFamilyCard(LoyaltyCard card) {
         if (familySaving || isFinishing() || familySnapshot == null) return;
+        if (viewModel.getFamilyLogoDraft().getCurrent().getBusy()) return;
         familySaving = true;
-        binding.fabSave.setEnabled(false);
-        familyCards.save(card, familySnapshot, ok -> {
+        refreshIconControls();
+        familyCards.save(card, familySnapshot, viewModel.getFamilyLogoDraft().getCurrent().getChange(), (ok, imageOk) -> {
             familySaving = false;
-            binding.fabSave.setEnabled(true);
+            refreshIconControls();
             if (ok) {
+                if (!imageOk) Toast.makeText(this, R.string.nest_brand_logo_card_saved_image_error, Toast.LENGTH_LONG).show();
                 protect.card_locker.cardlogo.BrandLogos.fetchIfEnabled(this, card.store, false);
                 finish();
             }
@@ -916,13 +943,6 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         binding.nestQrPart.addView(button);
     }
 
-    private TextView familyHint() {
-        TextView hint = new TextView(this);
-        hint.setText(R.string.nest_family_card_editor_notice);
-        hint.setPadding(0, 0, 0, (int) (16 * getResources().getDisplayMetrics().density));
-        return hint;
-    }
-
     @Override
     protected void onResume() {
         super.onResume();
@@ -938,6 +958,13 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
                     return;
                 }
                 familySnapshot = snapshot;
+                String iconKey = familyCards.localIconKey();
+                if (iconKey == null) {
+                    Toast.makeText(this, R.string.nest_family_card_unavailable, Toast.LENGTH_LONG).show();
+                    finish();
+                    return;
+                }
+                viewModel.getFamilyLogoDraft().bind(getApplicationContext(), iconKey);
                 if (!viewModel.getInitialized()) {
                     viewModel.setLoyaltyCard(snapshot.getCard());
                     viewModel.setUpdateLoyaltyCard(snapshot.getVersion() > 0);
@@ -1058,11 +1085,11 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
 
         Integer headerColor = viewModel.getLoyaltyCard().headerColor;
         if (headerColor != null) {
-            if (familyCards == null) thumbnail.setOnClickListener(new ChooseCardImage());
             thumbnailEditIcon.setBackgroundColor(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE);
             thumbnailEditIcon.setColorFilter(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.WHITE : Color.BLACK);
         }
 
+        refreshIconControls();
         onResuming = false;
         onRestoring = false;
 
@@ -1096,6 +1123,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
                 thumbnailEditIcon.setColorFilter(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.WHITE : Color.BLACK);
             }
         }
+        refreshIconControls();
     }
 
     protected void setCardImage(ImageLocationType imageLocationType, ImageView imageView, Bitmap bitmap, boolean applyFallback) {
@@ -1287,6 +1315,7 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     }
 
     private void askBeforeQuitIfChanged() {
+        if (familySaving) return;
         if (!viewModel.getHasChanged()) {
             if (tempStoredOldBarcodeValue != null) {
                 askBarcodeChange(this::askBeforeQuitIfChanged);
@@ -1624,7 +1653,8 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     }
 
     private void doSave() {
-        if (isFinishing() || familySaving || (familyCards != null && familySnapshot == null)) {
+        if (isFinishing() || familySaving || (familyCards != null && (familySnapshot == null
+                || viewModel.getFamilyLogoDraft().getCurrent().getBusy()))) {
             // If we are done saving, ignore any queued up save button presses
             return;
         }
@@ -1844,17 +1874,18 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
     }
 
     private void generateBarcode() {
-        if (binding.nestBarcodePart.getVisibility() != View.VISIBLE) return;
-        viewModel.getTaskHandler().flushTaskList(TaskHandler.TYPE.BARCODE, true, false, false);
-
         String cardIdString = viewModel.getLoyaltyCard().barcodeId != null ? viewModel.getLoyaltyCard().barcodeId : viewModel.getLoyaltyCard().cardId;
         CatimaBarcode barcodeFormat = viewModel.getLoyaltyCard().barcodeType;
         Charset barcodeEncoding = viewModel.getLoyaltyCard().barcodeEncoding;
 
         if (cardIdString == null || cardIdString.isEmpty() || barcodeFormat == null) {
+            viewModel.getTaskHandler().flushTaskList(TaskHandler.TYPE.BARCODE, true, false, false);
             barcodeImageLayout.setVisibility(View.GONE);
+            barcodeImage.setImageDrawable(null);
             return;
         }
+        if (binding.nestBarcodePart.getVisibility() != View.VISIBLE) return;
+        viewModel.getTaskHandler().flushTaskList(TaskHandler.TYPE.BARCODE, true, false, false);
 
         barcodeImageLayout.setVisibility(View.VISIBLE);
 
@@ -1880,6 +1911,40 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
         }
     }
 
+    private void chooseEditorIcon() {
+        if (!binding.nestIconChooseButton.isEnabled()) return;
+        if (familyCards == null) {
+            new ChooseCardImage().onClick(thumbnail);
+        } else if (familySnapshot != null && !familySaving) {
+            try {
+                familyLogoPicker.launch("image/*");
+            } catch (ActivityNotFoundException ignored) {
+                Toast.makeText(this, R.string.errorReadingImage, Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void refreshIconControls() {
+        if (viewModel == null || thumbnail == null) return;
+        boolean custom;
+        boolean enabled;
+        if (familyCards != null) {
+            FamilyLogoDraft.State state = viewModel.getFamilyLogoDraft().getCurrent();
+            custom = state.getBitmap() != null;
+            enabled = familySnapshot != null && familySnapshot.getEditable() && !familySaving && !state.getBusy();
+            binding.fabSave.setEnabled(enabled);
+        } else {
+            custom = viewModel.getLoyaltyCard().getImageThumbnail(this) != null;
+            enabled = true;
+        }
+        binding.nestIconChooseButton.setText(custom ? R.string.nest_brand_logo_replace_icon : R.string.nest_brand_logo_custom);
+        binding.nestIconChooseButton.setEnabled(enabled);
+        binding.nestIconRemoveButton.setVisibility(custom ? View.VISIBLE : View.GONE);
+        binding.nestIconRemoveButton.setEnabled(enabled);
+        thumbnail.setEnabled(enabled);
+        thumbnailEditIcon.setEnabled(enabled);
+    }
+
     private void generateIcon(String store) {
         Integer headerColor = viewModel.getLoyaltyCard().headerColor;
 
@@ -1887,8 +1952,20 @@ public class LoyaltyCardEditActivity extends CatimaAppCompatActivity implements 
             return;
         }
 
+        if (familyCards != null) {
+            Bitmap custom = viewModel.getFamilyLogoDraft().getCurrent().getBitmap();
+            if (custom != null) {
+                thumbnail.setBackgroundColor(Color.WHITE);
+                thumbnail.setImageBitmap(custom);
+                thumbnailEditIcon.setBackgroundColor(Color.BLACK);
+                thumbnailEditIcon.setColorFilter(Color.WHITE);
+                return;
+            }
+        }
         if (viewModel.getLoyaltyCard().getImageThumbnail(this) == null) {
             thumbnail.setBackgroundColor(headerColor);
+            thumbnailEditIcon.setBackgroundColor(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.BLACK : Color.WHITE);
+            thumbnailEditIcon.setColorFilter(ForegroundColorHelper.Companion.needsDarkForeground(headerColor) ? Color.WHITE : Color.BLACK);
 
             LetterBitmap letterBitmap = Utils.generateIcon(this, store, headerColor);
 

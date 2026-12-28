@@ -25,4 +25,7 @@
     <string name="nest_brand_logo_custom_error">Не удалось сохранить изображение</string>
     <string name="nest_brand_logo_server_source">Источник: каталог Luna Nest\nЛицензия: %1$s\n%2$s\n%3$s</string>
     <string name="nest_brand_logo_operator_provided">Изображение предоставлено владельцем сервера. Официальность и права на использование не подтверждены.\n%1$s</string>
+    <string name="nest_brand_logo_replace_icon">Сменить иконку карты</string>
+    <string name="nest_brand_logo_editor_family_notice">Семейная карта. Своя иконка сохранится только на этом устройстве вместе с картой.</string>
+    <string name="nest_brand_logo_card_saved_image_error">Карта сохранена, но не удалось сохранить иконку. Можно выбрать её снова при просмотре карты.</string>
 </resources>

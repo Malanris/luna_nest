@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="logo_suggestion_title">Предложить логотип магазина</string>
+    <string name="logo_suggestion_settings_summary">Отправить публичный логотип на проверку модератору</string>
+    <string name="logo_suggestion_intro">Предложите публичный логотип магазина с Wikimedia Commons для всех пользователей этого сервера. Выбирайте только фирменное изображение магазина, а не фотографию скидочной карты, штрихкод, QR или личные данные. Сохранённые карты и их фото не будут отправлены.</string>
+    <string name="logo_suggestion_destination">Получатель: %1$s (сервер вашего аккаунта)</string>
+    <string name="logo_suggestion_wrong_server">Каталог логотипов и аккаунт используют разные серверы. Для отправки выберите сервер аккаунта в настройках каталога. Ваши учётные данные не отправляются на сторонний каталог.</string>
+    <string name="logo_suggestion_signin">Для предложения войдите в аккаунт на своём сервере. Если уже вошли, обновите сеанс и повторите попытку.</string>
+    <string name="logo_suggestion_unavailable">Сервер пока не принимает предложения. Обратитесь к администратору или попробуйте позже.</string>
+    <string name="logo_suggestion_brand">Публичное название магазина</string>
+    <string name="logo_suggestion_aliases">Другие названия через запятую (необязательно)</string>
+    <string name="logo_suggestion_source">Точная ссылка на страницу файла Wikimedia Commons</string>
+    <string name="logo_suggestion_attribution">Автор и указание источника со страницы файла</string>
+    <string name="logo_suggestion_license">Выберите лицензию файла</string>
+    <string name="logo_suggestion_preview">Подготовленное изображение, которое будет отправлено</string>
+    <string name="logo_suggestion_pick">Выбрать публичный логотип</string>
+    <string name="logo_suggestion_remove">Удалить изображение</string>
+    <string name="logo_suggestion_image_error">Не удалось подготовить изображение. Выберите PNG, JPEG или WebP до 8 МиБ.</string>
+    <string name="logo_suggestion_consent">Я проверил изображение и источник. В них только публичный логотип магазина, нет личных данных и данных карт. Понимаю, что после модерации предложение может стать общедоступным.</string>
+    <string name="logo_suggestion_send">Отправить на проверку</string>
+    <string name="logo_suggestion_pending">Предложение принято. Оно появится в общем каталоге только после одобрения модератора.</string>
+    <string name="logo_suggestion_invalid">Проверьте название, точную ссылку Wikimedia Commons, лицензию, авторство и изображение. В названии не должно быть номеров карт или контактных данных.</string>
+    <string name="logo_suggestion_rate_limited">Слишком много предложений. Подождите перед повторной отправкой.</string>
+    <string name="logo_suggestion_network_error">Не удалось подтвердить отправку или связаться с сервером. Проверьте подключение, прежде чем повторять попытку.</string>
+    <string name="logo_suggestion_retry">Повторить подключение</string>
+</resources>

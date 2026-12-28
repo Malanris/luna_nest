@@ -1,6 +1,7 @@
 package protect.card_locker.cardview;
 
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -19,7 +20,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.util.Linkify;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.Menu;
@@ -104,6 +104,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     private boolean nestShowingQr;
     private Boolean nestRestoredQr;
     private boolean nestUpdatingButtons;
+    private Boolean nestManualBrightness;
 
     Bitmap frontImageBitmap;
     Bitmap backImageBitmap;
@@ -284,6 +285,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
                 nestRestoredQr = savedInstanceState.getBoolean("nest_showing_qr");
             }
             isFullscreen = savedInstanceState.getBoolean(STATE_FULLSCREEN);
+            if (savedInstanceState.containsKey("nest_manual_brightness")) nestManualBrightness = savedInstanceState.getBoolean("nest_manual_brightness");
         }
 
         extractIntentFields(getIntent());
@@ -306,6 +308,11 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         rotationEnabled = true;
 
         binding.fullscreenButtonMinimize.setOnClickListener(v -> setFullscreen(false));
+        binding.nestCopyCode.setOnClickListener(v -> { if (isShowingCardIdDescription()) copyCardIdToClipboard(); });
+        binding.nestBrightness.setOnClickListener(v -> {
+            nestManualBrightness = !isBrightnessRaised();
+            applyScreenBrightness(getWindow());
+        });
         binding.nestCodeToggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
             if (!isChecked || nestUpdatingButtons || loyaltyCard == null) return;
             selectNestCode(checkedId == R.id.nest_show_qr);
@@ -508,6 +515,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         savedInstanceState.putBoolean(STATE_NEST_DISPLAY_COUNTED, nestDisplayCounted);
         savedInstanceState.putBoolean("nest_showing_qr", nestShowingQr);
         savedInstanceState.putBoolean(STATE_FULLSCREEN, isFullscreen);
+        if (nestManualBrightness != null) savedInstanceState.putBoolean("nest_manual_brightness", nestManualBrightness);
         super.onSaveInstanceState(savedInstanceState);
     }
 
@@ -592,6 +600,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
     @Override
     protected void onDestroy() {
+        if (mainImageRenderer != null) mainImageRenderer.close();
         if (database != null && database.isOpen()) {
             database.close();
         }
@@ -607,9 +616,7 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         WindowManager.LayoutParams attributes = window.getAttributes();
 
         // Brightening the screen improves scan reliability when the barcode is displayed on-device.
-        if (settings.useMaxBrightnessDisplayingBarcode()) {
-            attributes.screenBrightness = 1F;
-        }
+        attributes.screenBrightness = isBrightnessRaised() ? 1F : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
 
         // Extend screen timeout by 5 minutes
         // This ensures the screen stays on for at least 5 minutes (to be precise: 5 minutes + user configured screen timeout)
@@ -633,6 +640,23 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         }
 
         window.setAttributes(attributes);
+        updateBrightnessButton();
+    }
+
+    private boolean isBrightnessRaised() {
+        return nestManualBrightness != null ? nestManualBrightness : settings.useMaxBrightnessDisplayingBarcode();
+    }
+
+    private void updateBrightnessButton() {
+        if (binding != null) binding.nestBrightness.setText(
+                isBrightnessRaised() ? R.string.nest_card_restore_brightness : R.string.nest_card_brighten);
+    }
+
+    private void applyScreenBrightness(Window window) {
+        WindowManager.LayoutParams attributes = window.getAttributes();
+        attributes.screenBrightness = isBrightnessRaised() ? 1F : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        window.setAttributes(attributes);
+        updateBrightnessButton();
     }
 
     private void configurePausedNfc(boolean pause) {
@@ -720,15 +744,17 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
             }
 
             TextView cardIdView = new TextView(LoyaltyCardViewActivity.this);
-            cardIdView.setAutoLinkMask(Linkify.EMAIL_ADDRESSES | Linkify.PHONE_NUMBERS | Linkify.WEB_URLS);
+            cardIdView.setTypeface(android.graphics.Typeface.MONOSPACE); // Codes are opaque values, not links.
             cardIdView.setText(binding.mainImageDescription.getText());
             cardIdView.setTextIsSelectable(true);
             int contentPadding = getResources().getDimensionPixelSize(R.dimen.alert_dialog_content_padding);
             cardIdView.setPadding(contentPadding, contentPadding / 2, contentPadding, 0);
 
             AlertDialog.Builder builder = new MaterialAlertDialogBuilder(LoyaltyCardViewActivity.this);
-            builder.setTitle(R.string.cardId);
-            builder.setView(cardIdView);
+            builder.setTitle(valueLabel());
+            android.widget.ScrollView scroll = new android.widget.ScrollView(LoyaltyCardViewActivity.this);
+            scroll.addView(cardIdView);
+            builder.setView(scroll);
             builder.setPositiveButton(android.R.string.ok, (dialog, which) -> dialog.dismiss());
             builder.setNeutralButton(R.string.copy_value, (dialog, which) -> copyCardIdToClipboard());
             AlertDialog dialog = builder.create();
@@ -756,7 +782,9 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         binding.bottomAppBar.setBackgroundColor(darkenedColor);
         Utils.setNavigationBarColor(null, window, darkenedColor, ForegroundColorHelper.Companion.needsDarkForeground(darkenedColor));
 
-        int complementaryColor = Utils.getComplementaryColor(darkenedColor);
+        final int accentColor = com.google.android.material.color.MaterialColors.getColor(binding.fabEdit,
+                androidx.appcompat.R.attr.colorPrimary);
+        int complementaryColor = accentColor;
         binding.fabEdit.setBackgroundTintList(ColorStateList.valueOf(complementaryColor));
         Drawable editButtonIcon = binding.fabEdit.getDrawable();
         editButtonIcon.mutate();
@@ -772,6 +800,14 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         }
         Utils.setIconOrTextWithBackground(this, loyaltyCard, icon, binding.iconImage, binding.iconText, 1);
         if (automatic) binding.iconImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+        // Merchant identity is separate from the white, high-contrast scanner area.
+        final int brand = Utils.getHeaderColor(this, loyaltyCard);
+        binding.nestBrandFooter.setBackgroundColor(brand);
+        binding.nestCardMerchant.setText(loyaltyCard.store);
+        binding.nestCardMerchant.setTextColor(
+                ForegroundColorHelper.Companion.needsDarkForeground(brand) ? Color.BLACK : Color.WHITE);
+        binding.iconContainer.setVisibility(icon == null ? View.GONE : View.VISIBLE);
 
         // If the background is very bright, we should use dark icons
         backgroundNeedsDarkIcons = !dark;
@@ -804,15 +840,6 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     }
 
     private void setStateBasedOnImageTypes() {
-        ViewGroup.LayoutParams cardHolderLayoutParams = binding.cardHolder.getLayoutParams();
-        // A card without barcode/front/back media should shrink to its text fallback instead of filling the screen.
-        if (cardNavigator.isEmpty()) {
-            cardHolderLayoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        } else {
-            cardHolderLayoutParams.height = ViewGroup.LayoutParams.MATCH_PARENT;
-        }
-        binding.cardHolder.setLayoutParams(cardHolderLayoutParams);
-
         updateMainImageUiState();
     }
 
@@ -1112,19 +1139,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
     }
 
     private void showHideElementsForScreenSize() {
-        int orientation = getResources().getConfiguration().orientation;
-        // Treat square-ish devices such as the Unihertz Titan like landscape to avoid a cramped header layout.
-        boolean isSmallHeight = getResources().getDisplayMetrics().heightPixels < (getResources().getDisplayMetrics().widthPixels * 1.5);
-
-        if (orientation == Configuration.ORIENTATION_LANDSCAPE || isSmallHeight
-                || (loyaltyCard.getImageThumbnail(this) == null && familyLogoBitmap() == null && BrandLogos.cachedBitmap(this, loyaltyCard.store) == null)) {
-            Log.d(TAG, "Detected landscape mode or square-ish screen");
-            binding.iconContainer.setVisibility(View.GONE);
-        } else {
-            Log.d(TAG, "Detected portrait mode on non square-ish screen");
-            binding.iconContainer.setVisibility(View.VISIBLE);
-        }
-
+        // The scrollable, width-capped card keeps the brand visible on foldables and
+        // small/landscape windows without consuming the scanner area.
         enableToolbarBackButton();
     }
 
@@ -1134,18 +1150,51 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
             return;
         }
 
-        renderCurrentMainImage(false);
-
         updateMainImageUiState();
+        renderCurrentMainImage(true);
     }
 
     private boolean isShowingCardIdDescription() {
         return cardNavigator.isEmpty() || cardNavigator.getCurrent() == LoyaltyCardImageType.BARCODE;
     }
 
+    private int valueLabel() {
+        return cardNavigator.getCurrent() == LoyaltyCardImageType.BARCODE
+                ? (nestShowingQr ? R.string.nest_card_qr_value : R.string.nest_card_barcode_value)
+                : R.string.cardId;
+    }
+
     private void updateMainImageUiState() {
         updateMainImagePreviousNextButtons();
         updateMainImageAccessibility();
+        boolean code = cardNavigator.getCurrent() == LoyaltyCardImageType.BARCODE;
+        boolean value = isShowingCardIdDescription();
+        final ViewGroup.LayoutParams dimensions = binding.mainImage.getLayoutParams();
+        final Configuration configuration = getResources().getConfiguration();
+        // A rectangular PDF417 should be drawn in a wide viewport; square symbols
+        // need enough height, but should not force the rest of the viewer offscreen.
+        int maxPreviewWidth = Math.min(520, Math.max(100, configuration.screenWidthDp - 72));
+        int heightDp = code && format != null && format.isSquare()
+                ? Math.min(300, maxPreviewWidth)
+                : Math.min(220, Math.max(112, maxPreviewWidth / 2));
+        if (!code && !cardNavigator.isEmpty()) heightDp = Math.min(300, maxPreviewWidth);
+        dimensions.height = Math.round(heightDp * getResources().getDisplayMetrics().density);
+        binding.mainImage.setLayoutParams(dimensions);
+
+        binding.nestValueLabel.setVisibility(value ? View.VISIBLE : View.GONE);
+        binding.nestValueLabel.setText(code && format != null && !nestShowingQr
+                ? getString(valueLabel()) + " · " + format.prettyName() : getString(valueLabel()));
+        binding.nestCopyCode.setVisibility(value ? View.VISIBLE : View.GONE);
+        binding.nestBrightness.setVisibility(code ? View.VISIBLE : View.GONE);
+        // Keep the entire value in the text view for copy/details, and visually wrap
+        // longer machine-readable payloads rather than a single giant clipped line.
+        String raw = code && barcodeIdString != null && !barcodeIdString.isEmpty()
+                ? barcodeIdString : cardIdString;
+        binding.mainImageDescription.setTextSize(raw != null && raw.length() <= 22 ? 21 : 16);
+        boolean separateNumber = code && cardIdString != null && !cardIdString.isEmpty()
+                && !cardIdString.equals(raw);
+        binding.nestCardNumber.setVisibility(separateNumber ? View.VISIBLE : View.GONE);
+        binding.nestCardNumber.setText(separateNumber ? getString(R.string.cardId) + ": " + cardIdString : "");
     }
 
     private void updateMainImageAccessibility() {
@@ -1187,8 +1236,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
     private void updateMainImagePreviousNextButtons() {
         if (cardNavigator.size() < 2) {
-            binding.mainLeftButton.setVisibility(View.INVISIBLE);
-            binding.mainRightButton.setVisibility(View.INVISIBLE);
+            binding.mainLeftButton.setVisibility(View.GONE);
+            binding.mainRightButton.setVisibility(View.GONE);
             binding.mainLeftButton.setOnClickListener(null);
             binding.mainRightButton.setOnClickListener(null);
             return;
@@ -1262,7 +1311,8 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
 
             binding.bottomAppBar.setVisibility(View.VISIBLE);
             binding.fabEdit.setVisibility(
-                    familySnapshot != null && familySnapshot.getEditable() ? View.VISIBLE : View.GONE);
+                    familyCards == null || (familySnapshot != null && familySnapshot.getEditable())
+                            ? View.VISIBLE : View.GONE);
             unsetFullscreenMode();
         }
         Log.d("setFullScreen", "Is full screen enabled? " + enabled + " Zoom Level = " + binding.barcodeScaler.getProgress());
@@ -1325,8 +1375,13 @@ public class LoyaltyCardViewActivity extends CatimaAppCompatActivity implements 
         }
 
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        ClipData clip = ClipData.newPlainText(getString(R.string.cardId), value);
-        cm.setPrimaryClip(clip);
+        ClipData clip = ClipData.newPlainText(getString(valueLabel()), value);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            android.os.PersistableBundle extras = new android.os.PersistableBundle();
+            extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+            clip.getDescription().setExtras(extras);
+        }
+        if (cm != null) cm.setPrimaryClip(clip);
 
         Toast.makeText(this, R.string.copied_to_clipboard, Toast.LENGTH_SHORT).show();
     }

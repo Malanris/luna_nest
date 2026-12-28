@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_card_brighten">Brighten screen</string>
+    <string name="nest_card_restore_brightness">Restore screen brightness</string>
+    <string name="nest_card_barcode_value">Barcode value</string>
+    <string name="nest_card_qr_value">QR value</string>
+</resources>

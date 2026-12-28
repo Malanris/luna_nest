@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_card_brighten">Повысить яркость</string>
+    <string name="nest_card_restore_brightness">Вернуть обычную яркость</string>
+    <string name="nest_card_barcode_value">Значение штрихкода</string>
+    <string name="nest_card_qr_value">Значение QR</string>
+</resources>

@@ -160,6 +160,10 @@ class SettingsActivity : CatimaAppCompatActivity() {
             }
 
             setupBrandLogoPreferences()
+            findPreference<Preference>("nest_brand_logo_suggestion")?.setOnPreferenceClickListener {
+                startActivity(protect.card_locker.cardlogo.LogoSuggestionActivity.intent(requireContext()))
+                true
+            }
             setupThemePreference()
             setupOledDarkPreference()
             setupLocalePreference()

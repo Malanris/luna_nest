@@ -58,7 +58,7 @@ fi
 install -d -o root -g root -m 0755 /opt/luna-nest-admin
 mv "$STAGING/venv" /opt/luna-nest-admin/venv
 chmod -R a+rX /opt/luna-nest-admin/venv
-for f in web.py auth.py bundle.py worker.py adminctl.py nearby_data.py nearby_prepare.py; do
+for f in web.py logos_ui.py auth.py bundle.py worker.py adminctl.py nearby_data.py nearby_prepare.py; do
     source="$HERE/$f"
     case "$f" in nearby_data.py|nearby_prepare.py) [[ -f $source ]] || source="$HERE/../$f";; esac
     install -o root -g root -m 0644 "$source" "/opt/luna-nest-admin/$f"

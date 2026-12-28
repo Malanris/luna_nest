@@ -190,6 +190,21 @@
       "attribution": "Luna Nest original generic icon — not an official logo",
       "source_url": "https://github.com/Malanris/luna_nest",
       "kind": "generic"
+    },
+    {
+      "id": "spar",
+      "brand": "SPAR",
+      "aliases": [
+        "Спар"
+      ],
+      "filename": "spar.png",
+      "sha256": "d43c352e4e39a451f1088cf2d437789dae7610514c507182307a057354f80905",
+      "size_bytes": 5297,
+      "mime": "image/png",
+      "license": "PD-textlogo",
+      "attribution": "SPAR; Wikimedia Commons, PD-textlogo. Trademark used only for merchant identification; rasterized/resized.",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Spar-logo.svg",
+      "kind": "merchant_mark"
     }
   ]
 }

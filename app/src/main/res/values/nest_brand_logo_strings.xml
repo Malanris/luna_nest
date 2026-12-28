@@ -25,4 +25,7 @@
     <string name="nest_brand_logo_custom_error">Could not save this image</string>
     <string name="nest_brand_logo_server_source">Source: Luna Nest catalogue\nLicense: %1$s\n%2$s\n%3$s</string>
     <string name="nest_brand_logo_operator_provided">Image supplied by the server owner. Official status and reuse rights are not verified.\n%1$s</string>
+    <string name="nest_brand_logo_replace_icon">Change card icon</string>
+    <string name="nest_brand_logo_editor_family_notice">Family card. Your custom icon stays on this device and is saved with the card.</string>
+    <string name="nest_brand_logo_card_saved_image_error">Card saved, but the image could not be saved. You can choose it again when viewing the card.</string>
 </resources>

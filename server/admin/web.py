@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, PlainTextResponse
 from starlette.datastructures import UploadFile
 
 from auth import AuthStore
+from logos_ui import register_logo_pages
 from bundle import MAX_ARCHIVE, InvalidBundle, check_compatible, file_digest, inspect
 
 SESSION="__Secure-nest-admin"
@@ -25,7 +26,7 @@ STYLE="""body{font:16px system-ui;background:#14121c;color:#eee8f7;margin:0;padd
 main{max-width:760px;margin:auto}h1{color:#dfceff}section{background:#25222f;border:1px solid #393342;border-radius:16px;padding:20px;margin:16px 0}
 input,button{box-sizing:border-box;font:inherit;border:1px solid #595164;border-radius:10px;padding:12px;margin:6px 0}
 input:not([type=file]){display:block;width:100%;background:#14121c;color:#eee8f7}
-button{background:#6746a0;color:white;cursor:pointer}label{display:block;color:#c5a1ff}p{line-height:1.55}.muted{color:#aaa2b7}.error{color:#ffb1b1}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#c5a1ff}"""
+button{background:#6746a0;color:white;cursor:pointer}label{display:block;color:#c5a1ff}p{line-height:1.55}.muted{color:#aaa2b7}.error{color:#ffb1b1}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#c5a1ff}select{display:block;width:100%;font:inherit;padding:12px;background:#14121c;color:#eee8f7;border:1px solid #595164;border-radius:10px}article{padding:14px 0;border-bottom:1px solid #393342;min-height:84px}.logo-preview{width:72px;height:72px;object-fit:contain;float:left;margin:0 12px 12px 0;background:#fff;border-radius:12px}section:after{content:"";display:block;clear:both}input[type=checkbox]{display:inline;width:auto;margin-right:8px}"""
 def esc(x):
     return html.escape(str(x),quote=True)
 def page(title,body,status=200):
@@ -81,6 +82,9 @@ def create_app(config):
         return request_file.exists() or status().get("phase") in ("queued","working","backup","building","testing","deploying")
     def form(request, **kw):
         return request.form(max_files=1,max_fields=6,max_part_size=8192,**kw)
+    logo_pages = register_logo_pages(app,config,session=session,csrf_ok=csrf_ok,peer=peer,auth_store=store,
+                                     esc=esc,hidden=hidden,page=page,redirect=redirect)
+
     @app.middleware("http")
     async def security(request, call_next):
         # Uvicorn explicitly uses --no-proxy-headers. Only the known TCP peer can assert HTTPS.
@@ -100,13 +104,14 @@ def create_app(config):
                 size=int(raw)
             except (KeyError,ValueError):
                 return PlainTextResponse("Length required",411)
-            limit=MAX_ARCHIVE+64*1024 if request.url.path=="/admin/upload" else 16384
+            limit=(MAX_ARCHIVE+64*1024 if request.url.path=="/admin/upload" else
+                   64*1024 if request.url.path=="/admin/logos/save" else 16384)
             if size>limit:
                 return PlainTextResponse("Request too large",413)
         result=await call_next(request)
         result.headers.update({"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
             "X-Frame-Options":"DENY", "Referrer-Policy":"same-origin",
-            "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+            "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
             "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
             "Strict-Transport-Security":"max-age=31536000"})
         return result
@@ -137,6 +142,7 @@ def create_app(config):
         if not auth:return redirect("/admin/login")
         rel=installed(); st=status()
         body=f'<p class="muted">Установленная версия API: {esc(rel.get("version","неизвестна"))}</p>'
+        if logo_pages:body+='<p><a href="/admin/logos">Управление каталогом логотипов</a></p>'
         body+=f'<section><h2>Статус</h2><p>{esc(st.get("message",""))}</p><p class="muted">{esc(st.get("time",""))}</p><a href="/admin/">Обновить статус</a></section>'
         csrf=hidden(auth["csrf"])
         if not busy():

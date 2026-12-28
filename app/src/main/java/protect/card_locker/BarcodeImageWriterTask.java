@@ -25,6 +25,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 import protect.card_locker.async.CompatCallable;
 
@@ -56,13 +57,26 @@ public class BarcodeImageWriterTask implements CompatCallable<Bitmap> {
     private final boolean widthPadding;
     private final boolean showFallback;
     private final BarcodeImageWriterResultCallback callback;
+    private final BooleanSupplier isCurrent;
 
     public BarcodeImageWriterTask(
             Context context, ImageView imageView, String cardIdString,
             CatimaBarcode barcodeFormat, @NonNull Charset barcodeEncoding, TextView textView,
             boolean showFallback, BarcodeImageWriterResultCallback callback, boolean roundCornerPadding, boolean isFullscreen
     ) {
+        this(context, imageView, cardIdString, barcodeFormat, barcodeEncoding, textView,
+                showFallback, callback, roundCornerPadding, isFullscreen, false, () -> true);
+    }
+
+    /** The viewer can constrain PDF417 to a horizontal viewport and discard stale tasks. */
+    public BarcodeImageWriterTask(
+            Context context, ImageView imageView, String cardIdString,
+            CatimaBarcode barcodeFormat, @NonNull Charset barcodeEncoding, TextView textView,
+            boolean showFallback, BarcodeImageWriterResultCallback callback, boolean roundCornerPadding,
+            boolean isFullscreen, boolean preferHorizontalPdf417, BooleanSupplier isCurrent
+    ) {
         mContext = context;
+        this.isCurrent = isCurrent;
 
         isSuccesful = true;
         this.callback = callback;
@@ -78,6 +92,14 @@ public class BarcodeImageWriterTask implements CompatCallable<Bitmap> {
         int imageViewHeight = imageView.getHeight();
         int imageViewWidth = imageView.getWidth();
 
+        if (preferHorizontalPdf417 && format.format() == com.google.zxing.BarcodeFormat.PDF_417) {
+            // ZXing rotates PDF417 to fit a portrait target. Constrain the requested
+            // viewport instead. FIT_CENTER displays the resulting bitmap without
+            // stretching or clipping bars/quiet zones. On a narrow device fullscreen
+            // remains available for more room.
+            imageViewHeight = Math.min(imageViewHeight, Math.max(1, imageViewWidth / 2));
+        }
+
         // Some barcodes already have internal whitespace and shouldn't get extra padding
         // TODO: Get rid of this hack by somehow detecting this extra whitespace
         if (roundCornerPadding && !barcodeFormat.hasInternalPadding()) {
@@ -87,10 +109,10 @@ public class BarcodeImageWriterTask implements CompatCallable<Bitmap> {
         }
 
         if (format.isSquare() && imageViewWidth > imageViewHeight) {
-            imageViewWidth -= imagePadding;
+            imageViewWidth = Math.max(1, imageViewWidth - imagePadding);
             widthPadding = true;
         } else {
-            imageViewHeight -= imagePadding;
+            imageViewHeight = Math.max(1, imageViewHeight - imagePadding);
             widthPadding = false;
         }
 
@@ -244,7 +266,7 @@ public class BarcodeImageWriterTask implements CompatCallable<Bitmap> {
             // To avoid this, if scaling is needed do so without filtering.
 
             int heightScale = imageHeight / bitMatrixHeight;
-            int widthScale = imageWidth / bitMatrixHeight;
+            int widthScale = imageWidth / bitMatrixWidth;
             int scalingFactor = Math.min(heightScale, widthScale);
 
             if (scalingFactor > 1) {
@@ -288,6 +310,8 @@ public class BarcodeImageWriterTask implements CompatCallable<Bitmap> {
     }
 
     public void onPostExecute(Object castResult) {
+        // A canceled task may still finish encoding; never replace the new selection.
+        if (!isCurrent.getAsBoolean()) return;
         Bitmap result = (Bitmap) castResult;
 
         Log.i(TAG, "Finished generating barcode image of type " + format);

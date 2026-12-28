@@ -165,3 +165,95 @@ downgrade, traversal, symlinks, and isolated build context. Full Docker deployme
 Nginx upstream and actual server installation must still be verified on the VM.
 CLI option reference: https://docs.docker.com/reference/cli/docker/compose/run/
 and https://docs.docker.com/reference/cli/docker/compose/up/.
+
+
+## 0.2.9 logo catalog administration
+
+An optional **data-only** editor for the public store-logo catalog. It runs in
+the same unprivileged browser admin and authenticates users with the existing
+separate administrator password/TOTP, CSRF, secure session and trusted reverse
+proxy. Every add/replace/delete/approve/reject requires the password and a fresh
+unused TOTP. It does not update the API, execute uploaded code, change family
+records or grant an update-signing key to the web process.
+
+### Existing VM upgrade (one manual host operation)
+
+1. Install the normal signed **Luna-Nest-Server-0.2.9-signed.zip** through the
+   existing `/admin/` updater, selecting the owner-specific package if you
+   already maintain your own default logo. Preserve the existing geo packs.
+   Verify the installed version is 0.2.9 and API health is OK.
+2. Download/extract the **separate trusted logo-admin upgrade archive** and
+   verify its SHA-256 checksums against the release. It contains only the
+   `web.py`, `logos_ui.py`, `enable_logo_admin.sh` and `enable_logo_admin.py`
+   trusted host-maintenance files. **Do not upload this archive to the signed
+   updater.** From its extracted directory on the VM run:
+
+   ```bash
+   sha256sum -c SHA256SUMS
+   sudo bash enable_logo_admin.sh
+   ```
+
+   The script refuses an unknown/mixed or not-yet-updated release. It takes the
+   same host update lock, checks existing on-disk/container API hashes, creates
+   a protected root-only configuration backup, generates a separate 256-bit
+   moderator secret, and adds a fixed root-owned `compose.logos.yml` override to
+   the existing worker configuration. The override publishes only
+   **127.0.0.1:18084** and mounts the moderator token as a read-only file for the
+   capability-dropped API container. The web service reads a group-protected
+   copy; it does not get the signing key, Docker socket or new privileged worker.
+   The secret is not printed, supplied in a command-line argument, or stored in
+   the public repo. It checks the local API and verifies the DB, Auth and proxy
+   container identities did not change. Only the API container and admin UI
+   restart. Existing browser password, TOTP, reverse proxy, TLS, geographic
+   indexes, database and SMTP settings remain intact. If an enable step fails,
+   it attempts to restore only prior configuration and API settings (never
+   restores the database over live data); consult the root-only backup if needed.
+3. Sign in again at the existing `https://…/admin/` and open **Управление
+   каталогом логотипов**. There is no new Nginx public location or public port.
+   The existing Caddy allowlist excludes `/_internal/logos-admin/`; retain that
+   exclusion even if your own reverse proxy differs. The moderator API also
+   requires the separate bearer secret; ordinary Auth/family admin tokens do
+   not work.
+
+For a clean server with no trusted updater, install its supported admin
+bootstrap first following the existing installation instructions, apply the
+signed 0.2.9 API, then use the optional host step. The script is intentionally
+not an arbitrary Compose-editor; different self-host layouts require manual
+review rather than guessing service paths or credentials. The normal signed API
+can be used without the optional host-editor step.
+
+### Editing and moderating artwork
+
+- View current active logos and proposed images. Choose **Добавить логотип** or
+  edit one item. Keep the stable ASCII ID when replacing a mark; supply the
+  merchant name, comma-separated exact aliases, source page, license and credit.
+  For a new asset use a metadata-free, non-interlaced RGB/RGBA PNG no larger
+  than 256×256 and 48 KiB, matching the catalog's existing validator. If no new
+  file is selected on edit, its current validated original is retained.
+- For a source with a reusable license, verify its exact Wikimedia Commons File
+  page; for original generic icons use CC0 and the Luna Nest repository with
+  attribution explicitly labeling them as not official logos. **Do not approve
+  an image with a real card number, barcode, QR, person's face or personal
+  data**, even if technically valid. Trademark and copyright permissions are
+  separate. The UI requires a review checkbox; server-side validation checks
+  data shape and image structure but cannot infer whether a picture contains
+  private content or whether a license is genuinely applicable.
+- Pending community proposals are private to the admin, awaiting review.
+  Approve a new mark, replace an existing ID explicitly if appropriate, or
+  reject/delete the proposal; review criteria are the same as manual uploads.
+  Revision conflicts, duplicate aliases or limits stop publication atomically.
+- Published images appear after app catalog refresh (or the next normal cache
+  refresh). Deleting a public logo does not delete card records or personal
+  image overrides. Settings → Список карт → Обновить каталог логотипов allows
+  manual refresh. Existing owner-provided defaults are not replaced by enabling
+  the editor. Editing those into a verified merchant mark requires legitimate
+  reviewed artwork and provenance.
+
+### Verification
+
+Run `python3 -m unittest discover -s server/admin/tests -v` and `cd server &&
+python3 -m pytest -q tests/test_logo_registry.py tests/test_brand_logo_catalog.py`.
+Set `NEST_TEST_DATABASE_URL` only to a disposable database name ending in
+`_test` for real PostgreSQL checks; never provide production credentials.
+The host enable script requires a real Docker/systemd deployment for its final
+smoke check; it was not run against production by the test suite.

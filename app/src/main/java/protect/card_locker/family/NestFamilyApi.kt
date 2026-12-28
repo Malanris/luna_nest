@@ -124,6 +124,16 @@ internal class NestFamilyApi(baseUrl: String) {
     fun setAccountName(accessToken: String, name: String): NestFamilyIdentity =
         readNestFamilyIdentity(request("PUT", "/v1/me/profile", accessToken, JSONObject().put("display_name", name)))
 
+    fun logoSuggestionCapabilities() =
+        protect.card_locker.cardlogo.LogoSuggestionCapabilities.parse(
+            request("GET", "/v1/logos/suggestions/capabilities"))
+
+    fun suggestLogo(accessToken: String, payload: JSONObject): String {
+        val response = request("POST", "/v1/logos/suggestions", accessToken, payload)
+        require(response.getString("status") == "pending")
+        return requireUuid(response.getString("suggestion_id"))
+    }
+
     fun families(accessToken: String): List<NestFamilyRecord> =
         request("GET", "/v1/families", accessToken).getJSONArray("families").objects { it.family() }
 

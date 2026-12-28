@@ -20,7 +20,9 @@ internal data class SharedLoyaltyCard(val name: String = "", val code: String = 
         else MultiFormatWriter().encode(value, if (isQr) BarcodeFormat.QR_CODE else format, 0, 0,
             mapOf(EncodeHintType.CHARACTER_SET to if (isQr) qrEncoding else encoding))
     }.getOrNull()
-    // QR payloads are opaque and user-supplied. Keep structural checks but never infer their purpose.
+    // Loyalty identifiers can satisfy a payment-card checksum by chance. Validate their
+    // structure and encoding, never classify ordinary numeric values by their checksum.
+    // QR payloads remain opaque and user-supplied.
     fun allowed() =
         name.isNotBlank() && name.length <= 120 && (code.isNotBlank() || qr.isNotEmpty() || number.isNotBlank()) &&
             !forbiddenNonQrValue(code) && !forbiddenNonQrValue(number) &&
@@ -57,7 +59,9 @@ internal data class SharedLoyaltyCard(val name: String = "", val code: String = 
         fun copy(c: LoyaltyCard): SharedLoyaltyCard {
             val rawQr = c.qrValue().orEmpty()
             val code = if (c.hasSeparateBarcode()) c.barcodeId?.takeIf { it.isNotEmpty() } ?: c.cardId.orEmpty() else ""
-            val number = c.cardId.orEmpty().takeIf { it != rawQr }.orEmpty()
+            // Suppress the primary slot only for a legacy QR-only card. With an
+            // independent barcode the number and QR are separate, even when equal.
+            val number = c.cardId.orEmpty().takeUnless { c.hasLegacyQr() && it == rawQr }.orEmpty()
             val result = SharedLoyaltyCard(c.store.orEmpty(), code.takeUnless(::forbiddenNonQrValue).orEmpty(),
                 c.barcodeType?.format()?.takeIf { it in formats } ?: BarcodeFormat.CODE_128,
                 rawQr, c.barcodeEncoding?.name() ?: "UTF-8", c.nestQrFirst && rawQr.isNotEmpty(),
@@ -67,17 +71,11 @@ internal data class SharedLoyaltyCard(val name: String = "", val code: String = 
                 result.copy(qr = "", qrFirst = false) else result
         }
 
-        // Preserve the pre-existing restrictions on the separate number and barcode fields only.
+        // Keep explicit payment-scheme markers out of the separate number/barcode
+        // fields. Ordinary numbers are valid loyalty IDs regardless of checksum.
         private fun forbiddenNonQrValue(raw: String) =
             listOf("ofqr.", "payto:", "bank:", "upi:", "https://qr.nspk.ru/")
-                .any { raw.trim().startsWith(it, true) } || looksLikeProtectedNumber(raw)
-
-        private fun looksLikeProtectedNumber(raw: String): Boolean {
-            val digits = raw.trim().filterNot { it == ' ' || it == '-' }
-            return digits.length in 13..19 && digits.all { it in '0'..'9' } && digits.reversed().mapIndexed { i, c ->
-                val n = c - '0'; if (i % 2 == 0) n else if (n > 4) 2 * n - 9 else 2 * n
-            }.sum() % 10 == 0
-        }
+                .any { raw.trim().startsWith(it, true) }
     }
 }
 
