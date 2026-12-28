@@ -100,7 +100,13 @@ internal fun SharedTasksScreen(
     val scope = rememberCoroutineScope()
     var add by remember(actor, accountState.activeFamily?.id) { mutableStateOf(false) }
     var editing by remember(actor, accountState.activeFamily?.id) { mutableStateOf<SharedTaskRow?>(null) }
-    val memberNames = current.members.associate { it.id to it.displayName }
+    val memberNames = current.members.associate { it.id to it.displayName }.toMutableMap().apply {
+        accountState.account?.let { identity ->
+            if (get(identity.id).isNullOrBlank()) {
+                identity.displayName?.takeIf { it.isNotBlank() }?.let { put(identity.id, it) }
+            }
+        }
+    }
     val pendingCount = current.pendingCount
     var transfer by remember(current.scope) { mutableStateOf<TransferDialog?>(null) }
     var transferMessage by remember(current.scope) { mutableStateOf<Int?>(null) }
@@ -161,7 +167,7 @@ internal fun SharedTasksScreen(
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(current.conflicts, key = { "blocked-" + it.envelope.opId }) { row ->
-                SharedTaskCompactCard(row = row, actor = actor, memberNames = memberNames,
+                SharedTaskCompactCard(row = row, memberNames = memberNames,
                     isConflict = true, actions = listOf(SharedTaskMenuAction.DISCARD),
                     onOpen = { conflictId = row.envelope.opId },
                     onAction = { if (it == SharedTaskMenuAction.DISCARD) conflictId = row.envelope.opId })
@@ -170,7 +176,7 @@ internal fun SharedTasksScreen(
                 Text(stringResource(R.string.nest_shared_empty))
             }
             items(current.rows, key = { it.envelope.taskId }) { row ->
-                SharedTaskCompactCard(row = row, actor = actor, memberNames = memberNames,
+                SharedTaskCompactCard(row = row, memberNames = memberNames,
                     actions = row.menuActions(actor), copyEnabled = !loadingTransfer,
                     onOpen = { detailId = row.envelope.taskId },
                     onAction = { choose(row.envelope.taskId, it) })
@@ -180,11 +186,11 @@ internal fun SharedTasksScreen(
 
     // Tapping a row shows the full note and the very same authorized actions as its menu.
     current.rows.firstOrNull { it.envelope.taskId == detailId }?.let { row ->
-        SharedTaskDetailsDialog(row, actor, memberNames, row.menuActions(actor), !loadingTransfer,
+        SharedTaskDetailsDialog(row, memberNames, row.menuActions(actor), !loadingTransfer,
             onDismiss = { detailId = null }, onAction = { choose(row.envelope.taskId, it) })
     }
     current.conflicts.firstOrNull { it.envelope.opId == conflictId }?.let { conflict ->
-        SharedTaskDetailsDialog(conflict, actor, memberNames, listOf(SharedTaskMenuAction.DISCARD),
+        SharedTaskDetailsDialog(conflict, memberNames, listOf(SharedTaskMenuAction.DISCARD),
             copyEnabled = false, isConflict = true, onDismiss = { conflictId = null },
             onAction = {
                 if (it == SharedTaskMenuAction.DISCARD) {
@@ -306,16 +312,20 @@ internal fun SharedTaskRow.menuActions(actor: String?): List<SharedTaskMenuActio
     }
 }
 
-/** A self-assigned task belongs to its creator, even though its assignee ID is null on the wire. */
-internal fun SharedTaskEnvelope.peopleForList(actor: String?): Pair<String,String>? {
+/** Compare account IDs, not names: two different members may share the same display name. */
+internal fun SharedTaskEnvelope.peopleLabel(
+    memberNames: Map<String, String>, unknownMember: String, selfPattern: String, assignedPattern: String
+): String {
+    fun person(id: String) = memberNames[id]?.takeIf { it.isNotBlank() } ?: unknownMember
     val recipient = assigneeId ?: ownerId
-    return if (ownerId == actor && recipient == actor) null else ownerId to recipient
+    return if (ownerId == recipient) selfPattern.format(person(ownerId))
+    else assignedPattern.format(person(ownerId), person(recipient))
 }
 
 @Composable
-private fun sharedTaskPerson(id: String, actor: String?, memberNames: Map<String,String>): String =
-    if (id == actor) stringResource(R.string.nest_task_me)
-    else memberNames[id]?.takeIf { it.isNotBlank() } ?: stringResource(R.string.nest_shared_member)
+private fun sharedTaskPeopleLabel(envelope: SharedTaskEnvelope, memberNames: Map<String, String>): String =
+    envelope.peopleLabel(memberNames, stringResource(R.string.nest_shared_member),
+        stringResource(R.string.nest_shared_people_self), stringResource(R.string.nest_shared_people))
 
 @Composable
 private fun taskStatus(row: SharedTaskRow, isConflict: Boolean): String {
@@ -339,7 +349,7 @@ private fun taskDatesAndPriority(row: SharedTaskRow): String {
 }
 
 @Composable
-private fun SharedTaskCompactCard(row: SharedTaskRow, actor: String?, memberNames: Map<String,String>,
+private fun SharedTaskCompactCard(row: SharedTaskRow, memberNames: Map<String,String>,
     actions: List<SharedTaskMenuAction>, onOpen: () -> Unit, onAction: (SharedTaskMenuAction) -> Unit,
     copyEnabled: Boolean = true, isConflict: Boolean = false) {
     var openMenu by remember { mutableStateOf(false) }
@@ -347,17 +357,14 @@ private fun SharedTaskCompactCard(row: SharedTaskRow, actor: String?, memberName
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(sharedTaskPeopleLabel(row.envelope, memberNames), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(row.details.title, style = MaterialTheme.typography.titleMedium, maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
                 val extra = taskDatesAndPriority(row)
                 Text(listOf(taskStatus(row, isConflict), extra).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     color = if (isConflict) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                row.envelope.peopleForList(actor)?.let { (owner, recipient) ->
-                    Text(stringResource(R.string.nest_shared_people, sharedTaskPerson(owner, actor, memberNames),
-                        sharedTaskPerson(recipient, actor, memberNames)), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
             }
             if (actions.isNotEmpty()) Box {
                 IconButton(onClick = { openMenu = true }, modifier = Modifier.testTag("nest_shared_task_menu_${row.envelope.taskId}")) {
@@ -378,17 +385,20 @@ private fun SharedTaskCompactCard(row: SharedTaskRow, actor: String?, memberName
 }
 
 @Composable
-private fun SharedTaskDetailsDialog(row: SharedTaskRow, actor: String?, memberNames: Map<String,String>,
+private fun SharedTaskDetailsDialog(row: SharedTaskRow, memberNames: Map<String,String>,
     actions: List<SharedTaskMenuAction>, copyEnabled: Boolean, onDismiss: () -> Unit,
     onAction: (SharedTaskMenuAction) -> Unit, isConflict: Boolean = false) {
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(row.details.title) }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(sharedTaskPeopleLabel(row.envelope, memberNames), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary)
+            Text(row.details.title)
+        }
+    }, text = {
         Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState())
             .testTag("nest_shared_task_details"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(taskStatus(row, isConflict), color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge)
-            Text(stringResource(R.string.nest_shared_people,
-                sharedTaskPerson(row.envelope.ownerId, actor, memberNames),
-                sharedTaskPerson(row.envelope.assigneeId ?: row.envelope.ownerId, actor, memberNames)))
             val extra = taskDatesAndPriority(row)
             if (extra.isNotBlank()) Text(extra, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (isConflict) Text(stringResource(R.string.nest_shared_conflict), color = MaterialTheme.colorScheme.error)

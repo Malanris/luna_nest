@@ -22,7 +22,8 @@
     <string name="nest_shared_return">Return to active</string>
     <string name="nest_shared_complete">Mark done</string>
     <string name="nest_shared_reopen">Reopen</string>
-    <string name="nest_shared_people">From: %1$s · To: %2$s</string>
+    <string name="nest_shared_people">%1$s → %2$s</string>
+    <string name="nest_shared_people_self">%1$s (self)</string>
     <string name="nest_shared_pending_short">Waiting to sync</string>
     <string name="nest_shared_conflict_short">Sync conflict</string>
     <string name="nest_shared_task_actions">Task actions</string>

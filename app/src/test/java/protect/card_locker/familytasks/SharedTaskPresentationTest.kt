@@ -9,12 +9,26 @@ class SharedTaskPresentationTest {
         SharedTaskEnvelope("synthetic-op", "synthetic-task", owner, recipient, status, deleted, "", 1),
         SharedTaskDetails("Synthetic task", "Synthetic note"), pending)
 
-    @Test fun ownUnassignedTaskIsCompactAndOtherTasksIdentifyBothPeople() {
-        assertNull(row().envelope.peopleForList("alice"))
-        assertEquals("alice" to "alice", row().envelope.peopleForList("bob"))
-        assertEquals("alice" to "bob", row(recipient = "bob").envelope.peopleForList("alice"))
-        assertEquals("alice" to "bob", row(recipient = "bob").envelope.peopleForList("bob"))
-        assertEquals("alice" to "bob", row(recipient = "bob").envelope.peopleForList("charlie"))
+    private val names = mapOf("alice" to "Alice", "bob" to "Bob", "charlie" to "Alice")
+    private fun SharedTaskRow.label() = envelope.peopleLabel(names, "Family member", "%1\$s (self)", "%1\$s → %2\$s")
+
+    @Test fun selfAssignedTaskShowsActualNameForEveryViewer() {
+        assertEquals("Alice (self)", row().label())
+        assertEquals("Alice (self)", row(recipient = "alice").label())
+        assertEquals("Bob (self)", row(owner = "bob").label())
+    }
+
+    @Test fun assignedTasksShowAuthorThenRecipientEvenWithIdenticalNames() {
+        assertEquals("Alice → Bob", row(recipient = "bob").label())
+        assertEquals("Bob → Alice", row(owner = "bob", recipient = "alice").label())
+        assertEquals("Alice → Alice", row(recipient = "charlie").label())
+    }
+
+    @Test fun unknownAndBlankNamesNeverExposeAccountIds() {
+        val missing = row(owner = "unknown", recipient = "bob").envelope
+        assertEquals("Family member → Family member", missing.peopleLabel(mapOf("bob" to " "),
+            "Family member", "%1\$s (self)", "%1\$s → %2\$s"))
+        assertEquals("Family member (self)", row(owner = "unknown").label())
     }
 
     @Test fun selfTaskMenuCompletionCopyEditAndDeleteNeverShownToOtherMember() {

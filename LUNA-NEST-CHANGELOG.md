@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## 0.2.11 (test build)
+
+- Show family task participants above the title in both compact cards and expanded details: author → assignee, or name (self) for tasks assigned to their own creator. Use real member display names instead of "Me"; different account IDs with identical names still show both roles. No server update.
+
 ## 0.2.10 (test build)
 
 - Compact family task cards: title, status, due date/priority when present and creator/recipient for tasks involving another member. Tap to see full notes and available actions; the overflow menu exposes the same role-checked actions without expanding the list.
