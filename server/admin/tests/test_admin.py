@@ -47,7 +47,9 @@ class AdminTests(unittest.TestCase):
         return counter_code(self.config["credentials"]["totp_secret"],int(time.time())//30+offset)
     def login(self):
         code=self.code()
-        csrf=self.csrf(self.client.get("/admin/login"))
+        login_page=self.client.get("/admin/login")
+        self.assertEqual(login_page.headers["referrer-policy"],"same-origin")
+        csrf=self.csrf(login_page)
         response=self.client.post("/admin/login",data={"csrf":csrf,"password":"long-test-password-123","code":code},
                                   headers={"origin":"https://nest.example"},follow_redirects=False)
         self.assertEqual(response.status_code,303,response.text)
@@ -81,6 +83,7 @@ class AdminTests(unittest.TestCase):
         other=TestClient(create_app(self.config),base_url="https://nest.example",client=("192.168.0.99",1),headers=self.headers)
         self.assertEqual(other.get("/admin/login").status_code,404)
         self.assertEqual(self.client.post("/admin/login",data={"csrf":"x"},headers={"origin":"https://evil.example"}).status_code,403)
+        self.assertEqual(self.client.post("/admin/login",data={"csrf":"x"},headers={"origin":"null"}).status_code,403)
         self.assertEqual(self.client.post("/admin/login",data={"csrf":"x"},headers={"origin":"https://nest.example"}).status_code,403)
         self.assertFalse((self.spool/"request.json").exists())
     def test_web_upload_preview_reauth_apply_queue_and_logout(self):
@@ -210,3 +213,4 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(json.loads((self.state/"release.json").read_text())["version"],"0.2.7")
         self.assertEqual(json.loads((self.state/"status.json").read_text())["phase"],"complete")
 if __name__=="__main__":unittest.main()
+

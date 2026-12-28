@@ -105,7 +105,7 @@ def create_app(config):
                 return PlainTextResponse("Request too large",413)
         result=await call_next(request)
         result.headers.update({"Cache-Control":"no-store", "X-Content-Type-Options":"nosniff",
-            "X-Frame-Options":"DENY", "Referrer-Policy":"no-referrer",
+            "X-Frame-Options":"DENY", "Referrer-Policy":"same-origin",
             "Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
             "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
             "Strict-Transport-Security":"max-age=31536000"})
