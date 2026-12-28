@@ -18,6 +18,7 @@ from starlette.datastructures import UploadFile
 
 from auth import AuthStore
 from logos_ui import register_logo_pages
+from nearby_ui import register_nearby_pages
 from bundle import MAX_ARCHIVE, InvalidBundle, check_compatible, file_digest, inspect
 
 SESSION="__Secure-nest-admin"
@@ -85,6 +86,9 @@ def create_app(config):
     logo_pages = register_logo_pages(app,config,session=session,csrf_ok=csrf_ok,peer=peer,auth_store=store,
                                      esc=esc,hidden=hidden,page=page,redirect=redirect)
 
+    nearby_pages = register_nearby_pages(app,config,session=session,csrf_ok=csrf_ok,peer=peer,auth_store=store,
+                                       esc=esc,hidden=hidden,page=page,redirect=redirect)
+
     @app.middleware("http")
     async def security(request, call_next):
         # Uvicorn explicitly uses --no-proxy-headers. Only the known TCP peer can assert HTTPS.
@@ -143,6 +147,7 @@ def create_app(config):
         rel=installed(); st=status()
         body=f'<p class="muted">Установленная версия API: {esc(rel.get("version","неизвестна"))}</p>'
         if logo_pages:body+='<p><a href="/admin/logos">Управление каталогом логотипов</a></p>'
+        if nearby_pages:body+='<p><a href="/admin/nearby">Управление геокаталогом магазинов</a></p>'
         body+=f'<section><h2>Статус</h2><p>{esc(st.get("message",""))}</p><p class="muted">{esc(st.get("time",""))}</p><a href="/admin/">Обновить статус</a></section>'
         csrf=hidden(auth["csrf"])
         if not busy():

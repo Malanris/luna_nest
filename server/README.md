@@ -364,3 +364,32 @@ release must avoid alias conflicts with operator overrides; if the merged
 catalog becomes invalid, clients get a 503 rather than silently losing logos.
 New admin UI installation is optional; if disabled, the catalog remains
 readable and previous overrides remain active, but suggestions are disabled.
+
+### Public POI corrections (0.2.13 server)
+
+The optional existing server administrator (not a family account) can browse the
+coordinate catalogue at `/admin/nearby`, select a city, search by store/network
+name, and see the names that match cards in the Android client. In app Settings →
+Nearby cards → Store/network names, any matching name can be entered independently
+of a card's visible title. Exact normalized matching is used (not arbitrary
+substring matching on-device); the nearest store still has to be within the
+application's configured radius.
+
+Admin mutations require an authenticated session, CSRF protection and fresh
+password + TOTP. They store a bounded, revision-checked correction in
+`nest_nearby_override` (PostgreSQL); the licensed source packs and their immutable
+indexes/downloads remain unchanged. Source pack identity is source/region/license,
+and individual points use a content fingerprint independent of source row order.
+A new upstream coordinate/name record is a new identity: existing corrections are
+retained and may coexist; review stale/duplicate entries in the admin finder.
+Identical branches from different source packs are separate records and can require
+separate corrections. Deleted source rows can be restored; deleting an operator's
+new point removes that point. Source attribution remains attached to corrected
+points, with an additional server-operator notice. Only public shop names and
+locations may be entered, not personal addresses, account details or card data.
+
+**Online only:** this changes results from `POST /v1/nearby/search`. The original
+`/v1/nearby/catalog` and downloadable offline pack files are unchanged. A downloaded
+offline pack can take priority in Luna Nest today, even when network is available.
+No new APK is required to receive online corrections; a device using an offline
+pack must choose online search/remove that pack to see server corrections.

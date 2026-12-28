@@ -178,13 +178,13 @@ records or grant an update-signing key to the web process.
 
 ### Existing VM upgrade (one manual host operation)
 
-1. Install the normal signed **Luna-Nest-Server-0.2.9-signed.zip** through the
-   existing `/admin/` updater, selecting the owner-specific package if you
+1. Install the normal signed **Luna-Nest-Server-0.2.13-signed.zip** through the
+   existing `/admin/` updater (from a supported 0.2.9 installation), selecting the owner-specific package if you
    already maintain your own default logo. Preserve the existing geo packs.
-   Verify the installed version is 0.2.9 and API health is OK.
+   Verify the installed version is 0.2.13 and API health is OK.
 2. Download/extract the **separate trusted logo-admin upgrade archive** and
    verify its SHA-256 checksums against the release. It contains only the
-   `web.py`, `logos_ui.py`, `enable_logo_admin.sh` and `enable_logo_admin.py`
+   `web.py`, `logos_ui.py`, `nearby_ui.py`, `enable_logo_admin.sh` and `enable_logo_admin.py`
    trusted host-maintenance files. **Do not upload this archive to the signed
    updater.** From its extracted directory on the VM run:
 
@@ -200,8 +200,10 @@ records or grant an update-signing key to the web process.
    the existing worker configuration. Installer revision 2 adds a separate,
    capability-limited Caddy gateway using the existing local Caddy image. It
    connects to the existing ingress network and a dedicated bridge, exposes only
-   **127.0.0.1:18084**, and proxies `/healthz` and `/_internal/logos-admin/*` to
-   the API. The API keeps its original internal networks and has no host ports;
+   **127.0.0.1:18084**, and proxies `/healthz`, `/_internal/logos-admin/*` and
+   only GET/HEAD on the public `/v1/logos/images/*` to the API. For an
+   already installed revision 2 gateway, use [the preview repair](LOGO-PREVIEW-REPAIR.md)
+   instead of rerunning the installer. The API keeps its original internal networks and has no host ports;
    publishing a port directly from an internal-only container is unreliable.
    The moderator token is mounted read-only into the API only. The web service
    reads a group-protected copy; it does not get the signing key, Docker socket,
@@ -225,7 +227,7 @@ records or grant an update-signing key to the web process.
 
 For a clean server with no trusted updater, install its supported admin
 bootstrap first following the existing installation instructions, apply the
-signed 0.2.9 API, then use the optional host step. The script is intentionally
+signed 0.2.9 API, apply signed 0.2.13, then use the optional host step. The script is intentionally
 not an arbitrary Compose-editor; different self-host layouts require manual
 review rather than guessing service paths or credentials. The normal signed API
 can be used without the optional host-editor step.
@@ -265,3 +267,34 @@ Set `NEST_TEST_DATABASE_URL` only to a disposable database name ending in
 `_test` for real PostgreSQL checks; never provide production credentials.
 The host enable script requires a real Docker/systemd deployment for its final
 smoke check; it was not run against production by the test suite.
+
+### Геокаталог магазинов (сервер 0.2.13)
+
+После подписанного обновления API и установки соответствующего хостового
+UI в административном меню появится «Управление геокаталогом магазинов».
+Выбери город, введи название сети, увидишь точки, координаты, источники и
+подходящие для карт названия (включая известные Android-алиасы). Есть добавление,
+редактирование, удаление и восстановление исходной точки. Правки записываются
+только после повторного подтверждения паролем и новым одноразовым кодом. Любой
+записанный адрес/название публичны; не указывай личные данные. Исходные
+лицензированные архивы и их контрольные суммы не меняются. Если источник
+позднее обновил саму точку, прежняя ручная правка сохраняется отдельно;
+проверяй возможные дубли между источниками. Офлайн-архив на телефоне и его
+приоритет остаются прежними: для получения исправлений используй онлайн-поиск
+через сервер без загруженной офлайн-базы.
+
+Для уже работающего модуля администрирования логотипов: сначала установи через
+обычный веб-интерфейс **подписанный обновлённый API**, затем распакуй отдельный
+доверенный архив хостового UI, проверь его контрольные суммы и выполни:
+
+```sh
+sudo python3 install_nearby_admin.py "$PWD"
+```
+
+Скрипт проверяет текущую версию UI, секрет и доступность новой локальной API,
+при необходимости создаёт закрытую резервную копию и перезапускает только
+сервис `luna-nest-admin.service`. Docker, PostgreSQL, Auth, TLS и учётные данные
+в этом шаге не изменяются. Используется прежний изолированный шлюз
+`127.0.0.1:18084`, существующий bearer-секрет модератора и закрытый префикс
+`/_internal/logos-admin/nearby/*`, который публичный Caddy не разрешает.
+Не открывай этот шлюз или внутренний префикс во внешнюю сеть.

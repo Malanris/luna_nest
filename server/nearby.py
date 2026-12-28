@@ -8,13 +8,15 @@ import math
 import os
 from pathlib import Path
 import sqlite3
+import psycopg
 from threading import BoundedSemaphore
 from typing import Annotated
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from nearby_registry import ATTRIBUTION, point_id, register_nearby_admin_routes
 from nearby_data import (SCHEMA, MAX_CATALOG, MAX_PLACES, MAX_RESPONSE, MAX_CANDIDATES_PER_PACK,
                          MAX_INTERSECTING_PACKS, HEX, RADIUS_EARTH_M, load_catalog)
 
@@ -55,7 +57,7 @@ def intersects(pack, south, north, ranges):
     return ps <= north and south <= pn and any(pw <= e and w <= pe for w, e in ranges)
 
 
-def search_catalog(packs, incoming):
+def search_catalog(packs, incoming, registry=None):
     # Do not log, persist, attach account IDs to or cache location.
     # The official client rounds already; round independently here as well.
     lat, lon = round(incoming.lat, 2), round(incoming.lon, 2)
@@ -67,6 +69,9 @@ def search_catalog(packs, incoming):
     truncated = len(relevant) > MAX_INTERSECTING_PACKS
     attributions = set()
     found = {}
+    overrides = registry.search_overlay([p.meta["id"] for p in relevant[:MAX_INTERSECTING_PACKS]],
+                                        south, north, ranges) if registry is not None else {}
+    corrected_packs = {r["pack_id"] for r in overrides.values() if r["pack_id"] is not None}
     for p in relevant[:MAX_INTERSECTING_PACKS]:
         qualifier = " OR ".join("(lon BETWEEN ? AND ?)" for _ in ranges)
         params = [south, north, *(v for bounds in ranges for v in bounds)]
@@ -86,8 +91,24 @@ def search_catalog(packs, incoming):
         for x, y, raw in rows[:MAX_CANDIDATES_PER_PACK]:
             d = distance_m(lat, lon, x, y)
             if d <= incoming.radius_m:
-                key = (x, y, tuple(json.loads(raw)))
+                names = tuple(json.loads(raw))
+                pack_id = p.meta["id"]
+                if pack_id in corrected_packs and point_id(pack_id, x, y, names) in overrides:
+                    continue
+                key = (x, y, names)
                 found[key] = d
+    for row in overrides.values():
+        payload = row["payload"]
+        if payload is None:
+            continue
+        x, y = payload["lat"], payload["lon"]
+        if not south <= x <= north or not any(w <= y <= e for w, e in ranges):
+            continue
+        d = distance_m(lat, lon, x, y)
+        if d <= incoming.radius_m:
+            found[(x, y, tuple(payload["names"]))] = d
+            attributions.add(row["attribution"])
+            attributions.add(ATTRIBUTION)
     places = []
     size = 0
     for (x, y, names), _distance in sorted(found.items(), key=lambda item: (item[1], item[0])):
@@ -135,15 +156,17 @@ def register_nearby_routes(app: FastAPI, directory=None):
                             filename=id + ".jsonl.gz", headers={"X-Content-Type-Options": "nosniff"})
 
     @router.post("/search")
-    def search(incoming: SearchInput):
+    def search(incoming: SearchInput, request: Request):
         verify()
         if not capacity.acquire(blocking=False):
             raise HTTPException(429, detail="nearby_search_busy", headers={"Retry-After": "5"})
         try:
-            return search_catalog(packs, incoming)
-        except (OSError, sqlite3.Error, ValueError):
+            registry = getattr(request.app.state, "nearby_registry", None)
+            return search_catalog(packs, incoming, registry)
+        except (OSError, sqlite3.Error, ValueError, psycopg.Error):
             raise HTTPException(503, detail="nearby_catalog_unavailable") from None
         finally:
             capacity.release()
 
     app.include_router(router)
+    register_nearby_admin_routes(app, packs, bad_catalog)

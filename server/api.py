@@ -15,6 +15,7 @@ import psycopg
 from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from nearby import register_nearby_routes
+from nearby_registry import NearbyRegistry
 from brand_logo_catalog import register_logo_routes
 from logo_registry import LogoRegistry, read_moderator_token, register_moderation_routes
 
@@ -169,6 +170,7 @@ def create_app(settings: Settings | None = None, auth_transport: httpx.AsyncBase
                              options="-c statement_timeout=15000") as conn:
             conn.execute("SELECT pg_advisory_xact_lock(174002)")
             conn.execute(Path(__file__).with_name("records.sql").read_text(encoding="utf-8"))
+        app.state.nearby_registry = NearbyRegistry(config.database_url)
         app.state.logo_registry = LogoRegistry(config.database_url, read_moderator_token(config.logo_moderator_token_file))
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(8.0, connect=3.0),

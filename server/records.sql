@@ -73,3 +73,21 @@ CREATE TABLE IF NOT EXISTS nest_logo_proposal_rate (
 );
 CREATE INDEX IF NOT EXISTS nest_logo_pending_ts ON nest_logo_pending(created_at);
 CREATE INDEX IF NOT EXISTS nest_logo_rate_ts ON nest_logo_proposal_rate(created_at);
+
+-- Durable, bounded public POI corrections. Original pack bytes/indexes remain
+-- read-only; source identity is a stable hash of pack ID and original point.
+CREATE TABLE IF NOT EXISTS nest_nearby_override (
+    id VARCHAR(132) PRIMARY KEY,
+    city VARCHAR(120) NOT NULL,
+    pack_id VARCHAR(64),
+    source VARCHAR(16) NOT NULL,
+    license VARCHAR(80) NOT NULL,
+    attribution VARCHAR(1000) NOT NULL,
+    original JSONB,
+    payload JSONB,
+    revision BIGINT NOT NULL CHECK (revision > 0),
+    CHECK ((pack_id IS NULL) = (original IS NULL)),
+    CHECK (original IS NULL OR (jsonb_typeof(original)='object' AND octet_length(original::text)<=8192)),
+    CHECK (payload IS NULL OR (jsonb_typeof(payload)='object' AND octet_length(payload::text)<=8192)),
+    CHECK (pack_id IS NOT NULL OR payload IS NOT NULL)
+);

@@ -3,7 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY api.py otp.html records.sql nearby.py nearby_data.py brand_logo_catalog.py brand_logo_catalog_data.py logo_registry.py /app/
+COPY api.py otp.html records.sql nearby.py nearby_data.py nearby_registry.py brand_logo_catalog.py brand_logo_catalog_data.py logo_registry.py /app/
 COPY nearby-data/ /app/nearby-data/
 USER 65532:65532
 EXPOSE 8000

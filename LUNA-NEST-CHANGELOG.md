@@ -1,5 +1,11 @@
 # Luna Nest changelog
 
+## Server 0.2.13 (test build; works with Android 0.2.12)
+
+- Repair active logo previews through the narrow loopback moderator gateway.
+- Add authenticated public-store geo catalog browsing, Android-compatible names and aliases, and durable coordinate corrections. Source packs remain immutable; offline downloads retain the original source records.
+- Signed API update retains regional pack bytes; separate trusted admin UI update preserves existing credentials and requires administrator confirmation for edits.
+
 ## 0.2.12 (test build)
 
 - Show the Luna Nest title and general Settings entry only on Home. Move card search, sorting and personal card menu to a bottom bar above navigation, in both personal and family spaces; keep the keyboard clear of that bar.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-time trusted logo admin host maintenance after signed API 0.2.9 activation.
+"""One-time trusted logo admin host maintenance after signed API 0.2.13 activation.
 
 Does not alter existing auth/admin credentials, updater code, signing trust, DB,
 SMTP or reverse proxy. Optional moderator token only, isolated loopback gateway.
@@ -126,8 +126,8 @@ def configure(source):
         if p.is_symlink() or not p.is_file() or p.stat().st_uid!=0:raise RuntimeError("Existing trusted administration installation required")
     # Never use an uploaded path to locate credentials or issue shell commands.
     work=json_file(WORK); web=json_file(WEB); release=json_file(STATE/"release.json")
-    if release.get("version")!="0.2.9" or release.get("sequence")!=29:
-        raise RuntimeError("Install and verify signed API 0.2.9 first")
+    if release.get("version")!="0.2.13" or release.get("sequence")!=30:
+        raise RuntimeError("Install and verify signed API 0.2.13 first")
     if work.get("lock")!=str(LOCK) or work.get("state")!=str(STATE):raise RuntimeError("Unexpected worker configuration")
     live=Path(work["live"]).resolve(strict=True); env=Path(work["env"])
     project=work["project"]; names=work["compose_files"]
@@ -169,10 +169,10 @@ def configure(source):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",18084))
     admin_gid=grp.getgrnam("luna-nest-admin").gr_gid
-    changed=[WORK,WEB,INSTALL/"web.py",INSTALL/"logos_ui.py"]
+    changed=[WORK,WEB,INSTALL/"web.py",INSTALL/"logos_ui.py",INSTALL/"nearby_ui.py"]
     for file in changed:
         if file.is_symlink():raise RuntimeError("Unexpected admin file symlink")
-    for filename in ("web.py","logos_ui.py"):
+    for filename in ("web.py","logos_ui.py","nearby_ui.py"):
         p=source/filename
         if p.is_symlink() or not p.is_file():raise RuntimeError("Missing trusted admin source")
         compile(p.read_bytes(),p.name,"exec")
@@ -203,7 +203,7 @@ def configure(source):
         work["compose_files"]=names+[NAME];web["logo_admin_token_file"]=str(TOKEN_WEB)
         atomic(WORK,json.dumps(work).encode(),0o600)
         atomic(WEB,json.dumps(web).encode(),0o640,gid=admin_gid)
-        for filename in ("web.py","logos_ui.py"):
+        for filename in ("web.py","logos_ui.py","nearby_ui.py"):
             atomic(INSTALL/filename,(source/filename).read_bytes(),0o644)
         stage="start moderator-enabled API and private gateway"
         touched_api=True;touched_gateway=True
@@ -225,6 +225,9 @@ def configure(source):
                 with opener.open(Request("http://127.0.0.1:18084/_internal/logos-admin/list",headers={"Authorization":"Bearer "+secret}),timeout=3) as r:
                     result=json.load(r)
                     if not isinstance(result.get("logos"),list) or not isinstance(result.get("pending"),list):raise ValueError("moderator response")
+                with opener.open(Request("http://127.0.0.1:18084/_internal/logos-admin/nearby/list",headers={"Authorization":"Bearer "+secret}),timeout=4) as r:
+                    geo=json.load(r)
+                    if not isinstance(geo.get("cities"),list) or not isinstance(geo.get("points"),list):raise ValueError("geo moderation response")
                 for entry in result["logos"]:
                     id_=entry.get("id","")
                     if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?",id_):raise ValueError("invalid image ID")
@@ -238,7 +241,7 @@ def configure(source):
         stage="verify unrelated containers and deny unauthenticated gateway requests"
         for name in ("db","auth","proxy"):
             if service(name,dc_new)!=before[name]:raise RuntimeError("Unrelated service identity changed")
-        for endpoint,status in (("/_internal/logos-admin/list",401),("/v1/logos/catalog",404)):
+        for endpoint,status in (("/_internal/logos-admin/list",401),("/_internal/logos-admin/nearby/list",401),("/v1/logos/catalog",404)):
             try:
                 with opener.open("http://127.0.0.1:18084"+endpoint,timeout=3):pass
             except HTTPError as e:
