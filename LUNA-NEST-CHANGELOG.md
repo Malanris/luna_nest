@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## Android 0.2.16 (test build)
+
+- Add a persistent distance-display checkbox beside map information for personal and family cards. Reserve one compact line for distance before geosearch results arrive; hide it entirely when unchecked. Filtering and distance sorting remain independent. No server update.
+
 ## Android 0.2.15 (test build)
 
 - Align product, quantity and add controls at the same adaptive height. Use single-line hints that cannot wrap or change height on focus, including for large fonts. Apply the same quick-entry design to tasks and stable single-line stock search. No server update.

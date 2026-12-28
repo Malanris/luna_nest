@@ -18,6 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -57,7 +60,7 @@ internal fun cardStoreDistanceMeters(distance: Double): Int =
 internal fun cardStoreDistanceLabel(context: Context, state: CardsNearbyState, id: String): String? {
     if (state.status != NearbyStatus.READY) return null
     val known = state.distances[id]?.takeIf { it.isFinite() && it in 0.0..2000.0 }
-    return if (known != null) context.getString(R.string.nearby_distance, cardStoreDistanceMeters(known))
+    return if (known != null) context.getString(R.string.nearby_distance_compact, cardStoreDistanceMeters(known))
         else if (id in state.searchedIds) context.getString(R.string.nearby_distance_outside_radius)
         else null
 }
@@ -136,57 +139,67 @@ internal fun rememberCardsNearby(cards: List<NearbyCard>, scope: String, visible
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CardsNearbyControls(state: CardsNearbyState, filtered: Boolean, distanceOrder: Boolean,
-    onFilter: (Boolean) -> Unit, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
+    onFilter: (Boolean) -> Unit, onRefresh: () -> Unit, showDistance: Boolean,
+    onShowDistance: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     // Permission dialog may return without a full activity lifecycle transition on some Android versions.
     val allowLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         onRefresh()
     }
     var attributionOpen by remember { mutableStateOf(false) }
     val active = filtered || distanceOrder
-    val showDistanceHint = state.status == NearbyStatus.READY && state.searchedIds.isNotEmpty()
+    val status = when {
+        !state.enabled && active -> R.string.nearby_cards_enable_in_settings
+        state.enabled && !state.permission -> R.string.nearby_permission_needed
+        state.status == NearbyStatus.SEARCHING -> R.string.nearby_searching
+        state.status == NearbyStatus.NO_LOCATION -> R.string.nearby_no_location
+        state.status == NearbyStatus.IMPRECISE -> R.string.nearby_imprecise
+        state.status == NearbyStatus.UNAVAILABLE -> R.string.nearby_unavailable
+        state.status == NearbyStatus.NO_OFFLINE_PACK -> R.string.nearby_no_offline_pack
+        state.status == NearbyStatus.READY && filtered && state.nearbyIds.isEmpty() -> R.string.nearby_no_matches
+        state.status == NearbyStatus.READY && distanceOrder && state.distances.isEmpty() -> R.string.nearby_no_matches
+        state.truncated -> R.string.nearby_cards_partial
+        else -> null
+    }
+    val distanceToggleLabel = stringResource(R.string.nearby_cards_show_distance)
     Column(modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.Center) {
             FilterChip(selected = filtered, onClick = { onFilter(!filtered) },
                 label = { Text(stringResource(R.string.nearby_cards_filter)) },
                 modifier = Modifier.testTag("nearby_cards_filter"))
-            if (state.enabled && state.permission && state.status != NearbyStatus.IDLE) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onRefresh, enabled = state.status != NearbyStatus.SEARCHING) {
-                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.nearby_refresh))
-                    }
-                    if (state.attributions.isNotEmpty() || showDistanceHint) IconButton(onClick = { attributionOpen = true }) {
-                        Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.nearby_cards_attribution))
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onRefresh, enabled = state.enabled && state.permission && state.status != NearbyStatus.SEARCHING) {
+                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.nearby_refresh))
                 }
+                IconButton(onClick = { attributionOpen = true }) {
+                    Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.nearby_cards_attribution))
+                }
+                Checkbox(checked = showDistance, onCheckedChange = onShowDistance,
+                    modifier = Modifier.testTag("nearby_cards_show_distance").semantics {
+                        contentDescription = distanceToggleLabel
+                    })
             }
         }
-        if (active || (state.enabled && state.permission)) {
-            val status = when {
-                !state.enabled -> R.string.nearby_cards_enable_in_settings
-                !state.permission -> R.string.nearby_permission_needed
-                state.status == NearbyStatus.SEARCHING -> R.string.nearby_searching
-                state.status == NearbyStatus.NO_LOCATION -> R.string.nearby_no_location
-                state.status == NearbyStatus.IMPRECISE -> R.string.nearby_imprecise
-                state.status == NearbyStatus.UNAVAILABLE -> R.string.nearby_unavailable
-                state.status == NearbyStatus.NO_OFFLINE_PACK -> R.string.nearby_no_offline_pack
-                state.status == NearbyStatus.READY && filtered && state.nearbyIds.isEmpty() -> R.string.nearby_no_matches
-                state.status == NearbyStatus.READY && distanceOrder && state.distances.isEmpty() -> R.string.nearby_no_matches
-                else -> null
-            }
-            if (status != null) Text(stringResource(status), style = MaterialTheme.typography.bodySmall,
+        if (state.enabled && state.permission) {
+            // Reserve the same one-line status area before and after results arrive.
+            Text(status?.let { stringResource(it) }.orEmpty(), minLines = 1, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (state.truncated) Text(stringResource(R.string.nearby_cards_partial), style = MaterialTheme.typography.labelSmall,
+        } else if (status != null) {
+            Text(stringResource(status), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (state.enabled && !state.permission) TextButton(onClick = {
-                allowLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-            }) { Text(stringResource(R.string.nearby_allow_location)) }
         }
+        if (state.enabled && !state.permission) TextButton(onClick = {
+            allowLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }) { Text(stringResource(R.string.nearby_allow_location)) }
     }
     if (attributionOpen) AlertDialog(onDismissRequest = { attributionOpen = false },
         title = { Text(stringResource(R.string.nearby_cards_attribution)) },
         text = { Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (showDistanceHint) Text(stringResource(R.string.nearby_cards_distance_hint))
+            Text(stringResource(R.string.nearby_cards_distance_hint))
+            Text(stringResource(R.string.nearby_cards_show_distance_hint))
+            if (status != null) Text(stringResource(status))
+            if (state.truncated && status != R.string.nearby_cards_partial) Text(stringResource(R.string.nearby_cards_partial))
             if (state.source == NearbySource.OFFLINE) Text(stringResource(R.string.nearby_local_source))
             state.attributions.distinct().forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
         } }, confirmButton = { TextButton(onClick = { attributionOpen = false }) { Text(stringResource(R.string.nearby_done)) } })

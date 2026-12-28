@@ -80,7 +80,7 @@ class NearbyCardListTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val ready = CardsNearbyState(enabled = true, permission = true, status = NearbyStatus.READY,
             distances = mapOf("near" to 410.0), searchedIds = setOf("near", "far"))
-        assertEquals(context.getString(R.string.nearby_distance, 400), cardStoreDistanceLabel(context, ready, "near"))
+        assertEquals(context.getString(R.string.nearby_distance_compact, 400), cardStoreDistanceLabel(context, ready, "near"))
         assertEquals(context.getString(R.string.nearby_distance_outside_radius), cardStoreDistanceLabel(context, ready, "far"))
         assertNull(cardStoreDistanceLabel(context, ready, "not-searched"))
         for (status in NearbyStatus.entries.filter { it != NearbyStatus.READY }) {
@@ -88,6 +88,60 @@ class NearbyCardListTest {
             assertNull(cardStoreDistanceLabel(context, ready.copy(status = status), "near"))
         }
         assertEquals(listOf("near", "far"), sortByStoreDistance(listOf("far", "near"), ready.distances) { it })
+    }
+
+    @Test fun displayPreferenceIsPersistentAndIndependentOfFilteringAndSorting() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = ctx.getSharedPreferences(NEARBY_PREFS, Context.MODE_PRIVATE)
+        prefs.edit().remove(SHOW_CARD_DISTANCE).commit()
+        assertTrue(CardDistanceDisplay.isShown(ctx))
+        val searching = CardsNearbyState(enabled = true, permission = true, status = NearbyStatus.SEARCHING)
+        val ready = searching.copy(status = NearbyStatus.READY,
+            distances = mapOf("1" to 205.0), nearbyIds = setOf("1"), searchedIds = setOf("1", "2"))
+        val rank = nearbyQueryKey(ready, true, true)
+        assertTrue(CardDistanceDisplay.reserveLine(searching, true))
+        assertTrue(CardDistanceDisplay.reserveLine(ready, true))
+        CardDistanceDisplay.setShown(ctx, false)
+        assertFalse(CardDistanceDisplay.isShown(ctx.createConfigurationContext(ctx.resources.configuration)))
+        assertFalse(CardDistanceDisplay.reserveLine(searching, false))
+        assertFalse(CardDistanceDisplay.reserveLine(ready, false))
+        assertEquals(rank, nearbyQueryKey(ready, true, true))
+        assertFalse(CardDistanceDisplay.reserveLine(ready.copy(permission = false), true))
+        assertFalse(CardDistanceDisplay.reserveLine(ready.copy(enabled = false), true))
+        CardDistanceDisplay.setShown(ctx, true)
+        assertTrue(CardDistanceDisplay.isShown(ctx))
+    }
+
+    @Test fun reservedDistanceLineDoesNotChangeCardHeightOnResultsOrRefresh() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val configuration = android.content.res.Configuration(ctx.resources.configuration).apply { fontScale = 1.6f }
+        val theme = android.view.ContextThemeWrapper(ctx.createConfigurationContext(configuration), R.style.AppTheme)
+        val binding = protect.card_locker.databinding.LoyaltyCardLayoutBinding.inflate(android.view.LayoutInflater.from(theme))
+        binding.store.visibility = android.view.View.VISIBLE
+        binding.store.text = "Магнит"
+        binding.star.visibility = android.view.View.GONE
+        binding.archivedIcon.visibility = android.view.View.GONE
+        fun height(): Int {
+            binding.root.measure(android.view.View.MeasureSpec.makeMeasureSpec(300, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED))
+            binding.root.layout(0, 0, binding.root.measuredWidth, binding.root.measuredHeight)
+            return binding.root.measuredHeight
+        }
+        CardDistanceDisplay.bind(binding.nearbyDistance, null, true)
+        assertEquals(android.view.View.INVISIBLE, binding.nearbyDistance.visibility)
+        val reserved = height()
+        CardDistanceDisplay.bind(binding.nearbyDistance, "≈ 1300 м", true)
+        assertEquals(android.view.View.VISIBLE, binding.nearbyDistance.visibility)
+        assertEquals("≈ 1300 м", binding.nearbyDistance.text.toString())
+        assertEquals(reserved, height())
+        CardDistanceDisplay.bind(binding.nearbyDistance, "> 2 км", true)
+        assertEquals(reserved, height())
+        CardDistanceDisplay.bind(binding.nearbyDistance, null, true)
+        assertEquals(reserved, height())
+        CardDistanceDisplay.bind(binding.nearbyDistance, "≈ 1300 м", false)
+        assertEquals(android.view.View.GONE, binding.nearbyDistance.visibility)
+        assertEquals("", binding.nearbyDistance.text.toString())
+        assertTrue(height() < reserved)
     }
 
     @Test fun nearestFilterIsNarrowerThanDistanceSortAndMissingCardsRemainUnknown() {

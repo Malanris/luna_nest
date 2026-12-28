@@ -47,14 +47,17 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
     private boolean mReverseAllAnimations = false;
     private java.util.Map<Integer, String> nearbyDistanceLabels = java.util.Collections.emptyMap();
 
+    private boolean reserveDistanceLine;
+
     private static final Object DISTANCE_PAYLOAD = new Object();
-    public void setNearbyDistanceLabels(java.util.Map<Integer, String> labels) {
+    public void setNearbyDistanceLabels(java.util.Map<Integer, String> labels, boolean reserve) {
+        reserveDistanceLine = reserve;
         nearbyDistanceLabels = new java.util.HashMap<>(labels);
     }
 
-    public void updateNearbyDistanceLabels(java.util.Map<Integer, String> labels) {
-        if (nearbyDistanceLabels.equals(labels)) return;
-        setNearbyDistanceLabels(labels);
+    public void updateNearbyDistanceLabels(java.util.Map<Integer, String> labels, boolean reserve) {
+        if (nearbyDistanceLabels.equals(labels) && reserveDistanceLine == reserve) return;
+        setNearbyDistanceLabels(labels, reserve);
         // Only rendered label payloads; do not reparse records or reload their images.
         if (getItemCount() > 0) notifyItemRangeChanged(0, getItemCount(), DISTANCE_PAYLOAD);
     }
@@ -70,8 +73,7 @@ public class LoyaltyCardCursorAdapter extends BaseCursorAdapter<LoyaltyCardCurso
 
     private void bindNearbyDistance(LoyaltyCardListItemViewHolder holder, int id) {
         String label = nearbyDistanceLabels.get(id);
-        holder.mNearbyDistanceField.setText(label);
-        holder.mNearbyDistanceField.setVisibility(label == null ? View.GONE : View.VISIBLE);
+        protect.card_locker.nearby.CardDistanceDisplay.bind(holder.mNearbyDistanceField, label, reserveDistanceLine);
     }
     private static final java.util.concurrent.ThreadPoolExecutor THUMBNAIL_WORKER =
             new java.util.concurrent.ThreadPoolExecutor(2, 2, 30, java.util.concurrent.TimeUnit.SECONDS,

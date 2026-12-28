@@ -16,6 +16,7 @@ import protect.card_locker.cardlogo.FamilyLogoOverrides
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
@@ -96,6 +97,8 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
     var nearbyFilter by rememberSaveable(nearbyScope) { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     val nearby = rememberCardsNearby(nearbyCards, nearbyScope, active, refresh)
+    val showDistance = rememberShowCardDistance()
+    val reserveDistance = CardDistanceDisplay.reserveLine(nearby, showDistance)
     val distanceOrder = remember(usage, revision) { usage.isDistanceOrder() }
     val relevantIds = if (nearbyFilter) nearby.nearbyIds else emptySet()
     val relevantDistances = if (distanceOrder) nearby.distances else emptyMap()
@@ -105,11 +108,20 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
         val ordinary = orderFamilyCards(filtered, usage.getOrder(), usage.getDirection(), usage::stats)
         if (distanceOrder) sortByStoreDistance(ordinary, nearby.distances) { it.id } else ordinary
     }
+    val gridState = rememberLazyGridState()
+    val orderedIds = remember(matches) { matches.map { it.id } }
+    val lastOrder = remember { arrayOf(emptyList<String>()) }
+    val keepGridStart = lastOrder[0] != orderedIds &&
+        gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+    SideEffect {
+        if (keepGridStart && orderedIds.isNotEmpty()) gridState.requestScrollToItem(0)
+        lastOrder[0] = orderedIds
+    }
     Column(Modifier.fillMaxSize().testTag("nest_family_cards_page")) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(Modifier.fillMaxSize()) {
                 if (rows.isNotEmpty()) CardsNearbyControls(nearby, nearbyFilter, distanceOrder,
-                    { nearbyFilter = it }, { refresh++ })
+                    { nearbyFilter = it }, { refresh++ }, showDistance, { CardDistanceDisplay.setShown(context, it) })
                 if (matches.isEmpty()) {
                     Text(stringResource(when {
                         nearbyFilter && rows.isNotEmpty() -> if (nearby.status == NearbyStatus.READY)
@@ -118,7 +130,7 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                         else -> R.string.noMatchingGiftCards
                     }))
                 }
-                LazyVerticalGrid(GridCells.Fixed(columns), modifier = Modifier.weight(1f).fillMaxWidth().testTag("nest_family_card_grid"),
+                LazyVerticalGrid(GridCells.Fixed(columns), state = gridState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("nest_family_card_grid"),
                     contentPadding = PaddingValues(bottom = 76.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -148,9 +160,8 @@ internal fun SharedCardsContent(records: List<FamilyRecord>, canWrite: Boolean,
                             binding.expiry.visibility = View.GONE
                             binding.infoDivider.visibility = View.GONE
                             binding.cardId.visibility = View.GONE
-                            val distanceLabel = cardStoreDistanceLabel(context, nearby, row.id)
-                            binding.nearbyDistance.visibility = if (distanceLabel == null) View.GONE else View.VISIBLE
-                            binding.nearbyDistance.text = distanceLabel
+                            val distanceLabel = if (reserveDistance) cardStoreDistanceLabel(context, nearby, row.id) else null
+                            CardDistanceDisplay.bind(binding.nearbyDistance, distanceLabel, reserveDistance)
                             binding.store.visibility = if (row.pending || logo != null) View.VISIBLE else View.GONE
                             binding.store.text = if (row.pending && logo != null) card.name + " · " + context.getString(R.string.shared_cards_pending)
                                 else if (row.pending) context.getString(R.string.shared_cards_pending) else card.name

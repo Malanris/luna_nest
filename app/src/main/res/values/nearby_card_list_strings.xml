@@ -8,4 +8,7 @@
     <string name="nearby_cards_wait_filter">Nearby cards will appear when location and map data are available.</string>
     <string name="nearby_cards_partial">Map results are limited in this area; some stores may be missing.</string>
     <string name="nearby_distance_outside_radius">&gt; 2 km</string>
+    <string name="nearby_distance_compact">≈ %1$d m</string>
+    <string name="nearby_cards_show_distance">Show distance</string>
+    <string name="nearby_cards_show_distance_hint">The checkbox next to the information icon shows or hides distance labels without changing sorting or filtering.</string>
 </resources>

@@ -45,6 +45,10 @@ import protect.card_locker.nearby.rememberCardsNearby
 import protect.card_locker.nearby.NearbyStatus
 import protect.card_locker.nearby.nearbyQueryKey
 import protect.card_locker.nearby.cardStoreDistanceLabel
+import protect.card_locker.nearby.CardDistanceDisplay
+import protect.card_locker.nearby.rememberShowCardDistance
+import protect.card_locker.nearby.nearbySearchSettings
+import protect.card_locker.nearby.hasNearbyPermission
 import androidx.compose.runtime.LaunchedEffect
 import protect.card_locker.familytasks.NestSharedTasksModel
 import protect.card_locker.familytasks.SharedTaskScope
@@ -104,6 +108,7 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
     private var nestCardCount by mutableIntStateOf(-1)
     private var nearbyLocalCards by mutableStateOf<List<NearbyCard>>(emptyList())
     private var localNearbyState = CardsNearbyState()
+    private var localShowDistance = true
     private var cardsWorkActive by mutableStateOf(false)
     private var localNearbyFilter by mutableStateOf(false)
     private var localDistanceOrder by mutableStateOf(false)
@@ -451,18 +456,22 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         supportActionBar?.setDisplayShowTitleEnabled(false)
 
         nestUsesFamilyRecords = NestLocalProfileGuard(applicationContext).restrictToPrimary()
+        localShowDistance = CardDistanceDisplay.isShown(this)
+        localNearbyState = CardsNearbyState(nearbySearchSettings(this).enabled, hasNearbyPermission(this))
         localNearbyFilter = savedState?.getBoolean("nearby_cards_filter", false) ?: false
         localDistanceOrder = getSharedPreferences("nest_local_card_distance_sort", MODE_PRIVATE).getBoolean("enabled", false)
         binding.nearbyControls.setContent {
             NestTheme(this@MainActivity) {
                 val visible = cardsWorkActive && !nestUsesFamilyRecords
                 val state = rememberCardsNearby(nearbyLocalCards, "local", visible, localNearbyRefresh)
-                LaunchedEffect(state, cardsWorkActive) {
-                    if (cardsWorkActive && !nestUsesFamilyRecords) applyNearbyPresentation(state)
+                val showDistance = rememberShowCardDistance()
+                LaunchedEffect(state, cardsWorkActive, showDistance) {
+                    if (cardsWorkActive && !nestUsesFamilyRecords) applyNearbyPresentation(state, showDistance)
                 }
                 if (nestCardCount > 0) {
                     CardsNearbyControls(state, localNearbyFilter, localDistanceOrder,
-                        ::changeLocalNearbyFilter, { localNearbyRefresh++ })
+                        ::changeLocalNearbyFilter, { localNearbyRefresh++ }, showDistance,
+                        { CardDistanceDisplay.setShown(this@MainActivity, it) })
                 }
             }
         }
@@ -628,7 +637,8 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
             if (nestSection != target) return@show
             if (target != NestSection.CARDS) {
                 // Discard the old page's metrics only after it has left the screen.
-                applyNearbyPresentation(CardsNearbyState())
+                applyNearbyPresentation(CardsNearbyState(nearbySearchSettings(this).enabled, hasNearbyPermission(this)),
+                    CardDistanceDisplay.isShown(this))
             } else {
                 cardsWorkActive = true
                 // Optional services must not compete with the incoming page's first layout or slide.
@@ -759,23 +769,31 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         }
     }
 
-    private fun applyNearbyPresentation(state: CardsNearbyState) {
-        if (localNearbyState == state) return
+    private fun applyNearbyPresentation(state: CardsNearbyState, showDistance: Boolean = localShowDistance) {
+        if (localNearbyState == state && localShowDistance == showDistance) return
         val queryChanged = nearbyQueryKey(localNearbyState, localNearbyFilter, localDistanceOrder) !=
             nearbyQueryKey(state, localNearbyFilter, localDistanceOrder)
-        val distanceChanged = localDistanceLabels(localNearbyState) != localDistanceLabels(state)
         val statusChanged = localNearbyState.status != state.status
         localNearbyState = state
+        localShowDistance = showDistance
         if (!::mAdapter.isInitialized) return
         // Metric-only updates must not replace the cursor, close action mode or decode thumbnails again.
-        if (queryChanged) updateLoyaltyCardList(false, false)
-        else {
-            if (distanceChanged) mAdapter.updateNearbyDistanceLabels(localDistanceLabels(state))
+        if (queryChanged) {
+            val layout = contentMainBinding.list.layoutManager as? GridLayoutManager
+            val wasAtStart = layout?.findFirstVisibleItemPosition() == 0 &&
+                !contentMainBinding.list.canScrollVertically(-1)
+            updateLoyaltyCardList(false, false)
+            // Stable IDs otherwise anchor the previously first store after the new distance sort.
+            if (wasAtStart) layout?.scrollToPositionWithOffset(0, 0)
+        } else {
+            mAdapter.updateNearbyDistanceLabels(localDistanceLabels(state),
+                CardDistanceDisplay.reserveLine(state, localShowDistance))
             if (statusChanged && localNearbyFilter) updateNearbyEmptyMessage()
         }
     }
 
     private fun localDistanceLabels(state: CardsNearbyState = localNearbyState): Map<Int, String> =
+        if (!CardDistanceDisplay.reserveLine(state, localShowDistance)) emptyMap() else
         (state.searchedIds + state.distances.keys).mapNotNull { id ->
             val cardId = id.toIntOrNull() ?: return@mapNotNull null
             cardStoreDistanceLabel(this, state, id)?.let { cardId to it }
@@ -797,7 +815,8 @@ open class MainActivity : CatimaAppCompatActivity(), CardAdapterListener {
         val archive = if (mAdapter.showingArchivedCards()) DBHelper.LoyaltyCardArchiveFilter.All
             else DBHelper.LoyaltyCardArchiveFilter.Unarchived
         val query = nearbyQueryKey(localNearbyState, localNearbyFilter, localDistanceOrder)
-        mAdapter.setNearbyDistanceLabels(localDistanceLabels())
+        mAdapter.setNearbyDistanceLabels(localDistanceLabels(),
+            CardDistanceDisplay.reserveLine(localNearbyState, localShowDistance))
         if (updateCount) mAdapter.invalidateThumbnails()
         val previousCursor = mAdapter.mCursor
         mAdapter.swapCursor(DBHelper.getNearbyLoyaltyCardCursor(

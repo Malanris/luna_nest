@@ -8,4 +8,7 @@
     <string name="nearby_cards_wait_filter">Ближайшие карты появятся, когда будут доступны геопозиция и данные карты.</string>
     <string name="nearby_cards_partial">Результаты поиска в этом районе ограничены; некоторые магазины могут отсутствовать.</string>
     <string name="nearby_distance_outside_radius">&gt; 2 км</string>
+    <string name="nearby_distance_compact">≈ %1$d м</string>
+    <string name="nearby_cards_show_distance">Отображать расстояние</string>
+    <string name="nearby_cards_show_distance_hint">Галочка рядом с информацией скрывает или показывает метры на картах, не меняя сортировку и фильтр.</string>
 </resources>
