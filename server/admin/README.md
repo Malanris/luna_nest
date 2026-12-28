@@ -197,17 +197,25 @@ records or grant an update-signing key to the web process.
    same host update lock, checks existing on-disk/container API hashes, creates
    a protected root-only configuration backup, generates a separate 256-bit
    moderator secret, and adds a fixed root-owned `compose.logos.yml` override to
-   the existing worker configuration. The override publishes only
-   **127.0.0.1:18084** and mounts the moderator token as a read-only file for the
-   capability-dropped API container. The web service reads a group-protected
-   copy; it does not get the signing key, Docker socket or new privileged worker.
+   the existing worker configuration. Installer revision 2 adds a separate,
+   capability-limited Caddy gateway using the existing local Caddy image. It
+   connects to the existing ingress network and a dedicated bridge, exposes only
+   **127.0.0.1:18084**, and proxies `/healthz` and `/_internal/logos-admin/*` to
+   the API. The API keeps its original internal networks and has no host ports;
+   publishing a port directly from an internal-only container is unreliable.
+   The moderator token is mounted read-only into the API only. The web service
+   reads a group-protected copy; it does not get the signing key, Docker socket,
+   new privileged worker or access to other API routes through the gateway.
    The secret is not printed, supplied in a command-line argument, or stored in
    the public repo. It checks the local API and verifies the DB, Auth and proxy
    container identities did not change. Only the API container and admin UI
-   restart. Existing browser password, TOTP, reverse proxy, TLS, geographic
+   restart; the isolated local gateway is added. Existing browser password, TOTP, reverse proxy, TLS, geographic
    indexes, database and SMTP settings remain intact. If an enable step fails,
    it attempts to restore only prior configuration and API settings (never
    restores the database over live data); consult the root-only backup if needed.
+   Revision 2 reports the failed step and a sanitized error category, without
+   exposing credentials. If revision 1 rolled back cleanly, use the revision 2
+   archive directly; no new APK or signed API package is needed.
 3. Sign in again at the existing `https://…/admin/` and open **Управление
    каталогом логотипов**. There is no new Nginx public location or public port.
    The existing Caddy allowlist excludes `/_internal/logos-admin/`; retain that
