@@ -25,6 +25,8 @@ def reset(path):
     try:
         with os.fdopen(fd,"w") as f:
             os.fchown(f.fileno(),0,grp.getgrnam("luna-nest-admin").gr_gid)
+            # Installer runs with umask 077; explicitly permit the dedicated service group.
+            os.fchmod(f.fileno(),0o640)
             json.dump(config,f)
             f.flush(); os.fsync(f.fileno())
         os.replace(tmp,path)

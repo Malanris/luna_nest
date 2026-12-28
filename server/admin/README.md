@@ -1,4 +1,4 @@
-# Luna Nest Server Admin — v1 (test build)
+# Luna Nest Server Admin — v1.1 (test build)
 
 An independent, browser-based API updater for the existing Roro self-host
 deployment. It deliberately does not install arbitrary archives or run uploaded
@@ -9,7 +9,7 @@ or losing the authenticator requires resetting the local admin on the VM.
 
 ## One-time bootstrap for the existing VM
 
-Use the separately supplied **Luna-Nest-Admin-Bootstrap-v1.zip**, which contains
+Use the separately supplied **Luna-Nest-Admin-Bootstrap-v1.1.zip**, which contains
 the matching **public** release-signing key and all trusted installation files.
 No private key or credentials are included. The command needs sudo once; it
 checks on-disk and running API fingerprints for 0.2.3/0.2.4/0.2.7 before
@@ -18,14 +18,14 @@ installing any services. It will refuse unknown or mixed source versions.
 On the PC, download the bootstrap archive. If using the existing direct LAN route:
 
 ```powershell
-scp "$env:USERPROFILE\Downloads\Luna-Nest-Admin-Bootstrap-v1.zip" roro@192.168.0.12:/home/roro/
+scp "$env:USERPROFILE\Downloads\Luna-Nest-Admin-Bootstrap-v1.1.zip" roro@192.168.0.12:/home/roro/
 ssh roro@192.168.0.12
 ```
 
 On the Luna Nest VM:
 
 ```bash
-python3 -m zipfile -e ~/Luna-Nest-Admin-Bootstrap-v1.zip ~/luna-admin-bootstrap
+python3 -m zipfile -e ~/Luna-Nest-Admin-Bootstrap-v1.1.zip ~/luna-admin-bootstrap
 cd ~/luna-admin-bootstrap/luna-nest-admin-v1
 sha256sum -c SHA256SUMS
 sudo bash install.sh
