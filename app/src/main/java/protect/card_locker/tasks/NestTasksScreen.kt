@@ -9,10 +9,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.FilledIconButton
+import protect.card_locker.compose.NestQuickInputField
+import protect.card_locker.compose.NestQuickAddButton
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -26,7 +25,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.LayoutDirection
 import protect.card_locker.shopping.ShoppingLayout
 import protect.card_locker.shopping.rememberShoppingLayoutPreferences
@@ -269,23 +267,19 @@ internal fun NestTasksScreen(
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            OutlinedTextField(
-                draft, { draft = it }, singleLine = true, enabled = profileReady,
+            NestQuickInputField(
+                draft, { draft = it }, label = stringResource(R.string.nest_task_title), enabled = profileReady,
                 modifier = Modifier.weight(1f).testTag("nest_task_quick_title").onPreviewKeyEvent {
                     if (it.key == Key.Enter || it.key == Key.NumPadEnter) {
                         if (it.type == KeyEventType.KeyUp) add()
                         true
                     } else false
                 },
-                label = { Text(stringResource(R.string.nest_task_title)) },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { add() }),
-                shape = RoundedCornerShape(12.dp)
+                onDone = { add() }
             )
-            FilledIconButton(onClick = { add() }, enabled = draft.isNotBlank() && !saving && profileReady,
-                modifier = Modifier.testTag("nest_task_quick_add")) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.nest_task_add))
-            }
+            NestQuickAddButton(label = stringResource(R.string.nest_task_add),
+                enabled = draft.isNotBlank() && !saving && profileReady, onClick = { add() },
+                modifier = Modifier.testTag("nest_task_quick_add"))
         }
         if (profileReady && assignees.isNotEmpty()) {
             TaskAssigneePicker(assignees, members, quickAssignee, { quickAssignee = it }, enabled = !saving,

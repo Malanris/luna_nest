@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.saveable.rememberSaveable
 import protect.card_locker.shopping.shoppingStockAccent
+import protect.card_locker.compose.nestQuickInputHeight
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -135,8 +136,8 @@ internal fun PantryScreen(connection: PantryConnection, canWrite: Boolean, bough
             }
         }
         if (stock.isNotEmpty()) {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("pantry_search"),
-                singleLine = true, placeholder = { Text(stringResource(R.string.nest_pantry_search)) },
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().height(nestQuickInputHeight()).testTag("pantry_search"),
+                singleLine = true, placeholder = { Text(stringResource(R.string.nest_pantry_search), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { query = "" }) {
                     Icon(Icons.Filled.Close, stringResource(R.string.nest_pantry_clear_search))

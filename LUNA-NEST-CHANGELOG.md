@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## Android 0.2.15 (test build)
+
+- Align product, quantity and add controls at the same adaptive height. Use single-line hints that cannot wrap or change height on focus, including for large fonts. Apply the same quick-entry design to tasks and stable single-line stock search. No server update.
+
 ## Android 0.2.14 (test build)
 
 - Refresh shopping lists with compact progress, checked rows, quantity at the right, item menus, category suggestions and helpful empty states. Keep the existing narrow slide-out or stacked view and wide/foldable two-pane layout.

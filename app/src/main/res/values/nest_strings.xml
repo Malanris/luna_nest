@@ -58,6 +58,7 @@
     <string name="nest_shopping_default_list">Shopping list</string>
     <string name="nest_shopping_quick_name">Item</string>
     <string name="nest_shopping_quick_quantity">Qty</string>
+    <string name="nest_shopping_quick_quantity_hint">Qty</string>
     <string name="nest_shopping_show_bought">Bought · %1$d</string>
     <string name="nest_shopping_to_buy_count">To buy · %1$d</string>
     <string name="nest_shopping_close_bought">Close bought items</string>

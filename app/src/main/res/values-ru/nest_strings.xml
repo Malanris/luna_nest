@@ -56,6 +56,7 @@
     <string name="nest_shopping_default_list">Список покупок</string>
     <string name="nest_shopping_quick_name">Товар</string>
     <string name="nest_shopping_quick_quantity">Кол-во</string>
+    <string name="nest_shopping_quick_quantity_hint">Кол.</string>
     <string name="nest_shopping_show_bought">Куплено · %1$d</string>
     <string name="nest_shopping_to_buy_count">Купить · %1$d</string>
     <string name="nest_shopping_close_bought">Закрыть купленные товары</string>

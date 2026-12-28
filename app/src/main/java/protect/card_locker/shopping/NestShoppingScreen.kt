@@ -30,10 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -46,7 +43,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,6 +80,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import protect.card_locker.compose.NestQuickInputField
+import protect.card_locker.compose.NestQuickAddButton
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -93,7 +91,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -432,24 +429,22 @@ internal fun ShoppingQuickInput(
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedTextField(
-            name, { name = it }, modifier = Modifier.weight(1f).focusRequester(productFocus).then(enterModifier),
-            label = { Text(stringResource(R.string.nest_shopping_quick_name)) }, singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit(true) }),
-            shape = RoundedCornerShape(14.dp)
+        NestQuickInputField(
+            name, { name = it }, label = stringResource(R.string.nest_shopping_quick_name),
+            modifier = Modifier.weight(1f).focusRequester(productFocus).then(enterModifier).testTag("shopping_quick_name"),
+            onDone = { submit(true) }
         )
-        OutlinedTextField(
-            quantity, { quantity = it }, modifier = Modifier.width(88.dp).then(enterModifier),
-            label = { Text(stringResource(R.string.nest_shopping_quick_quantity)) }, singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit(true) }),
-            shape = RoundedCornerShape(14.dp)
+        NestQuickInputField(
+            quantity, { quantity = it }, label = stringResource(R.string.nest_shopping_quick_quantity),
+            hint = stringResource(R.string.nest_shopping_quick_quantity_hint),
+            modifier = Modifier.width(92.dp).then(enterModifier).testTag("shopping_quick_quantity"),
+            onDone = { submit(true) }
         )
-        FilledIconButton(onClick = { submit(false) }, enabled = enabled && !saving && name.isNotBlank(),
-            modifier = Modifier.padding(top = 5.dp).size(48.dp)) {
-            Icon(Icons.Filled.Add, stringResource(R.string.nest_shopping_add_item))
-        }
+        NestQuickAddButton(
+            label = stringResource(R.string.nest_shopping_add_item),
+            enabled = enabled && !saving && name.isNotBlank(), onClick = { submit(false) },
+            modifier = Modifier.testTag("shopping_quick_add")
+        )
     }
 }
 
