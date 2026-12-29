@@ -1,20 +1,70 @@
-# Luna Nest
+# 🌙 Luna Nest
 
-Luna Nest is an independent GPL-3.0-or-later fork of Catima. Cards and shopping
-lists work offline without an account. Plans, tasks and family sync are not
-available yet. The card ZIP export does not include shopping lists.
+**Семейный органайзер для Android: карты лояльности, покупки, запасы, планы и дела.**
 
-## Move cards from Catima
+[Скачать APK / Download](https://github.com/Malanris/luna_nest/releases/latest) ·
+[Все версии / Releases](https://github.com/Malanris/luna_nest/releases) ·
+[Исходный код / Source](https://github.com/Malanris/luna_nest/tree/v0.2.17)
 
-1. In Catima, use **Import/Export** to export your cards into a ZIP.
-2. Install the Luna Nest phone APK alongside Catima. Open **Cards**, then
-   **Import/Export** and choose the ZIP.
-3. Verify groups, card details and images before deleting anything in Catima.
-   Use the separate companion APK only on a Wear OS watch.
+Бесплатная работа без аккаунта, рекламы и платных ограничений. Приложение поддерживает русский и английский языки, обычные телефоны, планшеты и складные устройства. Семейная синхронизация через собственный HTTPS-сервер — по желанию.
 
-Скидочные карты работают офлайн. Чтобы перенести данные, экспортируйте ZIP
-из Catima, затем откройте **Карты → Импорт/экспорт** в Luna Nest.
+ > README описывает опубликованную версию 0.2.17. Исходники и документацию соответствующего выпуска следует открывать по тегу `v0.2.17`; основная ветка пока содержит более ранний код.
 
-[Changelog](LUNA-NEST-CHANGELOG.md) · [Build and test](docs/luna-nest/release.md) ·
-[Privacy](PRIVACY.md) · [Attribution](NOTICE-LUNA-NEST.md) ·
-[Documentation](docs/README.md) · [GPL license](LICENSE)
+## Возможности
+
+| Раздел | Что умеет |
+| --- | --- |
+| Карты | Скидочные карты и карты лояльности, отдельные штрихкод и QR, сканирование, группы, избранное, поиск, фотографии и логотипы, сортировка по имени, частоте и последнему использованию. |
+| Геопоиск | Подсказки карт ближайших магазинов всей торговой сети, фильтр и сортировка по расстоянию, серверный каталог и скачиваемые офлайн-базы городов. |
+| Покупки | Несколько списков, быстрый ввод товара и количества, категории, перенос купленных позиций в отдельный список и возврат обратно. |
+| Запасы | Учёт количества и единиц измерения, быстрые +/−, минимальные остатки, пополнение из купленных товаров и добавление недостающих в покупки. |
+| Планы | Календарь событий, выбранный день и напоминания. |
+| Дела | Личные и семейные задачи, сроки, приоритеты, назначение исполнителя и подтверждение выполнения автором. |
+
+На широких экранах списки покупок используют две панели; на компактных — выдвижной либо совмещённый список. Анимации переключения разделов можно отключить.
+
+## Версия 0.2.17
+
+- Серверный геокаталог приоритетнее старых скачанных баз, если серверный поиск включён. При недоступности сервера сохраняется офлайн-поиск.
+- Ручное обновление запрашивает актуальные данные; информационная кнопка показывает источник.
+- Отображение расстояния до магазина можно отключить. Выбор запоминается и не влияет на сортировку.
+- Обновлены интерфейсы покупок и запасов: компактные строки, ровная высота полей ввода, минимальные остатки.
+- Для уже обновлённого сервера 0.2.13 дополнительное обновление backend не требуется.
+
+Версии 0.x — развивающиеся выпуски; стабильная версия 1.0.0 запланирована после проверки синхронизации, безопасности и восстановления данных.
+
+## Установка и перенос карт
+
+1. Скачайте телефонный APK из [Releases](https://github.com/Malanris/luna_nest/releases/latest), установите или обновите существующее приложение.
+2. Для переноса из Catima экспортируйте карты в ZIP через **Импорт/экспорт**.
+3. В Luna Nest откройте **Карты → Импорт/экспорт** и выберите ZIP. Проверьте карты, группы, коды и изображения, прежде чем удалять оригиналы.
+
+Luna Nest устанавливается отдельно от Catima (идентификатор `dev.luna.nest`). ZIP карт не является резервной копией покупок, планов, дел и запасов. Обновляйте приложение APK с прежней подписью.
+
+## Семейное пространство и свой сервер
+
+Локальные функции работают без регистрации. Для совместного использования подключите собственный HTTPS-сервер в **Дом → Настройки → Аккаунт и семья**. Каждый участник входит в свой аккаунт. Создатель семьи приглашает по QR или коду, управляет участниками и доступными местами; по умолчанию пять человек, включая создателя (на своём сервере лимит можно изменить).
+
+После явного подтверждения можно перенести локальные данные в семью. Синхронизируются карты, покупки, события, задачи и запасы; локальные оригиналы сохраняются. Офлайн-изменения ожидают подключения. Не все вложения, локальные напоминания и настройки устройства синхронизируются. Приглашения следует передавать приватно. Семейный режим ещё не прошёл полную проверку на нескольких физических устройствах; см. ограничения безопасности.
+
+- [Развёртывание backend](https://github.com/Malanris/luna_nest/blob/v0.2.17/server/README.md) (Docker Compose, PostgreSQL, Auth, API и HTTPS).
+- [Серверные пакеты 0.2.13](https://github.com/Malanris/luna_nest/releases/tag/v0.2.13) для обновления геокаталога и админки. Поддерживается отдельная защищённая админка с паролем, TOTP и подписанными пакетами.
+- Luna Cloud и платная подписка пока не запущены. Локальный режим и self-host остаются бесплатными.
+
+## Геолокация и приватность
+
+Геопоиск — опциональный, только при использовании функции. В **Настройки → Геопоиск карт** можно выбирать источники, включать сервер или режим только офлайн, скачивать городские базы и настраивать названия сетей. При сетевом поиске передаётся округлённый район, а точные координаты и сопоставление карт остаются на устройстве. Расстояния приблизительные, по прямой; каталоги могут быть неполными. Правки на сервере не изменяют уже скачанные исходные базы.
+
+Логотипы настраиваются отдельно; изображение пользователя имеет приоритет над автоматической подстановкой. Источники и лицензии геоданных и логотипов сохраняются. Приложение не обещает полное сквозное шифрование или ротацию ключей до завершения соответствующих проверок.
+
+## English summary
+
+Luna Nest is a free, offline-first Android family organizer. It includes loyalty cards with independent barcode and QR fields, optional nearby-store search and merchant logos, shopping lists, household stock, calendar events and tasks. A self-hosted HTTPS backend enables optional family sharing and queued offline edits. Cloud subscriptions are not launched. Release 0.2.17 prioritizes enabled live server results over downloaded city snapshots, preserves offline fallback and improves card distance controls and shopping/stock layouts. Backend 0.2.13 remains compatible. Version 1.0.0 is reserved for the stable release.
+
+## Документация и лицензия / Documentation & license
+
+- [Changelog](https://github.com/Malanris/luna_nest/blob/v0.2.17/LUNA-NEST-CHANGELOG.md) · [Build and test](https://github.com/Malanris/luna_nest/blob/v0.2.17/docs/luna-nest/release.md)
+- [Privacy](https://github.com/Malanris/luna_nest/blob/v0.2.17/PRIVACY.md) · [Family security boundaries](https://github.com/Malanris/luna_nest/blob/v0.2.17/docs/luna-nest/family-security.md)
+- [Attribution](https://github.com/Malanris/luna_nest/blob/v0.2.17/NOTICE-LUNA-NEST.md) · [GPL license](LICENSE)
+
+Luna Nest is an independent GPL-3.0-or-later fork of [Catima](https://github.com/CatimaLoyalty/Android) by Sylvia van Os and contributors, based on Loyalty Card Keychain by Branden Archer. Original copyright and license notices are preserved.
