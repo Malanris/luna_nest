@@ -275,6 +275,9 @@ internal fun NestTasksScreen(
                         true
                     } else false
                 },
+                trailingIcon = { protect.card_locker.voice.VoiceInputButton(profileReady && !saving) { text ->
+                    draft = listOf(draft.trim(), text).filter { it.isNotBlank() }.joinToString(" ").take(160)
+                } },
                 onDone = { add() }
             )
             NestQuickAddButton(label = stringResource(R.string.nest_task_add),

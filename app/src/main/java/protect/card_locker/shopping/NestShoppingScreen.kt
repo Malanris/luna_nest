@@ -432,6 +432,9 @@ internal fun ShoppingQuickInput(
         NestQuickInputField(
             name, { name = it }, label = stringResource(R.string.nest_shopping_quick_name),
             modifier = Modifier.weight(1f).focusRequester(productFocus).then(enterModifier).testTag("shopping_quick_name"),
+            trailingIcon = { protect.card_locker.voice.VoiceInputButton(enabled && !saving) { text ->
+                name = listOf(name.trim(), text).filter { it.isNotBlank() }.joinToString(" ")
+            } },
             onDone = { submit(true) }
         )
         NestQuickInputField(

@@ -1,5 +1,9 @@
 # Luna Nest changelog
 
+## Android 0.2.18 (test build)
+
+- Optional TinyASR on-device voice input in personal and shared shopping and task title fields. Bundled Russian, English and Ukrainian model; no audio upload. The recognized text is editable before saving. Recording ends after 20 seconds or on leaving the dialog. No server update.
+
 ## Android 0.2.17 (test build)
 
 - Prefer the explicitly enabled server catalogue over downloaded snapshots, including operator-added, corrected or removed stores. Keep offline-only mode and automatic offline fallback. Explicit refresh re-queries the server with a short cooldown; automatic refresh uses a shorter five-minute server cache. Show the selected source. No server update.

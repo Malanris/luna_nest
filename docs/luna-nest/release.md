@@ -2,7 +2,14 @@
 
 Use OpenJDK 25 for Gradle (the source toolchain is Java 21), Android
 SDK platform 37.0 and Android build-tools 37.0.0. Set ANDROID_HOME and
-accept the SDK licenses. Run:
+accept the SDK licenses. Starting with 0.2.18, prepare the bundled TinyASR
+engine and language pack before building the phone APK. Use Android NDK r28c,
+Rust 1.101.0 and Linux/WSL; set `ANDROID_NDK_HOME` and run the pinned
+[voice build script](../../tools/voice/README.md):
+
+    bash tools/voice/build-tinyasr.sh
+
+Then run:
 
     ./gradlew :app:assembleFossRelease :app:testFossDebugUnitTest :app:lintFossRelease :wear:assembleRelease
 
@@ -57,3 +64,10 @@ Switch back to the assigner, return it, resubmit as executor, then accept
 as assigner. Verify a third profile cannot review either way. Check Enter
 on the quick input and the shared list layout settings on a narrow and a
 wide window. On upgrade, the first local profile inherits existing tasks.
+
+For offline voice input, verify microphone permission denial, airplane mode,
+Russian/English/Ukrainian language selection, stopping/restarting, dismissing
+and backgrounding mid-recording, a silent clip and a full 20-second clip.
+Make sure recognized text is only inserted in the field and the normal add or
+save action is still required. Test both local and family shopping/tasks on
+physical devices. Confirm all four native ABIs and model assets in the APK.

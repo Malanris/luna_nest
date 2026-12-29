@@ -34,3 +34,7 @@ SHA256SUMS
 
 # Kotlin build-local state
 /.kotlin/
+
+# Reproducible TinyASR generated engine and language pack (tools/voice/build-tinyasr.sh)
+/app/src/main/jniLibs/
+/app/src/main/assets/tinyasr/

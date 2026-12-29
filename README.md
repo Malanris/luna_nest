@@ -4,7 +4,7 @@
 
 [Скачать APK / Download](https://github.com/Malanris/luna_nest/releases/latest) ·
 [Все версии / Releases](https://github.com/Malanris/luna_nest/releases) ·
-[Исходный код / Source](https://github.com/Malanris/luna_nest/tree/feature/nearby-server-priority-0.2.17)
+[Исходный код / Source](https://github.com/Malanris/luna_nest/tree/feature/tinyasr-voice-0.2.18)
 
 Бесплатная работа без аккаунта, рекламы и платных ограничений. Приложение поддерживает русский и английский языки, обычные телефоны, планшеты и складные устройства. Семейная синхронизация через собственный HTTPS-сервер — по желанию.
 
@@ -21,7 +21,9 @@
 
 На широких экранах списки покупок используют две панели; на компактных — выдвижной либо совмещённый список. Анимации переключения разделов можно отключить.
 
-## Версия 0.2.17
+## Версия 0.2.18 (тестовая сборка)
+
+- Локальный голосовой ввод покупок и дел через TinyASR (русский, английский, украинский). Распознанный текст можно проверить до сохранения, аудио не отправляется.
 
 - Серверный геокаталог приоритетнее старых скачанных баз, если серверный поиск включён. При недоступности сервера сохраняется офлайн-поиск.
 - Ручное обновление запрашивает актуальные данные; информационная кнопка показывает источник.
@@ -45,7 +47,7 @@ Luna Nest устанавливается отдельно от Catima (иден�
 
 После явного подтверждения можно перенести локальные данные в семью. Синхронизируются карты, покупки, события, задачи и запасы; локальные оригиналы сохраняются. Офлайн-изменения ожидают подключения. Не все вложения, локальные напоминания и настройки устройства синхронизируются. Приглашения следует передавать приватно. Семейный режим ещё не прошёл полную проверку на нескольких физических устройствах; см. ограничения безопасности.
 
-- [Развёртывание backend](https://github.com/Malanris/luna_nest/blob/feature/nearby-server-priority-0.2.17/server/README.md) (Docker Compose, PostgreSQL, Auth, API и HTTPS).
+- [Развёртывание backend](https://github.com/Malanris/luna_nest/blob/feature/tinyasr-voice-0.2.18/server/README.md) (Docker Compose, PostgreSQL, Auth, API и HTTPS).
 - [Серверные пакеты 0.2.13](https://github.com/Malanris/luna_nest/releases/tag/v0.2.13) для обновления геокаталога и админки. Поддерживается отдельная защищённая админка с паролем, TOTP и подписанными пакетами.
 - Luna Cloud и платная подписка пока не запущены. Локальный режим и self-host остаются бесплатными.
 
@@ -57,12 +59,12 @@ Luna Nest устанавливается отдельно от Catima (иден�
 
 ## English summary
 
-Luna Nest is a free, offline-first Android family organizer. It includes loyalty cards with independent barcode and QR fields, optional nearby-store search and merchant logos, shopping lists, household stock, calendar events and tasks. A self-hosted HTTPS backend enables optional family sharing and queued offline edits. Cloud subscriptions are not launched. Release 0.2.17 prioritizes enabled live server results over downloaded city snapshots, preserves offline fallback and improves card distance controls and shopping/stock layouts. Backend 0.2.13 remains compatible. Version 1.0.0 is reserved for the stable release.
+Luna Nest is a free, offline-first Android family organizer. It includes loyalty cards with independent barcode and QR fields, optional nearby-store search and merchant logos, shopping lists, household stock, calendar events and tasks. A self-hosted HTTPS backend enables optional family sharing and queued offline edits. Cloud subscriptions are not launched. Test build 0.2.18 adds optional on-device voice input powered by TinyASR in shopping and task title fields (Russian, English and Ukrainian). The preceding 0.2.17 release prioritizes enabled live server results over downloaded city snapshots and preserves offline fallback. Backend 0.2.13 remains compatible. Version 1.0.0 is reserved for the stable release.
 
 ## Документация и лицензия / Documentation & license
 
-- [Changelog](https://github.com/Malanris/luna_nest/blob/feature/nearby-server-priority-0.2.17/LUNA-NEST-CHANGELOG.md) · [Build and test](https://github.com/Malanris/luna_nest/blob/feature/nearby-server-priority-0.2.17/docs/luna-nest/release.md)
-- [Privacy](https://github.com/Malanris/luna_nest/blob/feature/nearby-server-priority-0.2.17/PRIVACY.md) · [Family security boundaries](https://github.com/Malanris/luna_nest/blob/feature/nearby-server-priority-0.2.17/docs/luna-nest/family-security.md)
+- [Changelog](https://github.com/Malanris/luna_nest/blob/feature/tinyasr-voice-0.2.18/LUNA-NEST-CHANGELOG.md) · [Build and test](https://github.com/Malanris/luna_nest/blob/feature/tinyasr-voice-0.2.18/docs/luna-nest/release.md)
+- [Privacy](https://github.com/Malanris/luna_nest/blob/feature/tinyasr-voice-0.2.18/PRIVACY.md) · [Family security boundaries](https://github.com/Malanris/luna_nest/blob/feature/tinyasr-voice-0.2.18/docs/luna-nest/family-security.md)
 - [Attribution](NOTICE-LUNA-NEST.md) · [GPL license](LICENSE)
 
 Luna Nest is an independent GPL-3.0-or-later fork of [Catima](https://github.com/CatimaLoyalty/Android) by Sylvia van Os and contributors, based on Loyalty Card Keychain by Branden Archer. Original copyright and license notices are preserved.

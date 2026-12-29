@@ -41,6 +41,7 @@ internal fun NestQuickInputField(
     modifier: Modifier = Modifier,
     hint: String = label,
     enabled: Boolean = true,
+    trailingIcon: @Composable (() -> Unit)? = null,
     onDone: () -> Unit
 ) {
     OutlinedTextField(
@@ -49,6 +50,7 @@ internal fun NestQuickInputField(
         modifier = modifier.height(nestQuickInputHeight()).semantics { contentDescription = label },
         singleLine = true,
         enabled = enabled,
+        trailingIcon = trailingIcon,
         textStyle = MaterialTheme.typography.bodyLarge,
         placeholder = { Text(hint, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

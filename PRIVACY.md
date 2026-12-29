@@ -141,3 +141,14 @@ barcodes, QR contents, location or existing card photos are supplied by the
 form. Never propose personal documents or card photographs as logos. Manual
 family icon overrides remain scoped to the current account/family/card on that
 device and are not submitted for moderation or synchronized.
+
+## Optional offline voice input (0.2.18)
+
+If you tap the microphone in a shopping or task title and choose to record,
+Luna Nest requests Android microphone permission and records up to 20 seconds
+while the dialog is open. Recognition uses bundled TinyASR weights on the
+device. Raw audio is held in memory, never recorded to files or uploaded.
+Only the recognized text is inserted into the editable field; nothing is
+automatically saved or synchronized. Ordinary family sync rules apply after
+you explicitly save the item. Leaving the screen or backgrounding the app
+cancels the recording. Internet access is not needed for this feature.

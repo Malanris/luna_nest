@@ -23,3 +23,13 @@ original generic Luna Nest badge for Pyaterochka is CC0-1.0, not an official
 logo. Self-host operators may supply their own separately designated image;
 operator-provided files are not included in the repository's public asset set
 and their copyright license is explicitly unverified.
+
+## TinyASR offline voice input (0.2.18)
+[TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)
+and [tinyasr](https://github.com/dkaraush/tinyasr), revision
+`8bdecc4d2bdd3eb53f3c7961372f8b102ea86dd0`, GPL-3.0-or-later with its
+app-store additional permission. The EN/RU/UK INT4 and Silero VAD packs are
+bundled unmodified. License texts are included alongside the weights.
+Corresponding source, including upstream engine, checkpoints and training
+recipes, is available from the linked projects; the JNI bridge and pinned
+reproducible build are in `tools/voice/`. No cloud speech provider is used.

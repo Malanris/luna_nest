@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_voice_input">Голосовой ввод</string>
+    <string name="nest_voice_privacy">Речь распознаётся на телефоне. Аудио не сохраняется и никуда не отправляется. Выберите язык и начните запись (до 20 секунд).</string>
+    <string name="nest_voice_start">Записать</string>
+    <string name="nest_voice_stop">Готово</string>
+    <string name="nest_voice_recording">Запись… (до 20 секунд)</string>
+    <string name="nest_voice_decoding">Распознаю на устройстве…</string>
+    <string name="nest_voice_empty">Не удалось распознать речь. Попробуйте ещё раз.</string>
+    <string name="nest_voice_permission">Разрешите доступ к микрофону в настройках Android.</string>
+    <string name="nest_voice_failed">Локальное распознавание недоступно. Можно вводить текст вручную.</string>
+</resources>

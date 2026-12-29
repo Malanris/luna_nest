@@ -245,7 +245,10 @@ internal fun SharedTasksScreen(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(title, { title = it.take(160) }, singleLine = true,
-                        label = { Text(stringResource(R.string.nest_task_title)) })
+                        label = { Text(stringResource(R.string.nest_task_title)) },
+                        trailingIcon = { protect.card_locker.voice.VoiceInputButton(!saving) { text ->
+                            title = listOf(title.trim(), text).filter { it.isNotBlank() }.joinToString(" ").take(160)
+                        } })
                     OutlinedTextField(note, { note = it.take(4000) }, maxLines = 4,
                         label = { Text(stringResource(R.string.nest_plans_note)) })
                     val candidates = current.members.filter { it.id != actor }

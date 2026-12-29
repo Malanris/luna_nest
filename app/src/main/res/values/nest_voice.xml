@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nest_voice_input">Voice input</string>
+    <string name="nest_voice_privacy">Speech is recognized on your device. Audio is not saved or sent anywhere. Choose a language and start recording. Up to 20 seconds.</string>
+    <string name="nest_voice_start">Record</string>
+    <string name="nest_voice_stop">Finish</string>
+    <string name="nest_voice_recording">Recording… (20 sec maximum)</string>
+    <string name="nest_voice_decoding">Recognizing locally…</string>
+    <string name="nest_voice_empty">No speech recognized. Try again.</string>
+    <string name="nest_voice_permission">Allow microphone access in Android settings to use voice input.</string>
+    <string name="nest_voice_failed">Local recognition is unavailable. You can still type normally.</string>
+</resources>
